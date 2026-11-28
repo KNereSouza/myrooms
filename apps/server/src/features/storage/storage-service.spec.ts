@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createStorageService } from './storage-service';
 
 const storage = createStorageService({
-  endpoint: 'http://localhost:9000',
+  endpoint: 'http://localhost:8333',
   region: 'us-east-1',
   bucket: 'test-bucket',
   accessKeyId: 'test',
@@ -20,8 +20,10 @@ describe('storage-service', () => {
   it('assina PUT e GET path-style para o bucket configurado', async () => {
     const put = await storage.presignPut('rooms/r/k', 1024);
     const get = await storage.presignGet('rooms/r/k');
-    expect(put.url).toContain('http://localhost:9000/test-bucket/rooms/r/k');
+    expect(put.url).toContain('http://localhost:8333/test-bucket/rooms/r/k');
     expect(put.url).toContain('X-Amz-Signature=');
     expect(get.url).toContain('X-Amz-Expires=300');
+    // Regressão: checksum pré-calculado do corpo vazio quebra uploads reais.
+    expect(put.url.toLowerCase()).not.toContain('x-amz-checksum');
   });
 });

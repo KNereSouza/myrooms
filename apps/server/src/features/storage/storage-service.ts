@@ -14,7 +14,7 @@ export interface StorageConfig {
 }
 
 /**
- * Storage agnóstico S3 (Cloudflare R2, MinIO, AWS S3).
+ * Storage agnóstico S3 (SeaweedFS, Cloudflare R2, AWS S3).
  * O servidor NUNCA trafega bytes de arquivos: só emite Presigned URLs.
  * Os blobs já chegam cifrados (AES-256-GCM) do cliente.
  */
@@ -22,6 +22,10 @@ export function createStorageService(config: StorageConfig) {
   const client = new S3Client({
     region: config.region,
     forcePathStyle: config.forcePathStyle,
+    // O SDK v3 assina por padrão um x-amz-checksum-crc32 do corpo VAZIO nas Presigned URLs,
+    // o que faz todo upload real falhar (checksum mismatch). Só calcular quando exigido.
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+    responseChecksumValidation: 'WHEN_REQUIRED',
     credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
     ...(config.endpoint ? { endpoint: config.endpoint } : {}),
   });
