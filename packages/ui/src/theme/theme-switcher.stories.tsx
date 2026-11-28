@@ -1,12 +1,13 @@
 import type { ThemePreference } from '@myrooms/design-tokens';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
+import { fn } from 'storybook/test';
 import { ThemeSwitcher } from './theme-switcher';
 
 const meta = {
   title: 'Ações/ThemeSwitcher',
   component: ThemeSwitcher,
-  args: { value: 'system', onChange: () => {} },
+  args: { value: 'system', onChange: fn() },
 } satisfies Meta<typeof ThemeSwitcher>;
 
 export default meta;

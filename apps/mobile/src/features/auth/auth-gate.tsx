@@ -1,3 +1,4 @@
+import { signInErrorMessage } from '@myrooms/shared-types';
 import {
   AuthLayout,
   type AuthProvider,
@@ -7,7 +8,6 @@ import {
 } from '@myrooms/ui-native';
 import { type ReactNode, useState } from 'react';
 import { authClient } from '../../shared/api/index';
-import { signInErrorMessage } from './auth-errors';
 import { PinSetupScreen } from './pin-setup-screen';
 
 /** Intro → login/registro (SSO) → PIN mestre (se ainda não há chaves) → `children`. */

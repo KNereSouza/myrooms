@@ -1,7 +1,7 @@
+import { signInErrorMessage } from '@myrooms/shared-types';
 import type { AuthProvider } from '@myrooms/ui';
 import { useEffect, useState } from 'react';
 import { authClient } from '../../shared/api/index';
-import { signInErrorMessage } from './auth-errors';
 
 /** SSO por redirecionamento. Erros voltam no `?error=` da URL de callback. */
 export function useSocialSignIn() {

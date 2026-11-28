@@ -12,6 +12,14 @@ export interface ButtonProps extends Omit<PressableProps, 'children'> {
   brackets?: boolean | undefined;
 }
 
+/** Cores (tokens) do botão: idle `muted`/`border`; pressionado ou focado, `fg` (ou `danger`). */
+function buttonColors(tone: 'default' | 'danger', active: boolean) {
+  if (tone === 'danger') return { text: 'danger', border: active ? 'danger' : 'border' } as const;
+  return active
+    ? ({ text: 'fg', border: 'fg' } as const)
+    : ({ text: 'muted', border: 'border' } as const);
+}
+
 /** Botão de colchetes `[verbo]`. Pressionado/foco troca texto e borda para `fg`. */
 export function Button({
   label,
@@ -40,14 +48,13 @@ export function Button({
       {...rest}
     >
       {({ pressed }) => {
+        const { text: color, border } = buttonColors(tone, pressed || focused);
         const active = pressed || focused;
-        const color = tone === 'danger' ? 'danger' : active ? 'fg' : 'muted';
         return variant === 'bordered' ? (
           <View
             style={{
               borderWidth: 1,
-              borderColor:
-                tone === 'danger' && active ? palette.danger : active ? palette.fg : palette.border,
+              borderColor: palette[border],
               paddingVertical: spacing[3],
               paddingHorizontal: spacing[4],
               alignItems: 'center',

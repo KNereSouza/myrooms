@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
+import { fn } from 'storybook/test';
 import { Button } from '../button/button';
 import { ConfirmDialog } from './confirm-dialog';
 import { Dialog } from './dialog';
@@ -7,7 +8,7 @@ import { Dialog } from './dialog';
 const meta = {
   title: 'Overlay/Dialog',
   component: Dialog,
-  args: { open: false, title: 'convite enviado', onClose: () => {} },
+  args: { open: false, title: 'convite enviado', onClose: fn() },
 } satisfies Meta<typeof Dialog>;
 
 export default meta;

@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "biome check .",
     "test": "vitest run --passWithNoTests",
-    "doctor": "expo-doctor",
+    "doctor": "pnpm dlx expo-doctor",
     "build:android": "expo prebuild --platform android --no-install && cd android && ./gradlew assembleRelease",
     "build:ios": "expo prebuild --platform ios && cd ios && xcodebuild -workspace myrooms.xcworkspace -scheme myrooms -configuration Release -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build"
   },
@@ -24,7 +24,6 @@
     "@livekit/react-native-expo-plugin": "^1.2.0",
     "@livekit/react-native-webrtc": "^150.2.0",
     "@myrooms/crypto-core": "workspace:*",
-    "@myrooms/design-tokens": "workspace:*",
     "@myrooms/media-core": "workspace:*",
     "@myrooms/shared-types": "workspace:*",
     "@myrooms/ui-native": "workspace:*",

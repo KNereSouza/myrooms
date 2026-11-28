@@ -19,7 +19,6 @@ import {
   SWEEP_PAUSE_MS,
   SWEEP_TAIL,
   SWEEP_TRAVEL_MS,
-  WORDMARK_COLS,
   wordmarkColumns,
 } from './wordmark-model';
 
@@ -181,5 +180,3 @@ export function Wordmark({
     </View>
   );
 }
-
-export { WORDMARK_COLS };

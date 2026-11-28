@@ -1,4 +1,4 @@
-import { type ColorToken, colors, fontSize, opacity, spacing } from '@myrooms/design-tokens';
+import { type ColorToken, colors, fontSize, spacing } from '@myrooms/design-tokens';
 import { useColorScheme } from 'react-native';
 
 /** Famílias carregadas pelo app com `expo-font` (`@expo-google-fonts/space-mono`). */
@@ -14,4 +14,4 @@ export function usePalette(): Palette {
   return colors[useColorScheme() === 'light' ? 'light' : 'dark'];
 }
 
-export { fontSize, opacity, spacing };
+export { fontSize, spacing };

@@ -1,4 +1,5 @@
 export * from './allowlist';
+export * from './auth-messages';
 export * from './calls';
 export * from './common';
 export * from './friends';

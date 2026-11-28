@@ -1,9 +1,9 @@
 import { createIdentityBundle, validatePinPair } from '@myrooms/crypto-core';
+import { keysErrorMessage } from '@myrooms/shared-types';
 import { AuthLayout, PinSetupForm } from '@myrooms/ui';
 import { useState } from 'react';
-import { uploadKeys } from '../../shared/api/index';
+import { KeysApiError, uploadKeys } from '../../shared/api/index';
 import { useCryptoSession } from '../../shared/store/index';
-import { keysErrorMessage } from './auth-errors';
 
 /** Passo 2 do registro: gera a identidade E2EE e envia só o material cifrado. */
 export function PinSetupScreen({ onDone }: { onDone: () => void }) {
@@ -20,7 +20,7 @@ export function PinSetupScreen({ onDone }: { onDone: () => void }) {
       setPrivateKey(bundle.privateKey);
       onDone();
     } catch (e) {
-      setError(keysErrorMessage(e));
+      setError(keysErrorMessage(e instanceof KeysApiError ? e.status : null));
     } finally {
       setPending(false);
     }
