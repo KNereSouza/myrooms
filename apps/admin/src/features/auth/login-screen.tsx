@@ -1,3 +1,4 @@
+import { Button, Heading } from '@myrooms/ui';
 import { authClient } from '../../shared/api/index';
 
 export function LoginScreen() {
@@ -5,23 +6,13 @@ export function LoginScreen() {
     authClient.signIn.social({ provider, callbackURL: window.location.origin });
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4">
-      <h1 className="text-2xl font-semibold">myrooms · Admin</h1>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          className="rounded bg-zinc-800 px-4 py-2 hover:bg-zinc-700"
-          onClick={() => void signIn('google')}
-        >
-          Entrar com Google
-        </button>
-        <button
-          type="button"
-          className="rounded bg-zinc-800 px-4 py-2 hover:bg-zinc-700"
-          onClick={() => void signIn('github')}
-        >
-          Entrar com GitHub
-        </button>
+    <main className="flex min-h-screen flex-col items-center justify-center gap-6">
+      <Heading level={1} prefix={null}>
+        {'myrooms // admin'}
+      </Heading>
+      <div className="flex gap-3">
+        <Button onClick={() => void signIn('google')}>entrar com google</Button>
+        <Button onClick={() => void signIn('github')}>entrar com github</Button>
       </div>
     </main>
   );
