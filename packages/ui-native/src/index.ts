@@ -1,0 +1,31 @@
+/**
+ * @myrooms/ui-native — componentes React Native do design system (ADR 005).
+ * Mesmos tokens e mesma voz do `@myrooms/ui` (web).
+ */
+export {
+  AUTH_PROVIDERS,
+  AuthLayout,
+  type AuthProvider,
+  LoginPanel,
+  type LoginPanelProps,
+  PinSetupForm,
+  type PinSetupFormProps,
+  RegisterPanel,
+  type RegisterPanelProps,
+} from './auth';
+export { Button, type ButtonProps } from './button';
+export { CipherRain, type CipherRainProps } from './cipher-rain';
+export { Heading, type HeadingProps } from './heading';
+export { Input, type InputProps } from './input';
+export { Intro, type IntroProps } from './intro';
+export { Cursor, Loading } from './loading';
+export { MonoText, type MonoTextProps } from './mono-text';
+export { TerminalLine, type TerminalLineProps } from './terminal-line';
+export { FONT, type Palette, usePalette } from './theme';
+export {
+  SCREEN_GUTTER,
+  Wordmark,
+  type WordmarkMode,
+  type WordmarkProps,
+  type WordmarkSize,
+} from './wordmark';

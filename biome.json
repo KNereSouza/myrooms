@@ -98,6 +98,19 @@
       }
     },
     {
+      "includes": ["packages/ui-native/**", "apps/mobile/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noReactNativeRawText": {
+              "level": "error",
+              "options": { "skip": ["MonoText", "TerminalLine", "Heading"] }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["apps/mobile/app/**"],
       "linter": {
         "rules": {

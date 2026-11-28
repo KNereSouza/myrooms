@@ -1,0 +1,31 @@
+{
+  "name": "@myrooms/ui-native",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "biome check .",
+    "test": "vitest run --passWithNoTests"
+  },
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*"
+  },
+  "dependencies": {
+    "@myrooms/design-tokens": "workspace:*"
+  },
+  "devDependencies": {
+    "@myrooms/config": "workspace:*",
+    "@types/react": "^19.3.3",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
