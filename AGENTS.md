@@ -32,7 +32,7 @@ Formato [Agent Skills](https://agentskills.io) (`SKILL.md` com frontmatter `name
 ```bash
 pnpm install                 # instala tudo + git hooks (lefthook via `prepare`)
 cp .env.example .env         # configure segredos locais
-pnpm infra:up                # Postgres 19, Valkey 9.2, LiveKit, MinIO
+pnpm infra:up                # Postgres 19, Valkey 9.2, LiveKit, SeaweedFS
 pnpm --filter @myrooms/server db:migrate
 pnpm dev                     # todos os apps em watch
 pnpm lint | pnpm lint:fix    # Biome
@@ -49,7 +49,7 @@ Filtrar por workspace: `pnpm --filter @myrooms/<server|desktop|mobile|admin|cryp
 2. **Sem `any`**, sem `console.log` no server (use `pino`), **Zod** em toda entrada externa.
 3. **Features isoladas**: só importe de outra feature via seu `index.ts`. `packages/*` nunca importam `apps/*`.
 4. **Zero-Knowledge**: o servidor nunca vê texto claro de mensagens, anexos, RoomKeys ou chaves privadas.
-5. **Arquivos só via Presigned URLs** S3 (MinIO/R2/AWS) — o servidor não trafega bytes de arquivos.
+5. **Arquivos só via Presigned URLs** S3 (SeaweedFS/R2/AWS) — o servidor não trafega bytes de arquivos.
 6. Não edite: `.env`, `pnpm-lock.yaml`, `apps/mobile/{android,ios}` (gerados pelo prebuild), `apps/server/drizzle/` (gerado), `dist/`/`out/`.
 7. Tarefa só está pronta com `pnpm agents:verify` passando.
 

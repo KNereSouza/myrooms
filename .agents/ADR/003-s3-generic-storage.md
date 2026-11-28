@@ -1,6 +1,6 @@
 # ADR 003 — Object storage genérico S3 com Presigned URLs
 
-- **Status:** Aceito
+- **Status:** Aceito — provedor de dev atualizado pelo [ADR 004](004-seaweedfs-dev-storage.md) (MinIO → SeaweedFS)
 - **Data:** 2026-11-28
 
 ## Contexto

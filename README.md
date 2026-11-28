@@ -12,7 +12,7 @@ sistema e chat — para Desktop e Mobile, com **Allowlist** e **criptografia pon
 | Desktop   | Electron · React · Vite · Tailwind · livekit-client · Zustand                  |
 | Mobile    | Expo (dev-client / Prebuild) · @livekit/react-native · react-native-quick-crypto · Zustand |
 | Admin     | React · Vite · Tailwind · Better Auth client                                   |
-| Infra     | Docker Compose: Postgres 19, Valkey 9.2, LiveKit Server, MinIO                 |
+| Infra     | Docker Compose: Postgres 19, Valkey 9.2, LiveKit Server, SeaweedFS             |
 
 ## Estrutura
 
@@ -30,7 +30,7 @@ Pré-requisitos: Node ≥ 24, pnpm ≥ 12, Docker.
 ```bash
 pnpm install                                  # deps + git hooks
 cp .env.example .env                          # preencha OAuth e INITIAL_ADMIN_EMAIL
-pnpm infra:up                                 # sobe Postgres, Valkey, LiveKit, MinIO
+pnpm infra:up                                 # sobe Postgres, Valkey, LiveKit, SeaweedFS
 pnpm --filter @myrooms/server db:migrate      # aplica migrations
 pnpm dev                                      # server :3000 · desktop · admin :5174
 ```
@@ -40,7 +40,7 @@ pnpm dev                                      # server :3000 · desktop · admin
 | API             | http://localhost:3000 (`/health`)     |
 | Admin           | http://localhost:5174                 |
 | LiveKit         | ws://localhost:7880                   |
-| MinIO console   | http://localhost:9001 (minioadmin/minioadmin) |
+| SeaweedFS S3    | http://localhost:8333 (filer UI: http://localhost:8888) |
 
 Mobile (requer dev build nativo):
 
@@ -72,5 +72,5 @@ podem ligar os mesmos hooks.
 
 Os serviços de infraestrutura usados no `docker-compose` são projetos separados, com licenças
 próprias, e não são distribuídos com este código: PostgreSQL (PostgreSQL License), Valkey
-(BSD-3-Clause), LiveKit Server (Apache-2.0) e MinIO (AGPL-3.0). O MinIO é usado só como backend S3
-de desenvolvimento e pode ser trocado por R2, AWS S3 ou outro serviço compatível (ADR 003).
+(BSD-3-Clause), LiveKit Server (Apache-2.0) e SeaweedFS (Apache-2.0). O SeaweedFS é o backend S3
+de desenvolvimento/self-hosted e pode ser trocado por R2, AWS S3 ou outro serviço compatível (ADR 003, ADR 004).
