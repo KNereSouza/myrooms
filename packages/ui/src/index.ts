@@ -1,0 +1,35 @@
+/**
+ * @myrooms/ui — componentes React (DOM) do design system do myrooms.
+ * Desktop (renderer) e admin. Mobile (React Native) usa só `@myrooms/design-tokens` por ora.
+ */
+export { AsciiAvatar, type AsciiAvatarProps } from './ascii-avatar/ascii-avatar';
+export { AVATARS, getAvatar } from './ascii-avatar/avatars';
+export {
+  Button,
+  type ButtonProps,
+  type ButtonSize,
+  type ButtonTone,
+  type ButtonVariant,
+} from './button/button';
+export { Card, type CardProps } from './card/card';
+export { Chip, ChipGroup, type ChipGroupProps, type ChipProps } from './chip/chip';
+export { ConfirmDialog, type ConfirmDialogProps } from './dialog/confirm-dialog';
+export { Dialog, type DialogProps } from './dialog/dialog';
+export { Heading, type HeadingProps } from './heading/heading';
+export { Input, type InputProps } from './input/input';
+export { TextArea, type TextAreaProps } from './input/text-area';
+export { cx } from './lib/cx';
+export { Cursor, Loading, type LoadingProps } from './loading/loading';
+export {
+  TerminalLine,
+  type TerminalLineProps,
+  type TerminalTone,
+} from './terminal-line/terminal-line';
+export {
+  applyThemePreference,
+  isThemePreference,
+  readThemePreference,
+  THEME_STORAGE_KEY,
+} from './theme/theme';
+export { ThemeSwitcher, type ThemeSwitcherProps } from './theme/theme-switcher';
+export { useThemePreference } from './theme/use-theme-preference';

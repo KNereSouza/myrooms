@@ -1,0 +1,10 @@
+/*
+ * Estilos do @myrooms/ui. No CSS de entrada do app:
+ *
+ *   @import "tailwindcss";
+ *   @import "@myrooms/ui/styles.css";
+ */
+@import "@myrooms/design-tokens/theme.css";
+
+/* Faz o Tailwind do app gerar as classes usadas pelos componentes deste pacote. */
+@source "./";

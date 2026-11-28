@@ -17,6 +17,7 @@
       "!**/build",
       "!**/.turbo",
       "!**/coverage",
+      "!**/storybook-static",
       "!**/drizzle/meta",
       "!apps/mobile/android",
       "!apps/mobile/ios",

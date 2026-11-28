@@ -41,3 +41,7 @@ apps/desktop/release/
 
 # harness local overrides
 .claude/settings.local.json
+
+# storybook
+storybook-static/
+*storybook.log
