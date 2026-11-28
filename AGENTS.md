@@ -16,6 +16,7 @@ Desktop e Mobile, com **Allowlist** + **E2EE Zero-Knowledge**. Especificação: 
 | Sempre                               | [`.agents/rules/architecture.md`](.agents/rules/architecture.md)             |
 | Sempre                               | [`.agents/rules/coding-standards.md`](.agents/rules/coding-standards.md)     |
 | Mexer em auth, chaves, mensagens, S3 | [`.agents/rules/security-e2ee.md`](.agents/rules/security-e2ee.md)           |
+| Qualquer UI (desktop, admin, mobile) | [`.agents/rules/design-system.md`](.agents/rules/design-system.md)           |
 | Antes de concluir                    | [`.agents/rules/testing-workflow.md`](.agents/rules/testing-workflow.md)     |
 | Decisões já tomadas                  | [`.agents/ADR/`](.agents/ADR/)                                               |
 
@@ -26,6 +27,7 @@ Formato [Agent Skills](https://agentskills.io) (`SKILL.md` com frontmatter `name
 - [`create-feature`](.agents/skills/create-feature/SKILL.md) — criar uma feature (server/desktop/mobile/admin).
 - [`add-db-migration`](.agents/skills/add-db-migration/SKILL.md) — alterar schema Drizzle e gerar migration.
 - [`e2ee-protocol`](.agents/skills/e2ee-protocol/SKILL.md) — protocolo criptográfico (PBKDF2, ECDH P-256, AES-256-GCM).
+- [`create-component`](.agents/skills/create-component/SKILL.md) — criar/estender componente do design system (`packages/ui`) com story no Storybook.
 
 ## Comandos
 
@@ -39,6 +41,7 @@ pnpm lint | pnpm lint:fix    # Biome
 pnpm typecheck               # tsc em todos os workspaces
 pnpm test                    # Vitest
 pnpm agents:verify           # critério de aceite (typecheck + lint + test)
+pnpm --filter @myrooms/ui storybook   # Storybook do design system em :6006 (MCP em :6006/mcp)
 pnpm app <up|mac|android|ios|down|doctor> [--no-build]   # atalho para subir/rodar tudo (scripts/app.mjs)
 ```
 
@@ -52,7 +55,8 @@ Filtrar por workspace: `pnpm --filter @myrooms/<server|desktop|mobile|admin|cryp
 4. **Zero-Knowledge**: o servidor nunca vê texto claro de mensagens, anexos, RoomKeys ou chaves privadas.
 5. **Arquivos só via Presigned URLs** S3 (SeaweedFS/R2/AWS) — o servidor não trafega bytes de arquivos.
 6. Não edite: `.env`, `pnpm-lock.yaml`, `apps/mobile/{android,ios}` (gerados pelo prebuild), `apps/server/drizzle/` (gerado), `dist/`/`out/`.
-7. Tarefa só está pronta com `pnpm agents:verify` passando.
+7. **UI só com o design system**: tokens de `@myrooms/design-tokens` e componentes de `@myrooms/ui` — sem cores/raios/sombras soltos. Faltou algo? Crie no pacote (skill `create-component`).
+8. Tarefa só está pronta com `pnpm agents:verify` passando.
 
 ## Hooks de agente
 

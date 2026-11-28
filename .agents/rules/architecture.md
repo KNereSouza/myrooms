@@ -14,6 +14,8 @@
 | `packages/crypto-core`  | Primitivas E2EE isomórficas (Web Crypto)                              | nada (só a plataforma)                |
 | `packages/media-core`   | Presets LiveKit e tipos de chamada                                    | nada                                  |
 | `packages/config`       | `tsconfig.*.json` compartilhados                                      | —                                     |
+| `packages/design-tokens`| Tokens visuais (TS + tema Tailwind v4) — [ADR 005](../ADR/005-design-system.md) | nada (só a plataforma)  |
+| `packages/ui`           | Componentes React DOM do design system + Storybook (MCP)              | `packages/design-tokens`, `react`     |
 
 **Proibido:**
 - `packages/*` importar qualquer coisa de `apps/*`.
@@ -47,7 +49,7 @@ Regras:
 
 ## 4. Clientes (desktop, mobile, admin)
 
-- `shared/api` = clientes HTTP/Better Auth; `shared/ws` = conexão WS tipada com `@myrooms/shared-types`; `shared/store` = stores Zustand globais; `shared/ui` = componentes visuais sem regra de negócio.
+- `shared/api` = clientes HTTP/Better Auth; `shared/ws` = conexão WS tipada com `@myrooms/shared-types`; `shared/store` = stores Zustand globais; `shared/ui` = composições visuais do app sem regra de negócio, montadas com `@myrooms/ui` (componentes reutilizáveis entre apps vão para `packages/ui`).
 - Estado de feature fica na feature (store Zustand local). Só promova para `shared/store` o que é realmente global (sessão, chaves em memória).
 - **Desktop:** APIs Node/Electron só no `main/`. O renderer acessa capacidades nativas **apenas** via `window.myrooms` (preload + `contextBridge`). `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false` sempre.
 - **Mobile:** `android/` e `ios/` são gerados por `expo prebuild` (CNG) e não versionados. Customizações nativas = `app.json` ou config plugin em `apps/mobile/plugins/`.
