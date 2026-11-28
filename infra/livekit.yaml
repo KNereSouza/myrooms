@@ -1,0 +1,47 @@
+# LiveKit Server — dev local / VPS
+# Docs: https://docs.livekit.io/home/self-hosting/deployment/
+# As chaves de API vêm da variável LIVEKIT_KEYS (docker-compose), nunca deste arquivo.
+
+port: 7880
+log_level: info
+
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 50100
+  # Em VPS: true (descobre o IP público via STUN) ou passe --node-ip.
+  use_external_ip: false
+  # Controle de congestionamento ativo, mas sem pausar vídeo: priorizamos qualidade.
+  congestion_control:
+    enabled: true
+    allow_pause: false
+
+# Backend de estado/pub-sub distribuído — Valkey (protocolo RESP compatível com Redis).
+redis:
+  address: valkey:6379
+  db: 0
+
+room:
+  auto_create: false
+  empty_timeout: 300
+  departure_timeout: 20
+  max_participants: 50
+  enabled_codecs:
+    - mime: audio/opus
+    - mime: audio/red
+    - mime: video/vp8
+    - mime: video/vp9
+    - mime: video/h264
+    - mime: video/av1
+
+# Sem limites artificiais de bitrate: o teto é definido pelos presets do @myrooms/media-core
+# (1080p60 @ 6 Mbps, Opus estéreo 128 kbps). 0 = ilimitado.
+limit:
+  num_tracks: 0
+  bytes_per_sec: 0
+
+# Eventos de sala (room_started/finished, participant_joined/left) para features/calls.
+webhook:
+  api_key: devkey
+  urls:
+    - http://host.docker.internal:3000/api/calls/webhook
