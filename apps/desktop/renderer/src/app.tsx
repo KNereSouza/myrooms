@@ -1,7 +1,8 @@
 import { SCREEN_SHARE_1080P60 } from '@myrooms/media-core';
 import { Heading, TerminalLine } from '@myrooms/ui';
+import { AuthGate } from './features/auth/index';
 
-export function App() {
+function Home() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-2">
       <Heading level={1} prefix={null}>
@@ -11,5 +12,13 @@ export function App() {
         {`desktop scaffold // ${window.myrooms.platform} // screen share ${SCREEN_SHARE_1080P60.height}p${SCREEN_SHARE_1080P60.maxFramerate}`}
       </TerminalLine>
     </main>
+  );
+}
+
+export function App() {
+  return (
+    <AuthGate>
+      <Home />
+    </AuthGate>
   );
 }

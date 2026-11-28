@@ -1,27 +1,40 @@
+import { SpaceMono_400Regular, SpaceMono_700Bold } from '@expo-google-fonts/space-mono';
 import { SCREEN_SHARE_1080P60 } from '@myrooms/media-core';
+import { FONT, Heading, TerminalLine, usePalette } from '@myrooms/ui-native';
+import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { useColorScheme, View } from 'react-native';
+import { AuthGate } from './features/auth/index';
 
-export function App() {
+function Home() {
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>myrooms</Text>
-      <Text style={styles.subtitle}>
-        Mobile scaffold · screen share {SCREEN_SHARE_1080P60.height}p
-        {SCREEN_SHARE_1080P60.maxFramerate}
-      </Text>
-      <StatusBar style="light" />
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      <Heading level={1} prefix={null}>
+        myrooms
+      </Heading>
+      <TerminalLine>
+        {`mobile scaffold // screen share ${SCREEN_SHARE_1080P60.height}p${SCREEN_SHARE_1080P60.maxFramerate}`}
+      </TerminalLine>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#09090b',
-  },
-  title: { color: '#f4f4f5', fontSize: 28, fontWeight: '600' },
-  subtitle: { color: '#a1a1aa', marginTop: 8 },
-});
+export function App() {
+  const palette = usePalette();
+  const scheme = useColorScheme();
+  const [fontsLoaded] = useFonts({
+    [FONT.regular]: SpaceMono_400Regular,
+    [FONT.bold]: SpaceMono_700Bold,
+  });
+
+  return (
+    <View style={{ flex: 1, backgroundColor: palette.bg }}>
+      {fontsLoaded ? (
+        <AuthGate>
+          <Home />
+        </AuthGate>
+      ) : null}
+      <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
+    </View>
+  );
+}

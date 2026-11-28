@@ -1,9 +1,11 @@
 import { expoClient } from '@better-auth/expo/client';
+import { inferAdditionalFields } from 'better-auth/client/plugins';
 import { createAuthClient } from 'better-auth/react';
 import * as SecureStore from 'expo-secure-store';
+import { API_URL } from './config';
 
 export const authClient = createAuthClient({
-  baseURL: process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000',
+  baseURL: API_URL,
   basePath: '/api/auth',
   plugins: [
     expoClient({
@@ -11,5 +13,7 @@ export const authClient = createAuthClient({
       storagePrefix: 'myrooms',
       storage: SecureStore,
     }),
+    // Espelha `user.additionalFields` do server (publicKey é retornada; o resto não).
+    inferAdditionalFields({ user: { publicKey: { type: 'string', required: false } } }),
   ],
 });

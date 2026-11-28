@@ -1,1 +1,1 @@
-export { LoginScreen } from './login-screen';
+export { AuthGate } from './auth-gate';
