@@ -1,0 +1,60 @@
+# AGENTS.md — myrooms
+
+Instruções canônicas para **qualquer agente de código** (Claude Code, Codex, Cursor, Gemini CLI,
+Copilot, Windsurf, Aider…) e para humanos. Arquivos específicos de ferramenta (`CLAUDE.md`,
+`.claude/`, `.gemini/`) são apenas **adaptadores finos** que apontam para cá e para `.agents/`.
+
+## O que é
+
+Plataforma privada de comunicação em tempo real (voz, vídeo, screen share 1080p60, chat) para
+Desktop e Mobile, com **Allowlist** + **E2EE Zero-Knowledge**. Especificação: [`.agents/specs/v0.1-core.md`](.agents/specs/v0.1-core.md).
+
+## Antes de qualquer tarefa, leia
+
+| Quando                               | Leia                                                                         |
+| ------------------------------------ | ---------------------------------------------------------------------------- |
+| Sempre                               | [`.agents/rules/architecture.md`](.agents/rules/architecture.md)             |
+| Sempre                               | [`.agents/rules/coding-standards.md`](.agents/rules/coding-standards.md)     |
+| Mexer em auth, chaves, mensagens, S3 | [`.agents/rules/security-e2ee.md`](.agents/rules/security-e2ee.md)           |
+| Antes de concluir                    | [`.agents/rules/testing-workflow.md`](.agents/rules/testing-workflow.md)     |
+| Decisões já tomadas                  | [`.agents/ADR/`](.agents/ADR/)                                               |
+
+## Skills (procedimentos passo a passo)
+
+Formato [Agent Skills](https://agentskills.io) (`SKILL.md` com frontmatter `name`/`description`).
+
+- [`create-feature`](.agents/skills/create-feature/SKILL.md) — criar uma feature (server/desktop/mobile/admin).
+- [`add-db-migration`](.agents/skills/add-db-migration/SKILL.md) — alterar schema Drizzle e gerar migration.
+- [`e2ee-protocol`](.agents/skills/e2ee-protocol/SKILL.md) — protocolo criptográfico (PBKDF2, ECDH P-256, AES-256-GCM).
+
+## Comandos
+
+```bash
+pnpm install                 # instala tudo + git hooks (lefthook via `prepare`)
+cp .env.example .env         # configure segredos locais
+pnpm infra:up                # Postgres 19, Valkey 9.2, LiveKit, MinIO
+pnpm --filter @myrooms/server db:migrate
+pnpm dev                     # todos os apps em watch
+pnpm lint | pnpm lint:fix    # Biome
+pnpm typecheck               # tsc em todos os workspaces
+pnpm test                    # Vitest
+pnpm agents:verify           # critério de aceite (typecheck + lint + test)
+```
+
+Filtrar por workspace: `pnpm --filter @myrooms/<server|desktop|mobile|admin|crypto-core|...> <script>`.
+
+## Regras inegociáveis (resumo)
+
+1. **pnpm** apenas. Novas libs com `pnpm add <pkg>` (sempre a última estável) — nunca fixe versões à mão. No mobile, use `pnpm expo install <pkg>` para módulos nativos.
+2. **Sem `any`**, sem `console.log` no server (use `pino`), **Zod** em toda entrada externa.
+3. **Features isoladas**: só importe de outra feature via seu `index.ts`. `packages/*` nunca importam `apps/*`.
+4. **Zero-Knowledge**: o servidor nunca vê texto claro de mensagens, anexos, RoomKeys ou chaves privadas.
+5. **Arquivos só via Presigned URLs** S3 (MinIO/R2/AWS) — o servidor não trafega bytes de arquivos.
+6. Não edite: `.env`, `pnpm-lock.yaml`, `apps/mobile/{android,ios}` (gerados pelo prebuild), `apps/server/drizzle/` (gerado), `dist/`/`out/`.
+7. Tarefa só está pronta com `pnpm agents:verify` passando.
+
+## Hooks de agente
+
+Os guardrails acima são **executados** por scripts genéricos em [`.agents/hooks/`](.agents/hooks/README.md)
+(bloqueio de ações perigosas, formatação automática, verificação final). Cada harness liga esses
+scripts via um adaptador — veja o README para conectar a sua ferramenta.
