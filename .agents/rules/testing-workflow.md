@@ -47,7 +47,7 @@ um store em memória (ver `users-service.spec.ts`).
 
 - **Arquitetura** (`pnpm arch`, dependency-cruiser): ciclos, `packages → apps`, app → outro app,
   feature → interno de outra feature, `shared → interno de feature`, main ↔ renderer do Electron
-  e design system sem domínio. Regras em `.dependency-cruiser.cjs`.
+  e design system sem domínio. Regras em `.config/dependency-cruiser.cjs`.
 - **Código morto** (`pnpm knip`): arquivos, exports e dependências não usados ou não declarados.
   Dependência planejada (feature ainda não implementada) vai em `ignoreDependencies` com o motivo.
 

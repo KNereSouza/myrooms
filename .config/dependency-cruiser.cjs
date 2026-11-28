@@ -1,5 +1,6 @@
 /**
  * Fronteiras da arquitetura (.agents/rules/architecture.md), verificadas automaticamente.
+ * Fica em .config/ e é passado com --config pelo script `pnpm arch`.
  *
  *   pnpm arch          # roda no pre-push, no verify.sh e no CI
  *

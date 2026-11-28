@@ -18,10 +18,16 @@ sistema e chat — para Desktop e Mobile, com **Allowlist** e **criptografia pon
 
 ```text
 apps/      server · desktop · mobile · admin
-packages/  shared-types · crypto-core · media-core · config
+packages/  shared-types · crypto-core · media-core · design-tokens · ui · ui-native · config
 infra/     docker-compose.yml · livekit.yaml
-.agents/   regras, skills, specs, ADRs e hooks para agentes de código (qualquer harness)
+scripts/   pnpm app (rodar a stack e os apps) · pnpm icons
+.agents/   regras, skills, specs, ADRs, relatórios e hooks para agentes de código (qualquer harness)
+.config/   configs de ferramentas que aceitam outro lugar (lefthook, knip, dependency-cruiser)
 ```
+
+Na raiz ficam só os arquivos que as ferramentas exigem lá (`package.json`, `pnpm-*`, `turbo.json`,
+`biome.json`, `.editorconfig`, `.nvmrc`, `.gitignore`, `.env.example`, `.mcp.json`) e as convenções
+do GitHub e dos agentes (`README.md`, `LICENSE`, `AGENTS.md`).
 
 ## Atalho: `pnpm app`
 

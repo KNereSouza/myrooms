@@ -17,9 +17,9 @@ erro de tipo descoberto só no fim da tarefa custa caro.
 1. **Biome estrito**: além do `recommended`, `noFloatingPromises`/`noMisusedPromises` (com tipos),
    `noImportCycles`, `noUndeclaredDependencies`, `noNonNullAssertion`, `noShadow`,
    `noExcessiveCognitiveComplexity` (15) etc. como **erro** (lista em `coding-standards.md`).
-2. **Arquitetura executável** com **dependency-cruiser** (`.dependency-cruiser.cjs`, `pnpm arch`).
+2. **Arquitetura executável** com **dependency-cruiser** (`.config/dependency-cruiser.cjs`, `pnpm arch`).
    Como o TypeScript 7.0 não expõe a API de compilador que ele usa, o parser é o **SWC** (nativo).
-3. **Código morto** com **knip** (`knip.json`, `pnpm knip`). Esqueletos de features e dependências
+3. **Código morto** com **knip** (`.config/knip.json`, `pnpm knip`). Esqueletos de features e dependências
    planejadas ficam ignorados explicitamente, com o motivo.
 4. **Checagem a cada edição do agente** (`.agents/hooks/check-file.sh`): lint do arquivo + typecheck
    do workspace, devolvendo erros na hora. Para caber em ~0,4 s, o lint usa uma config derivada
@@ -47,4 +47,4 @@ erro de tipo descoberto só no fim da tarefa custa caro.
   commit/fim da tarefa.
 - ⚠️ `noFloatingPromises`/`noMisusedPromises` são do grupo `nursery` do Biome: podem mudar de nome
   ou comportamento numa atualização (o CI avisa).
-- ⚠️ Dependência planejada precisa ser lembrada no `knip.json` ao implementar a feature.
+- ⚠️ Dependência planejada precisa ser lembrada no `.config/knip.json` ao implementar a feature.

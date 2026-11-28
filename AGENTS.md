@@ -1,7 +1,7 @@
 # AGENTS.md — myrooms
 
 Instruções canônicas para **qualquer agente de código** (Claude Code, Codex, Cursor, Gemini CLI,
-Copilot, Windsurf, Aider…) e para humanos. Arquivos específicos de ferramenta (`CLAUDE.md`,
+Copilot, Windsurf, Aider…) e para humanos. Arquivos específicos de ferramenta (`.claude/CLAUDE.md`,
 `.claude/`, `.gemini/`) são apenas **adaptadores finos** que apontam para cá e para `.agents/`.
 
 ## O que é

@@ -16,13 +16,13 @@ procedimentos e hooks do projeto.
 
 | Harness      | Instruções                        | Skills                                   | Hooks                                         |
 | ------------ | --------------------------------- | ---------------------------------------- | --------------------------------------------- |
-| Claude Code  | `CLAUDE.md` → importa `AGENTS.md` | `.claude/skills` → symlink p/ `.agents/skills` | `.claude/settings.json` → `hooks/adapters/claude-code.sh` |
+| Claude Code  | `.claude/CLAUDE.md` → importa `AGENTS.md` | `.claude/skills` → symlink p/ `.agents/skills` | `.claude/settings.json` → `hooks/adapters/claude-code.sh` |
 | Codex        | `AGENTS.md` (nativo)              | `.agents/skills` (nativo)                | ver `hooks/README.md`                         |
 | Cursor       | `AGENTS.md` (nativo)              | referência manual                        | ver `hooks/README.md`                         |
 | Gemini CLI   | `.gemini/settings.json` → `AGENTS.md` | `.agents/skills` (nativo — não crie `.gemini/skills`) | ver `hooks/README.md`          |
 | Outros       | `AGENTS.md`                       | referência manual                        | `lefthook` (git) é a última barreira          |
 
-Independente do harness, os **git hooks** (`lefthook.yml`) aplicam lint, verificação de segredos,
+Independente do harness, os **git hooks** (`.config/lefthook.yml`) aplicam lint, verificação de segredos,
 typecheck e testes em `commit`/`push` — inclusive para humanos.
 
 ## Manutenção

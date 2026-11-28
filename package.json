@@ -16,8 +16,8 @@
     "prepare": "lefthook install",
     "agents:verify": "bash .agents/hooks/verify.sh",
     "icons": "pnpm --filter @myrooms/desktop exec electron ../../scripts/icons/render.cjs",
-    "arch": "depcruise apps packages --config .dependency-cruiser.cjs --output-type err",
-    "knip": "knip --no-progress",
+    "arch": "depcruise apps packages --config .config/dependency-cruiser.cjs --output-type err",
+    "knip": "knip --no-progress --config .config/knip.json",
     "test:coverage": "turbo run test:coverage",
     "quality": "pnpm lint && pnpm typecheck && pnpm test && pnpm arch && pnpm knip"
   },
