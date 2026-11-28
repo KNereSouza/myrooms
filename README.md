@@ -34,12 +34,16 @@ pnpm app doctor     # verifica pré-requisitos
 pnpm app up         # infra + migrations + server (:3000) e admin (:5174) em dev
 pnpm app mac        # empacota e abre o app desktop
 pnpm app android    # compila, liga o emulador, instala e abre
-pnpm app ios        # compila, liga o simulador, instala e abre
+pnpm app ios        # compila, liga o simulador, instala e abre (iPhone Pro mais recente)
+pnpm app ios --device "iPhone 17"   # escolhe o simulador (ou MYROOMS_IOS_DEVICE)
 pnpm app down       # para a infra (mantém os dados)
 ```
 
 Use `--no-build` em `mac`/`android`/`ios` para reabrir o último build sem recompilar.
+Um dispositivo por vez: `android` desliga os simuladores iOS e `ios` desliga o emulador Android e o Gradle.
 Os comandos detalhados estão abaixo, caso precise de algo específico.
+
+Ícones e favicon (`[m]_`) de todos os apps são gerados por `pnpm icons`.
 
 ## Começando (passo a passo manual)
 

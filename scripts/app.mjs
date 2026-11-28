@@ -139,7 +139,33 @@ function mac({ build }) {
   ok(`aberto · .dmg em ${dim('apps/desktop/release/')}`);
 }
 
+/**
+ * Um dispositivo por vez: emulador Android + simulador iOS + build nativo juntos esquentam a
+ * máquina e fazem o emulador falhar ao iniciar.
+ */
+function stopIosSimulators() {
+  const booted = capture('xcrun', ['simctl', 'list', 'devices', 'booted']) ?? '';
+  if (!/\(Booted\)/.test(booted)) return;
+  warn('desligando simuladores iOS (um dispositivo por vez)');
+  capture('xcrun', ['simctl', 'shutdown', 'all']);
+}
+
+function stopAndroid() {
+  const a = androidEnv();
+  if (!existsSync(a.adb)) return;
+  const emulators = (capture(a.adb, ['devices'], { env: a.env }) ?? '')
+    .split('\n')
+    .filter((l) => l.startsWith('emulator-'))
+    .map((l) => l.split('\t')[0] ?? '');
+  const gradle = join(MOBILE, 'android/gradlew');
+  if (emulators.length === 0 && !existsSync(gradle)) return;
+  if (emulators.length > 0) warn('desligando o emulador Android (um dispositivo por vez)');
+  for (const id of emulators) capture(a.adb, ['-s', id, 'emu', 'kill'], { env: a.env });
+  if (existsSync(gradle)) capture(gradle, ['--stop'], { cwd: join(MOBILE, 'android'), env: a.env });
+}
+
 async function android({ build }) {
+  stopIosSimulators();
   const a = androidEnv();
   if (!existsSync(a.adb))
     fail(`Android SDK não encontrado em ${a.sdk}. Instale pelo Android Studio.`);
@@ -197,9 +223,31 @@ async function android({ build }) {
   ok('myrooms aberto no Android');
 }
 
+/**
+ * Escolhe o simulador: o nome pedido (`--device` / MYROOMS_IOS_DEVICE) ou, por padrão, o
+ * "iPhone NN Pro" mais recente — evita modelos especiais (ex.: telas duplas) que vêm primeiro na lista.
+ */
+function pickIphone(all, wanted) {
+  const iphones = all.filter((d) => d.name.startsWith('iPhone'));
+  if (wanted) {
+    const match = iphones.find((d) => d.name.toLowerCase() === wanted.toLowerCase());
+    if (!match)
+      fail(
+        `Simulador "${wanted}" não encontrado. Disponíveis: ${iphones.map((d) => d.name).join(', ')}`,
+      );
+    return match;
+  }
+  const version = (d) => Number(/^iPhone (\d+)/.exec(d.name)?.[1] ?? 0);
+  const pros = iphones
+    .filter((d) => /^iPhone \d+ Pro$/.test(d.name))
+    .sort((a, b) => version(b) - version(a));
+  return pros[0] ?? iphones.sort((a, b) => version(b) - version(a))[0];
+}
+
 function ios({ build }) {
   if (!has('xcrun')) fail('Xcode não encontrado. Instale pela App Store.');
   if (build && !has('pod')) fail('CocoaPods não encontrado. Rode: brew install cocoapods');
+  stopAndroid();
 
   const app = join(MOBILE, 'ios/build/Build/Products/Release-iphonesimulator/myrooms.app');
   if (build) {
@@ -215,12 +263,14 @@ function ios({ build }) {
     capture('xcrun', ['simctl', 'list', 'devices', 'available', '-j']) ?? '{}',
   );
   const all = Object.values(list.devices ?? {}).flat();
-  let device = all.find((d) => d.state === 'Booted');
-  if (!device) {
-    device = all.find((d) => d.name.startsWith('iPhone'));
-    if (!device) fail('Nenhum simulador de iPhone disponível. Crie um no Xcode.');
-    run('xcrun', ['simctl', 'boot', device.udid]);
+  const device = pickIphone(all, opts.device ?? process.env.MYROOMS_IOS_DEVICE);
+  if (!device) fail('Nenhum simulador de iPhone disponível. Crie um no Xcode.');
+  // Um dispositivo por vez: desliga outros simuladores ligados.
+  for (const d of all) {
+    if (d.state === 'Booted' && d.udid !== device.udid)
+      capture('xcrun', ['simctl', 'shutdown', d.udid]);
   }
+  if (device.state !== 'Booted') run('xcrun', ['simctl', 'boot', device.udid]);
   ok(device.name);
   const gui = simulatorGuiApp();
   if (gui) run('open', [gui]);
@@ -284,8 +334,13 @@ async function menu() {
 }
 
 const args = process.argv.slice(2);
-const opts = { build: !args.includes('--no-build') };
-const name = args.find((a) => !a.startsWith('--')) ?? (await menu());
+const deviceIndex = args.indexOf('--device');
+const opts = {
+  build: !args.includes('--no-build'),
+  device: deviceIndex >= 0 ? args[deviceIndex + 1] : undefined,
+};
+const name =
+  args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--device') ?? (await menu());
 const cmd = COMMANDS[name];
 if (!cmd) {
   say(`Uso: pnpm app [${Object.keys(COMMANDS).join('|')}] [--no-build]`);
