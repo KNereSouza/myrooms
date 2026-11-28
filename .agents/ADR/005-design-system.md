@@ -37,8 +37,13 @@ verificação de chaves.
    `addon-a11y`, `addon-themes` e **`addon-mcp`**. O MCP é exposto em
    `http://localhost:6006/mcp` e registrado em `.mcp.json`, para que agentes consultem
    componentes e stories e gerem URLs de preview.
-6. **Mobile:** por ora consome só `@myrooms/design-tokens`. Componentes RN entram em
-   `packages/ui-native` quando houver demanda real.
+6. **Mobile:** consome `@myrooms/design-tokens` e, desde a tela de acesso (2026-11-28),
+   `packages/ui-native`, com os componentes RN equivalentes aos do `ui` (Wordmark, Intro,
+   painéis de auth, Button, Input, Heading, TerminalLine, Loading).
+7. **Identidade animada:** o wordmark ASCII (`brand.ts` em `design-tokens`) tem um feixe que
+   corre da esquerda para a direita, trocando cada caractere de `muted` para `fg` e de volta.
+   É a única animação de marca, fica dentro da regra de motion (transição de cor, sem glow) e
+   respeita reduced-motion.
 
 ## Alternativas consideradas
 

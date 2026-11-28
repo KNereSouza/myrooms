@@ -47,6 +47,19 @@ completo. Esta regra resume o que vale para o myrooms.
 - **Avatares:** `AsciiAvatar` (emoticon determinístico pelo id do usuário). Sem foto, sem emoji.
 - **Motion:** só fade (`animate-zen-in`), transição de cor (150 ms) e cursor `_` piscando.
   `prefers-reduced-motion` é respeitado globalmente.
+- **Animações de marca** (só nas telas de entrada e acesso; não reutilize em outros elementos):
+  - **Descriptografia do wordmark** (intro): o logo `my` / `rooms` começa como ciphertext base64
+    embaralhado em `border` e "assenta" da esquerda para a direita, com um brilho `fg` logo atrás
+    da frente.
+  - **Feixe do wordmark**: depois disso, cada caractere vai de `muted` para `fg` e volta, com
+    atraso proporcional à coluna. É transição de cor, sem glow nem cor nova.
+  - **Chuva de ciphertext** (`CipherRain`): colunas base64 descendo devagar, **só nas faixas
+    laterais** (`rainMotion.sideBand`), em `border`, com a "cabeça" em `muted`. O centro fica
+    sempre limpo para conteúdo.
+  - Tempos e modelos em `wordmarkMotion` / `rainMotion` / `cipherRain` (`@myrooms/design-tokens`),
+    usados pelo CSS (web) e pelo Animated (RN). Com reduced-motion: logo estático e sem chuva.
+- **Ícone:** `[m]_` em Space Mono bold (`fg` + cursor `muted`) sobre `bg`. Gerado por
+  `pnpm icons` (`scripts/icons/render.cjs`) para todas as plataformas; não edite os PNGs à mão.
 
 ## 3. Texto (voz)
 
@@ -65,7 +78,16 @@ completo. Esta regra resume o que vale para o myrooms.
 
 `Button`, `Chip`/`ChipGroup`, `Input`, `TextArea`, `Card`, `Heading`, `TerminalLine`, `Loading`/`Cursor`,
 `AsciiAvatar`, `Dialog`, `ConfirmDialog`, `ThemeSwitcher` + `useThemePreference`.
+Identidade: `Wordmark` (ASCII `my`/`rooms`; `reveal` = descriptografia + feixe, `loop`, `static`),
+`Intro` (tela de entrada) e `CipherRain` (fundo).
+Autenticação: `AuthLayout`, `LoginPanel`, `RegisterPanel`, `PinSetupForm`, `ProviderButtons`.
 O catálogo vivo é o Storybook. Via MCP, liste e consulte antes de criar algo novo.
+
+**Mobile (`@myrooms/ui-native`):** `Wordmark`, `Intro`, `CipherRain`, `AuthLayout`, `LoginPanel`, `RegisterPanel`,
+`PinSetupForm`, `Button`, `Input`, `Heading`, `TerminalLine`, `Loading`/`Cursor`, `MonoText` e
+`usePalette`. Mesmas props e mesma voz da versão web. A fonte é carregada pelo app com
+`expo-font` (`@expo-google-fonts/space-mono`), usando os nomes de `FONT`. Componente web novo
+que o mobile também usa? Crie o par nos dois pacotes.
 
 ## 5. Acessibilidade
 

@@ -16,6 +16,7 @@
 | `packages/config`       | `tsconfig.*.json` compartilhados                                      | —                                     |
 | `packages/design-tokens`| Tokens visuais (TS + tema Tailwind v4) — [ADR 005](../ADR/005-design-system.md) | nada (só a plataforma)  |
 | `packages/ui`           | Componentes React DOM do design system + Storybook (MCP)              | `packages/design-tokens`, `react`     |
+| `packages/ui-native`    | Componentes React Native do design system (mesma API/voz do `ui`)     | `packages/design-tokens`, `react`, `react-native` |
 
 **Proibido:**
 - `packages/*` importar qualquer coisa de `apps/*`.
