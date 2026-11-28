@@ -1,0 +1,42 @@
+# Empacotamento do cliente desktop — https://www.electron.build/configuration
+appId: dev.myrooms.desktop
+productName: myrooms
+copyright: Copyright © 2026 myrooms contributors
+
+directories:
+  output: release
+  buildResources: resources
+
+# Tudo já vem empacotado pelo electron-vite em out/; nenhuma node_module vai para o app.
+files:
+  - out/**/*
+  - package.json
+asar: true
+npmRebuild: false
+
+mac:
+  category: public.app-category.social-networking
+  target:
+    - dmg
+    - zip
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: resources/entitlements.mac.plist
+  entitlementsInherit: resources/entitlements.mac.plist
+  # Sem certificado Developer ID: assinatura ad-hoc ("-"). Para distribuir, defina CSC_LINK/CSC_KEY_PASSWORD
+  # (ou um certificado no Keychain) e remova esta linha; notarização via APPLE_ID/APPLE_APP_SPECIFIC_PASSWORD.
+  identity: "-"
+  extendInfo:
+    NSCameraUsageDescription: O myrooms usa a câmera para chamadas de vídeo.
+    NSMicrophoneUsageDescription: O myrooms usa o microfone para chamadas de voz e vídeo.
+    NSAudioCaptureUsageDescription: O myrooms captura o áudio do sistema ao compartilhar a tela.
+
+dmg:
+  artifactName: ${productName}-${version}-${arch}.${ext}
+
+# Placeholders para quando os builds de Windows/Linux forem configurados.
+win:
+  target: nsis
+linux:
+  target: AppImage
+  category: Network

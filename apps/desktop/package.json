@@ -11,30 +11,34 @@
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "lint": "biome check .",
-    "test": "vitest run --passWithNoTests"
-  },
-  "dependencies": {
-    "@myrooms/crypto-core": "workspace:*",
-    "@myrooms/media-core": "workspace:*",
-    "@myrooms/shared-types": "workspace:*",
-    "better-auth": "^1.7.28",
-    "livekit-client": "^2.25.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "zustand": "^5.1.0"
+    "test": "vitest run --passWithNoTests",
+    "package:mac": "electron-vite build && electron-builder --mac --arm64",
+    "package:mac:x64": "electron-vite build && electron-builder --mac --x64",
+    "package:mac:universal": "electron-vite build && electron-builder --mac --universal"
   },
   "devDependencies": {
     "@myrooms/config": "workspace:*",
+    "@myrooms/crypto-core": "workspace:*",
+    "@myrooms/media-core": "workspace:*",
+    "@myrooms/shared-types": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "better-auth": "^1.7.28",
     "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
+    "livekit-client": "^2.25.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
-    "vitest": "^5.1.2"
-  }
+    "vitest": "^5.1.2",
+    "zustand": "^5.1.0"
+  },
+  "description": "myrooms — cliente desktop",
+  "author": "myrooms contributors"
 }

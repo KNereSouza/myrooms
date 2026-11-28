@@ -7,5 +7,7 @@ allowBuilds:
 permissions:
   electron:
     build: true
+  electron-winstaller:
+    build: false
   tsdown:
     skills: false

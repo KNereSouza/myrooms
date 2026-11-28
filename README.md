@@ -49,6 +49,19 @@ pnpm --filter @myrooms/mobile prebuild
 pnpm --filter @myrooms/mobile ios       # ou android
 ```
 
+Desktop macOS (`.dmg` + `.zip` em `apps/desktop/release/`):
+
+```bash
+pnpm --filter @myrooms/desktop package:mac            # Apple Silicon (arm64)
+pnpm --filter @myrooms/desktop package:mac:x64        # Intel
+pnpm --filter @myrooms/desktop package:mac:universal  # binário universal
+```
+
+O build usa assinatura ad-hoc (sem certificado Apple). Na primeira execução, clique com o botão
+direito em **myrooms.app → Abrir**. Para distribuir, configure um certificado Developer ID
+(`CSC_LINK`/`CSC_KEY_PASSWORD`) e a notarização, e remova `identity: "-"` de
+`apps/desktop/electron-builder.yml`. A `VITE_API_URL` é embutida no build a partir do `.env`.
+
 ## Qualidade
 
 ```bash
