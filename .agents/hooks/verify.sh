@@ -13,7 +13,8 @@ if git rev-parse --verify HEAD >/dev/null 2>&1 && [[ -z "$(git status --porcelai
 fi
 
 log="$(mktemp)"
-if pnpm turbo run typecheck lint test --output-logs=errors-only >"$log" 2>&1 &&
+if pnpm --silent lint >"$log" 2>&1 &&
+  pnpm turbo run typecheck test --output-logs=errors-only >>"$log" 2>&1 &&
   pnpm --silent arch >>"$log" 2>&1 &&
   pnpm --silent knip >>"$log" 2>&1; then
   rm -f "$log"

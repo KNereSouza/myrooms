@@ -15,8 +15,12 @@ commit-msg:
 
 pre-push:
   jobs:
-    - name: typecheck-lint-test
-      run: pnpm turbo run typecheck lint test
+    # Lint uma vez só, na raiz: o Biome com regras de projeto indexa o monorepo inteiro a cada
+    # execução, então um `biome check` por pacote faria o mesmo trabalho 10 vezes (~19 s vs ~2 s).
+    - name: lint
+      run: pnpm lint
+    - name: typecheck-test
+      run: pnpm turbo run typecheck test
     - name: architecture
       run: pnpm arch
     - name: dead-code

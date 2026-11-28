@@ -16,7 +16,6 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build -o storybook-static",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "lint": "biome check .",
     "test": "vitest run"
   },
   "dependencies": {
