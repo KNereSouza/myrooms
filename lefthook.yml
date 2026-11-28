@@ -1,0 +1,14 @@
+# Git hooks — https://lefthook.dev/configuration/
+# Instalação: `pnpm lefthook install` (executado automaticamente pelo `prepare`).
+pre-commit:
+  parallel: true
+  jobs:
+    - name: biome
+      run: pnpm biome check --staged --no-errors-on-unmatched
+    - name: secrets-guard
+      run: bash .agents/hooks/guard-secrets.sh --staged
+
+pre-push:
+  jobs:
+    - name: typecheck-lint-test
+      run: pnpm turbo run typecheck lint test

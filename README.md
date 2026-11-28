@@ -1,0 +1,67 @@
+# myrooms
+
+Plataforma privada de comunicação em tempo real — voz, vídeo, screen share 1080p60 com áudio do
+sistema e chat — para Desktop e Mobile, com **Allowlist** e **criptografia ponta a ponta (Zero-Knowledge)**.
+
+## Stack
+
+| Camada    | Tecnologia                                                                     |
+| --------- | ------------------------------------------------------------------------------ |
+| Monorepo  | pnpm workspaces · Turborepo · TypeScript strict · Biome · Vitest · Lefthook    |
+| Server    | Fastify · Better Auth (Google/GitHub + admin) · Drizzle/PostgreSQL 19 · Valkey 9.2 · LiveKit SDK · S3 SDK · Zod · pino |
+| Desktop   | Electron · React · Vite · Tailwind · livekit-client · Zustand                  |
+| Mobile    | Expo (dev-client / Prebuild) · @livekit/react-native · react-native-quick-crypto · Zustand |
+| Admin     | React · Vite · Tailwind · Better Auth client                                   |
+| Infra     | Docker Compose: Postgres 19, Valkey 9.2, LiveKit Server, MinIO                 |
+
+## Estrutura
+
+```text
+apps/      server · desktop · mobile · admin
+packages/  shared-types · crypto-core · media-core · config
+infra/     docker-compose.yml · livekit.yaml
+.agents/   regras, skills, specs, ADRs e hooks para agentes de código (qualquer harness)
+```
+
+## Começando
+
+Pré-requisitos: Node ≥ 24, pnpm ≥ 12, Docker.
+
+```bash
+pnpm install                                  # deps + git hooks
+cp .env.example .env                          # preencha OAuth e INITIAL_ADMIN_EMAIL
+pnpm infra:up                                 # sobe Postgres, Valkey, LiveKit, MinIO
+pnpm --filter @myrooms/server db:migrate      # aplica migrations
+pnpm dev                                      # server :3000 · desktop · admin :5174
+```
+
+| Serviço         | URL                                   |
+| --------------- | ------------------------------------- |
+| API             | http://localhost:3000 (`/health`)     |
+| Admin           | http://localhost:5174                 |
+| LiveKit         | ws://localhost:7880                   |
+| MinIO console   | http://localhost:9001 (minioadmin/minioadmin) |
+
+Mobile (requer dev build nativo):
+
+```bash
+pnpm --filter @myrooms/mobile prebuild
+pnpm --filter @myrooms/mobile ios       # ou android
+```
+
+## Qualidade
+
+```bash
+pnpm lint          # Biome
+pnpm typecheck     # tsc em todos os workspaces
+pnpm test          # Vitest
+pnpm agents:verify # os três (critério de aceite)
+```
+
+Git hooks: `pre-commit` → Biome nos arquivos staged + checagem de segredos; `pre-push` → typecheck, lint e test.
+
+## Trabalhando com agentes de código
+
+Comece por [`AGENTS.md`](AGENTS.md). Toda a governança fica em [`.agents/`](.agents/README.md) e
+é independente de ferramenta; Claude Code, Codex, Cursor, Gemini CLI e outros leem as mesmas regras e
+podem ligar os mesmos hooks.
