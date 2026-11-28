@@ -1,0 +1,57 @@
+import { z } from 'zod';
+
+const csv = z
+  .string()
+  .default('')
+  .transform((v) =>
+    v
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+
+export const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+
+  SERVER_HOST: z.string().default('0.0.0.0'),
+  SERVER_PORT: z.coerce.number().int().positive().default(3000),
+  CORS_ORIGINS: csv,
+
+  DATABASE_URL: z.url(),
+  VALKEY_URL: z.url(),
+
+  BETTER_AUTH_URL: z.url(),
+  BETTER_AUTH_SECRET: z.string().min(32),
+  INITIAL_ADMIN_EMAIL: z.email().optional(),
+
+  GOOGLE_CLIENT_ID: z.string().default(''),
+  GOOGLE_CLIENT_SECRET: z.string().default(''),
+  GITHUB_CLIENT_ID: z.string().default(''),
+  GITHUB_CLIENT_SECRET: z.string().default(''),
+
+  LIVEKIT_URL: z.string().min(1),
+  LIVEKIT_API_KEY: z.string().min(1),
+  LIVEKIT_API_SECRET: z.string().min(32),
+
+  S3_ENDPOINT: z.url().optional(),
+  S3_REGION: z.string().default('auto'),
+  S3_BUCKET_NAME: z.string().min(3),
+  S3_ACCESS_KEY_ID: z.string().min(1),
+  S3_SECRET_ACCESS_KEY: z.string().min(1),
+  S3_FORCE_PATH_STYLE: z.stringbool().default(false),
+  S3_PRESIGN_EXPIRES_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+/** Valida `process.env` uma única vez no boot; falha rápido com mensagem legível. */
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  // Strings vazias contam como "não definido" para que defaults/optional funcionem.
+  const cleaned = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== ''));
+  const parsed = envSchema.safeParse(cleaned);
+  if (!parsed.success) {
+    throw new Error(`Variáveis de ambiente inválidas:\n${z.prettifyError(parsed.error)}`);
+  }
+  return parsed.data;
+}

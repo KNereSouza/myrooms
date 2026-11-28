@@ -1,0 +1,98 @@
+import { sql } from 'drizzle-orm';
+import {
+  check,
+  index,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { users } from './auth';
+
+export const roleEnum = pgEnum('role', ['admin', 'user']);
+export const friendshipStatusEnum = pgEnum('friendship_status', ['pending', 'accepted', 'blocked']);
+export const roomTypeEnum = pgEnum('room_type', ['dm', 'group']);
+
+export const allowedEmails = pgTable('allowed_emails', {
+  id: uuid().primaryKey().defaultRandom(),
+  email: text().notNull().unique(),
+  role: roleEnum().notNull().default('user'),
+  addedBy: text().references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+export const friendships = pgTable(
+  'friendships',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    requesterId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    addresseeId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    status: friendshipStatusEnum().notNull().default('pending'),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('friendships_pair_uq').on(t.requesterId, t.addresseeId),
+    index('friendships_addressee_idx').on(t.addresseeId),
+    check('friendships_not_self', sql`${t.requesterId} <> ${t.addresseeId}`),
+  ],
+);
+
+export const rooms = pgTable('rooms', {
+  id: uuid().primaryKey().defaultRandom(),
+  /** Nulo para DMs. */
+  name: text(),
+  type: roomTypeEnum().notNull(),
+  ownerId: text()
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+export const roomMembers = pgTable(
+  'room_members',
+  {
+    roomId: uuid()
+      .notNull()
+      .references(() => rooms.id, { onDelete: 'cascade' }),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** RoomKey selada para este membro (envelope ECIES). NUNCA em texto claro. */
+    encryptedRoomKey: text().notNull(),
+    joinedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.roomId, t.userId] }),
+    index('room_members_user_idx').on(t.userId),
+  ],
+);
+
+export const messages = pgTable(
+  'messages',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    roomId: uuid()
+      .notNull()
+      .references(() => rooms.id, { onDelete: 'cascade' }),
+    senderId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Conteúdo cifrado com a RoomKey (AES-256-GCM, Base64). */
+    ciphertext: text().notNull(),
+    /** IV de 12 bytes (Base64). */
+    iv: text().notNull(),
+    /** Chave do objeto no bucket S3 (blob cifrado). */
+    attachmentKey: text(),
+    /** Metadados do anexo (nome, mime, tamanho, chave do arquivo) cifrados com a RoomKey. */
+    attachmentMetaEncrypted: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('messages_room_created_idx').on(t.roomId, t.createdAt)],
+);
