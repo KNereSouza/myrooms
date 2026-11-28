@@ -14,7 +14,8 @@
     "infra:up": "docker compose -f infra/docker-compose.yml --env-file .env up -d",
     "infra:down": "docker compose -f infra/docker-compose.yml --env-file .env down",
     "prepare": "lefthook install",
-    "agents:verify": "bash .agents/hooks/verify.sh"
+    "agents:verify": "bash .agents/hooks/verify.sh",
+    "icons": "pnpm --filter @myrooms/desktop exec electron ../../scripts/icons/render.cjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",

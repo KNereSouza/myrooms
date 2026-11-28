@@ -15,6 +15,7 @@ asar: true
 npmRebuild: false
 
 mac:
+  icon: resources/icon.png
   category: public.app-category.social-networking
   target:
     - dmg

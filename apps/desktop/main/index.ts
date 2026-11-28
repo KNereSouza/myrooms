@@ -33,6 +33,10 @@ function createWindow(): void {
 }
 
 void app.whenReady().then(() => {
+  // Empacotado, o ícone vem do bundle (electron-builder). Em dev, aplica o mesmo no Dock.
+  if (process.platform === 'darwin' && !app.isPackaged) {
+    app.dock?.setIcon(join(import.meta.dirname, '../../resources/icon.png'));
+  }
   registerCaptureIpc();
   createWindow();
   app.on('activate', () => {
