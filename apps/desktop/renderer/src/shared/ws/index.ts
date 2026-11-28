@@ -1,0 +1,2 @@
+/** shared/ws — scaffold. */
+export {};

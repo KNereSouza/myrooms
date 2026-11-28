@@ -1,0 +1,2 @@
+/** shared/ui — scaffold. */
+export {};

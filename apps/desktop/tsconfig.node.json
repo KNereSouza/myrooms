@@ -1,0 +1,4 @@
+{
+  "extends": "@myrooms/config/tsconfig.node.json",
+  "include": ["main", "electron.vite.config.ts"]
+}
