@@ -49,6 +49,19 @@ pnpm --filter @myrooms/mobile prebuild
 pnpm --filter @myrooms/mobile ios       # ou android
 ```
 
+Android APK de release (JS embutido, assinado com a chave de debug — serve para testes):
+
+```bash
+# Sem JDK no sistema? Use o que vem com o Android Studio:
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+
+pnpm --filter @myrooms/mobile build:android
+adb install -r apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+```
+
+No emulador, a API do host é `http://10.0.2.2:3000` (defina `EXPO_PUBLIC_API_URL` antes do build).
+
 Desktop macOS (`.dmg` + `.zip` em `apps/desktop/release/`):
 
 ```bash
