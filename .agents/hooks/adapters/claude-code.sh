@@ -30,7 +30,7 @@ case "${1:-}" in
     ;;
   post-edit)
     path="$(field tool_input.file_path)"
-    [[ -n "$path" ]] && exec bash "$here/format.sh" "$path"
+    [[ -n "$path" ]] && exec bash "$here/check-file.sh" "$path"
     ;;
   stop)
     # Evita loop: se o agente já está continuando por causa deste hook, não bloqueia de novo.

@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../node_modules/@biomejs/biome/configuration_schema.json",
+  "root": true,
+  "extends": ["../../../biome.json"],
+  "linter": {
+    "rules": {
+      "nursery": {
+        "noFloatingPromises": "off",
+        "noMisusedPromises": "off"
+      },
+      "suspicious": {
+        "noImportCycles": "off"
+      },
+      "correctness": {
+        "noUndeclaredDependencies": "off"
+      }
+    }
+  }
+}
