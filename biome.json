@@ -22,7 +22,8 @@
       "!apps/mobile/android",
       "!apps/mobile/ios",
       "!apps/mobile/.expo",
-      "!**/*.md"
+      "!**/*.md",
+      "!.agents/hooks/biome-fast"
     ]
   },
   "formatter": {
@@ -57,11 +58,18 @@
       "preset": "recommended",
       "suspicious": {
         "noExplicitAny": "error",
-        "noConsole": "error"
+        "noConsole": "error",
+        "noImportCycles": "error",
+        "noShadow": "error",
+        "noEmptyBlockStatements": "error",
+        "noEvolvingTypes": "error",
+        "useAwait": "error"
       },
       "correctness": {
         "noUnusedVariables": "error",
-        "noUnusedImports": "error"
+        "noUnusedImports": "error",
+        "noUndeclaredDependencies": "error",
+        "useExhaustiveDependencies": "error"
       },
       "style": {
         "useConst": "error",
@@ -72,17 +80,47 @@
             "filenameCases": ["kebab-case"],
             "requireAscii": true
           }
+        },
+        "noNonNullAssertion": "error",
+        "noParameterAssign": "error",
+        "noInferrableTypes": "error"
+      },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisusedPromises": "error"
+      },
+      "complexity": {
+        "noExcessiveCognitiveComplexity": {
+          "level": "error",
+          "options": {
+            "maxAllowedComplexity": 15
+          }
         }
       }
     }
   },
   "overrides": [
     {
+      "includes": ["scripts/icons/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUndeclaredDependencies": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["apps/desktop/**", "apps/mobile/**", "apps/admin/**", "packages/**"],
       "linter": {
         "rules": {
           "suspicious": {
-            "noConsole": { "level": "error", "options": { "allow": ["warn", "error"] } }
+            "noConsole": {
+              "level": "error",
+              "options": {
+                "allow": ["warn", "error"]
+              }
+            }
           }
         }
       }
@@ -104,7 +142,9 @@
           "correctness": {
             "noReactNativeRawText": {
               "level": "error",
-              "options": { "skip": ["MonoText", "TerminalLine", "Heading"] }
+              "options": {
+                "skip": ["MonoText", "TerminalLine", "Heading"]
+              }
             }
           }
         }

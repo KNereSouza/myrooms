@@ -15,15 +15,21 @@
     "infra:down": "docker compose -f infra/docker-compose.yml --env-file .env down",
     "prepare": "lefthook install",
     "agents:verify": "bash .agents/hooks/verify.sh",
-    "icons": "pnpm --filter @myrooms/desktop exec electron ../../scripts/icons/render.cjs"
+    "icons": "pnpm --filter @myrooms/desktop exec electron ../../scripts/icons/render.cjs",
+    "arch": "depcruise apps packages --config .dependency-cruiser.cjs --output-type err",
+    "knip": "knip --no-progress",
+    "test:coverage": "turbo run test:coverage",
+    "quality": "pnpm lint && pnpm typecheck && pnpm test && pnpm arch && pnpm knip"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
+    "@swc/core": "^1.16.22",
     "@types/node": "^26.6.11",
+    "dependency-cruiser": "^18.9.0",
+    "knip": "^6.49.0",
     "lefthook": "^2.2.4",
     "turbo": "^2.11.13",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "typescript": "^7.0.2"
   },
   "packageManager": "pnpm@12.23.0",
   "engines": {

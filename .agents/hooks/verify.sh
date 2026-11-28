@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Critério de aceite (.agents/rules/testing-workflow.md): typecheck + lint + test zerados.
+# Critério de aceite (.agents/rules/testing-workflow.md): typecheck + lint + test + fronteiras
+# da arquitetura (dependency-cruiser) + código morto (knip) zerados.
 # Uso: verify.sh            — exit 0 = ok | exit 2 = falhou (resumo em stderr).
 # Usa cache do Turborepo: só reexecuta workspaces afetados.
 set -uo pipefail
@@ -12,14 +13,16 @@ if git rev-parse --verify HEAD >/dev/null 2>&1 && [[ -z "$(git status --porcelai
 fi
 
 log="$(mktemp)"
-if pnpm turbo run typecheck lint test --output-logs=errors-only >"$log" 2>&1; then
+if pnpm turbo run typecheck lint test --output-logs=errors-only >"$log" 2>&1 &&
+  pnpm --silent arch >>"$log" 2>&1 &&
+  pnpm --silent knip >>"$log" 2>&1; then
   rm -f "$log"
   exit 0
 fi
 {
-  echo "❌ [myrooms verify] typecheck/lint/test falharam. Corrija antes de concluir:"
-  grep -E "error|Error|FAIL|×|✕" "$log" | grep -v "ELIFECYCLE" | head -40
-  echo "(log completo: pnpm turbo run typecheck lint test)"
+  echo "❌ [myrooms verify] o critério de aceite falhou. Corrija antes de concluir:"
+  grep -E "error|Error|FAIL|×|✕|Unused|Unlisted|violation" "$log" | grep -v "ELIFECYCLE" | head -40
+  echo "(rodar tudo: pnpm quality)"
 } >&2
 rm -f "$log"
 exit 2

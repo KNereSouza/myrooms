@@ -8,7 +8,16 @@ pre-commit:
     - name: secrets-guard
       run: bash .agents/hooks/guard-secrets.sh --staged
 
+commit-msg:
+  jobs:
+    - name: conventional-commits
+      run: bash .agents/hooks/commit-msg.sh {1}
+
 pre-push:
   jobs:
     - name: typecheck-lint-test
       run: pnpm turbo run typecheck lint test
+    - name: architecture
+      run: pnpm arch
+    - name: dead-code
+      run: pnpm knip

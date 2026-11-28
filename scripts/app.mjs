@@ -49,7 +49,7 @@ function capture(cmd, args, opts = {}) {
   return r.status === 0 ? r.stdout.trim() : null;
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const has = (cmd) => capture('which', [cmd]) !== null;
 
 // ── detecção de ambiente ──────────────────────────────────────────────────────
@@ -95,7 +95,7 @@ function ensureEnvFile() {
   }
 }
 
-async function up() {
+function up() {
   step('Infra (Postgres, Valkey, LiveKit, SeaweedFS)');
   if (capture('docker', ['info']) === null) fail('Docker não está rodando. Abra o Docker Desktop.');
   ensureEnvFile();
@@ -244,6 +244,29 @@ function pickIphone(all, wanted) {
   return pros[0] ?? iphones.sort((a, b) => version(b) - version(a))[0];
 }
 
+/** Liga o simulador escolhido (desligando os outros) e abre a janela gráfica. */
+function bootIosSimulator() {
+  step('Simulador');
+  const list = JSON.parse(
+    capture('xcrun', ['simctl', 'list', 'devices', 'available', '-j']) ?? '{}',
+  );
+  const all = Object.values(list.devices ?? {}).flat();
+  const device = pickIphone(all, cliOpts.device ?? process.env.MYROOMS_IOS_DEVICE);
+  if (!device) fail('Nenhum simulador de iPhone disponível. Crie um no Xcode.');
+  // Um dispositivo por vez: desliga outros simuladores ligados.
+  for (const d of all) {
+    if (d.state === 'Booted' && d.udid !== device.udid) {
+      capture('xcrun', ['simctl', 'shutdown', d.udid]);
+    }
+  }
+  if (device.state !== 'Booted') run('xcrun', ['simctl', 'boot', device.udid]);
+  ok(device.name);
+  const gui = simulatorGuiApp();
+  if (gui) run('open', [gui]);
+  else warn('App gráfico do simulador não encontrado; rodando sem janela.');
+  return device;
+}
+
 function ios({ build }) {
   if (!has('xcrun')) fail('Xcode não encontrado. Instale pela App Store.');
   if (build && !has('pod')) fail('CocoaPods não encontrado. Rode: brew install cocoapods');
@@ -258,23 +281,7 @@ function ios({ build }) {
   }
   if (!existsSync(app)) fail('Nenhum build encontrado. Rode sem --no-build.');
 
-  step('Simulador');
-  const list = JSON.parse(
-    capture('xcrun', ['simctl', 'list', 'devices', 'available', '-j']) ?? '{}',
-  );
-  const all = Object.values(list.devices ?? {}).flat();
-  const device = pickIphone(all, opts.device ?? process.env.MYROOMS_IOS_DEVICE);
-  if (!device) fail('Nenhum simulador de iPhone disponível. Crie um no Xcode.');
-  // Um dispositivo por vez: desliga outros simuladores ligados.
-  for (const d of all) {
-    if (d.state === 'Booted' && d.udid !== device.udid)
-      capture('xcrun', ['simctl', 'shutdown', d.udid]);
-  }
-  if (device.state !== 'Booted') run('xcrun', ['simctl', 'boot', device.udid]);
-  ok(device.name);
-  const gui = simulatorGuiApp();
-  if (gui) run('open', [gui]);
-  else warn('App gráfico do simulador não encontrado; rodando sem janela.');
+  const device = bootIosSimulator();
 
   step('Instalando e abrindo');
   run('xcrun', ['simctl', 'install', device.udid, app]);
@@ -333,17 +340,17 @@ async function menu() {
   return name;
 }
 
-const args = process.argv.slice(2);
-const deviceIndex = args.indexOf('--device');
-const opts = {
-  build: !args.includes('--no-build'),
-  device: deviceIndex >= 0 ? args[deviceIndex + 1] : undefined,
+const cliArgs = process.argv.slice(2);
+const deviceIndex = cliArgs.indexOf('--device');
+const cliOpts = {
+  build: !cliArgs.includes('--no-build'),
+  device: deviceIndex >= 0 ? cliArgs[deviceIndex + 1] : undefined,
 };
 const name =
-  args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--device') ?? (await menu());
-const cmd = COMMANDS[name];
-if (!cmd) {
+  cliArgs.find((a, i) => !a.startsWith('--') && cliArgs[i - 1] !== '--device') ?? (await menu());
+const command = COMMANDS[name];
+if (!command) {
   say(`Uso: pnpm app [${Object.keys(COMMANDS).join('|')}] [--no-build]`);
   process.exit(1);
 }
-await cmd.fn(opts);
+await command.fn(cliOpts);

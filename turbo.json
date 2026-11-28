@@ -28,6 +28,10 @@
     },
     "db:migrate": {
       "cache": false
+    },
+    "test:coverage": {
+      "dependsOn": ["^build"],
+      "outputs": ["coverage/**"]
     }
   }
 }

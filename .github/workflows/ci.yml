@@ -1,0 +1,51 @@
+# Portões de qualidade do myrooms — os mesmos do pre-push e do verify.sh dos agentes.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Testes e checagens não precisam dos binários nativos do Electron.
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: lint (Biome, regras estritas)
+        run: pnpm lint
+
+      - name: typecheck
+        run: pnpm typecheck
+
+      - name: testes
+        run: pnpm test
+
+      - name: cobertura (crypto-core ≥ 90%)
+        run: pnpm test:coverage
+
+      - name: fronteiras da arquitetura (dependency-cruiser)
+        run: pnpm arch
+
+      - name: código morto (knip)
+        run: pnpm knip

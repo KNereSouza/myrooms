@@ -5,6 +5,8 @@ allowBuilds:
   esbuild: true
   lefthook: true
 permissions:
+  "@swc/core":
+    build: false
   electron:
     build: true
   electron-winstaller:
