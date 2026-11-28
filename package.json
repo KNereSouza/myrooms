@@ -4,6 +4,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "app": "node scripts/app.mjs",
     "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "biome check .",

@@ -1,0 +1,294 @@
+#!/usr/bin/env node
+/**
+ * myrooms — atalho único para subir a stack e rodar os apps.
+ *
+ *   pnpm app                 menu interativo
+ *   pnpm app <comando> [--no-build]
+ *
+ * Comandos: up | down | mac | android | ios | doctor
+ * --no-build  reabre o último build sem recompilar (mac/android/ios)
+ */
+import { spawn, spawnSync } from 'node:child_process';
+import { copyFileSync, existsSync, readdirSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { createInterface } from 'node:readline/promises';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const MOBILE = join(ROOT, 'apps/mobile');
+const DESKTOP = join(ROOT, 'apps/desktop');
+const BUNDLE_ID = 'dev.myrooms.app';
+
+// ── saída ─────────────────────────────────────────────────────────────────────
+const c = (code) => (s) => (process.stdout.isTTY ? `\x1b[${code}m${s}\x1b[0m` : s);
+const bold = c('1');
+const green = c('32');
+const red = c('31');
+const yellow = c('33');
+const dim = c('2');
+const say = (msg = '') => process.stdout.write(`${msg}\n`);
+const step = (msg) => say(`\n${bold('▶')} ${bold(msg)}`);
+const ok = (msg) => say(`  ${green('✔')} ${msg}`);
+const warn = (msg) => say(`  ${yellow('!')} ${msg}`);
+const fail = (msg) => {
+  say(`\n${red('✖')} ${msg}`);
+  process.exit(1);
+};
+
+// ── processos ─────────────────────────────────────────────────────────────────
+/** Executa e mostra a saída; aborta em erro. */
+function run(cmd, args, opts = {}) {
+  const r = spawnSync(cmd, args, { stdio: 'inherit', cwd: ROOT, ...opts });
+  if (r.status !== 0) fail(`Falhou: ${cmd} ${args.join(' ')}`);
+}
+
+/** Executa e retorna stdout (ou null em erro), sem mostrar nada. */
+function capture(cmd, args, opts = {}) {
+  const r = spawnSync(cmd, args, { encoding: 'utf8', cwd: ROOT, ...opts });
+  return r.status === 0 ? r.stdout.trim() : null;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const has = (cmd) => capture('which', [cmd]) !== null;
+
+// ── detecção de ambiente ──────────────────────────────────────────────────────
+function androidEnv() {
+  const sdk =
+    process.env.ANDROID_HOME ??
+    process.env.ANDROID_SDK_ROOT ??
+    join(homedir(), 'Library/Android/sdk');
+  let javaHome = process.env.JAVA_HOME;
+  if (!javaHome && capture('/usr/libexec/java_home', []) === null) {
+    const jbr = '/Applications/Android Studio.app/Contents/jbr/Contents/Home';
+    if (existsSync(jbr)) javaHome = jbr;
+  }
+  const env = { ...process.env, ANDROID_HOME: sdk };
+  if (javaHome) env.JAVA_HOME = javaHome;
+  return {
+    sdk,
+    javaHome,
+    env,
+    adb: join(sdk, 'platform-tools/adb'),
+    emulator: join(sdk, 'emulator/emulator'),
+  };
+}
+
+function simulatorGuiApp() {
+  const dev = capture('xcode-select', ['-p']);
+  if (!dev) return null;
+  const candidates = [
+    join(dev, '../Applications/DeviceHub.app'), // Xcode 27+
+    join(dev, 'Applications/Simulator.app'), // Xcode ≤ 26
+  ];
+  return candidates.find((p) => existsSync(p)) ?? null;
+}
+
+// ── comandos ──────────────────────────────────────────────────────────────────
+function ensureEnvFile() {
+  const env = join(ROOT, '.env');
+  if (!existsSync(env)) {
+    copyFileSync(join(ROOT, '.env.example'), env);
+    warn(
+      '.env criado a partir do .env.example — preencha OAuth e INITIAL_ADMIN_EMAIL para fazer login.',
+    );
+  }
+}
+
+async function up() {
+  step('Infra (Postgres, Valkey, LiveKit, SeaweedFS)');
+  if (capture('docker', ['info']) === null) fail('Docker não está rodando. Abra o Docker Desktop.');
+  ensureEnvFile();
+  run('docker', [
+    'compose',
+    '-f',
+    'infra/docker-compose.yml',
+    '--env-file',
+    '.env',
+    'up',
+    '-d',
+    '--wait',
+  ]);
+  ok('infra no ar');
+
+  step('Migrations');
+  process.loadEnvFile(join(ROOT, '.env'));
+  run('pnpm', ['--filter', '@myrooms/server', 'db:migrate']);
+  ok('banco atualizado');
+
+  step('Server (:3000) + Admin (:5174) em modo dev — Ctrl+C para parar');
+  run('pnpm', ['turbo', 'run', 'dev', '--filter=@myrooms/server', '--filter=@myrooms/admin']);
+}
+
+function down() {
+  step('Parando a infra (os dados são mantidos)');
+  run('docker', ['compose', '-f', 'infra/docker-compose.yml', '--env-file', '.env', 'down']);
+  ok('infra parada');
+}
+
+function mac({ build }) {
+  const arm = process.arch === 'arm64';
+  const app = join(DESKTOP, 'release', arm ? 'mac-arm64' : 'mac', 'myrooms.app');
+  if (build) {
+    step(`Empacotando o desktop para macOS (${arm ? 'Apple Silicon' : 'Intel'})`);
+    run('pnpm', ['--filter', '@myrooms/desktop', arm ? 'package:mac' : 'package:mac:x64']);
+  }
+  if (!existsSync(app)) fail('Nenhum build encontrado. Rode sem --no-build.');
+  step('Abrindo myrooms.app');
+  run('open', [app]);
+  ok(`aberto · .dmg em ${dim('apps/desktop/release/')}`);
+}
+
+async function android({ build }) {
+  const a = androidEnv();
+  if (!existsSync(a.adb))
+    fail(`Android SDK não encontrado em ${a.sdk}. Instale pelo Android Studio.`);
+  if (!a.javaHome && capture('/usr/libexec/java_home', []) === null) {
+    fail('JDK não encontrado. Instale o Android Studio (traz um JDK) ou defina JAVA_HOME.');
+  }
+
+  // Liga o emulador primeiro: ele boota enquanto o build roda.
+  const devices = () =>
+    (capture(a.adb, ['devices'], { env: a.env }) ?? '')
+      .split('\n')
+      .slice(1)
+      .filter((l) => l.trim().endsWith('device'));
+  if (devices().length === 0) {
+    const avd = (capture(a.emulator, ['-list-avds'], { env: a.env }) ?? '')
+      .split('\n')
+      .find(Boolean);
+    if (!avd) fail('Nenhum emulador criado. Crie um em Android Studio → Device Manager.');
+    step(`Ligando o emulador ${avd}`);
+    spawn(a.emulator, ['-avd', avd, '-no-snapshot-save', '-no-boot-anim'], {
+      env: a.env,
+      detached: true,
+      stdio: 'ignore',
+    }).unref();
+  } else {
+    ok('dispositivo Android já conectado');
+  }
+
+  const apk = join(MOBILE, 'android/app/build/outputs/apk/release/app-release.apk');
+  if (build) {
+    step('Compilando o APK de release (a primeira vez demora alguns minutos)');
+    // No emulador, o host é 10.0.2.2.
+    const env = {
+      ...a.env,
+      EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:3000',
+    };
+    run('pnpm', ['--filter', '@myrooms/mobile', 'build:android'], { env });
+  }
+  if (!existsSync(apk)) fail('Nenhum APK encontrado. Rode sem --no-build.');
+
+  step('Aguardando o dispositivo');
+  run(a.adb, ['wait-for-device'], { env: a.env });
+  for (let i = 0; i < 90; i++) {
+    if (capture(a.adb, ['shell', 'getprop', 'sys.boot_completed'], { env: a.env }) === '1') break;
+    await sleep(2000);
+  }
+  ok('pronto');
+
+  step('Instalando e abrindo');
+  run(a.adb, ['install', '-r', apk], { env: a.env });
+  run(a.adb, ['shell', 'monkey', '-p', BUNDLE_ID, '-c', 'android.intent.category.LAUNCHER', '1'], {
+    env: a.env,
+    stdio: 'ignore',
+  });
+  ok('myrooms aberto no Android');
+}
+
+function ios({ build }) {
+  if (!has('xcrun')) fail('Xcode não encontrado. Instale pela App Store.');
+  if (build && !has('pod')) fail('CocoaPods não encontrado. Rode: brew install cocoapods');
+
+  const app = join(MOBILE, 'ios/build/Build/Products/Release-iphonesimulator/myrooms.app');
+  if (build) {
+    step('Compilando o app iOS para o simulador (a primeira vez demora alguns minutos)');
+    run('pnpm', ['--filter', '@myrooms/mobile', 'build:ios'], {
+      env: { ...process.env, LANG: process.env.LANG ?? 'en_US.UTF-8' },
+    });
+  }
+  if (!existsSync(app)) fail('Nenhum build encontrado. Rode sem --no-build.');
+
+  step('Simulador');
+  const list = JSON.parse(
+    capture('xcrun', ['simctl', 'list', 'devices', 'available', '-j']) ?? '{}',
+  );
+  const all = Object.values(list.devices ?? {}).flat();
+  let device = all.find((d) => d.state === 'Booted');
+  if (!device) {
+    device = all.find((d) => d.name.startsWith('iPhone'));
+    if (!device) fail('Nenhum simulador de iPhone disponível. Crie um no Xcode.');
+    run('xcrun', ['simctl', 'boot', device.udid]);
+  }
+  ok(device.name);
+  const gui = simulatorGuiApp();
+  if (gui) run('open', [gui]);
+  else warn('App gráfico do simulador não encontrado; rodando sem janela.');
+
+  step('Instalando e abrindo');
+  run('xcrun', ['simctl', 'install', device.udid, app]);
+  run('xcrun', ['simctl', 'launch', device.udid, BUNDLE_ID], { stdio: 'ignore' });
+  ok(`myrooms aberto no ${device.name}`);
+}
+
+function doctor() {
+  step('Verificando pré-requisitos');
+  const check = (label, pass, hint) => (pass ? ok(label) : warn(`${label} ${dim(`— ${hint}`)}`));
+  const a = androidEnv();
+  check(
+    `Node ${process.version}`,
+    Number(process.versions.node.split('.')[0]) >= 24,
+    'precisa ≥ 24',
+  );
+  check('pnpm', has('pnpm'), 'npm i -g pnpm');
+  check('Docker rodando', capture('docker', ['info']) !== null, 'abra o Docker Desktop');
+  check('.env', existsSync(join(ROOT, '.env')), 'cp .env.example .env (ou `pnpm app up` cria)');
+  check('Xcode', has('xcrun') && capture('xcodebuild', ['-version']) !== null, 'App Store');
+  check('CocoaPods', has('pod'), 'brew install cocoapods');
+  check('Simulador gráfico', simulatorGuiApp() !== null, 'vem com o Xcode');
+  check('Android SDK', existsSync(a.adb), 'Android Studio → SDK Manager');
+  check(
+    `JDK ${a.javaHome ? dim('(Android Studio)') : ''}`,
+    Boolean(a.javaHome) || capture('/usr/libexec/java_home', []) !== null,
+    'instale o Android Studio',
+  );
+  const avds = existsSync(a.emulator) ? capture(a.emulator, ['-list-avds'], { env: a.env }) : null;
+  check('Emulador Android', Boolean(avds), 'Android Studio → Device Manager');
+  const ndk = join(a.sdk, 'ndk');
+  if (existsSync(ndk)) ok(`NDK ${dim(readdirSync(ndk).join(', '))}`);
+}
+
+// ── CLI ───────────────────────────────────────────────────────────────────────
+const COMMANDS = {
+  up: { desc: 'Sobe infra + migrations + server e admin (dev)', fn: up },
+  mac: { desc: 'Empacota e abre o app desktop (macOS)', fn: mac },
+  android: { desc: 'Compila e abre no emulador Android', fn: android },
+  ios: { desc: 'Compila e abre no simulador iOS', fn: ios },
+  down: { desc: 'Para a infra (mantém os dados)', fn: down },
+  doctor: { desc: 'Verifica pré-requisitos', fn: doctor },
+};
+
+async function menu() {
+  say(bold('\nmyrooms'));
+  const names = Object.keys(COMMANDS);
+  names.forEach((n, i) => {
+    say(`  ${bold(String(i + 1))}) ${n.padEnd(8)} ${dim(COMMANDS[n].desc)}`);
+  });
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const answer = (await rl.question('\nEscolha [1-6]: ')).trim();
+  rl.close();
+  const name = names[Number(answer) - 1] ?? answer;
+  if (!(name in COMMANDS)) fail('Opção inválida.');
+  return name;
+}
+
+const args = process.argv.slice(2);
+const opts = { build: !args.includes('--no-build') };
+const name = args.find((a) => !a.startsWith('--')) ?? (await menu());
+const cmd = COMMANDS[name];
+if (!cmd) {
+  say(`Uso: pnpm app [${Object.keys(COMMANDS).join('|')}] [--no-build]`);
+  process.exit(1);
+}
+await cmd.fn(opts);

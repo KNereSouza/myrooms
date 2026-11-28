@@ -23,7 +23,25 @@ infra/     docker-compose.yml · livekit.yaml
 .agents/   regras, skills, specs, ADRs e hooks para agentes de código (qualquer harness)
 ```
 
-## Começando
+## Atalho: `pnpm app`
+
+Um comando para tudo. Ele detecta o JDK, o Android SDK, os emuladores e os simuladores sozinho.
+
+```bash
+pnpm install
+pnpm app            # menu interativo
+pnpm app doctor     # verifica pré-requisitos
+pnpm app up         # infra + migrations + server (:3000) e admin (:5174) em dev
+pnpm app mac        # empacota e abre o app desktop
+pnpm app android    # compila, liga o emulador, instala e abre
+pnpm app ios        # compila, liga o simulador, instala e abre
+pnpm app down       # para a infra (mantém os dados)
+```
+
+Use `--no-build` em `mac`/`android`/`ios` para reabrir o último build sem recompilar.
+Os comandos detalhados estão abaixo, caso precise de algo específico.
+
+## Começando (passo a passo manual)
 
 Pré-requisitos: Node ≥ 24, pnpm ≥ 12, Docker.
 

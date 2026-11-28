@@ -39,6 +39,7 @@ pnpm lint | pnpm lint:fix    # Biome
 pnpm typecheck               # tsc em todos os workspaces
 pnpm test                    # Vitest
 pnpm agents:verify           # critério de aceite (typecheck + lint + test)
+pnpm app <up|mac|android|ios|down|doctor> [--no-build]   # atalho para subir/rodar tudo (scripts/app.mjs)
 ```
 
 Filtrar por workspace: `pnpm --filter @myrooms/<server|desktop|mobile|admin|crypto-core|...> <script>`.
