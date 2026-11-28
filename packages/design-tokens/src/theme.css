@@ -1,0 +1,128 @@
+/*
+ * myrooms design tokens — tema Tailwind CSS v4.
+ *
+ * Espelho de `tokens.ts` (o teste `theme-css.spec.ts` garante que não divergem).
+ * Uso no app (depois de `@import "tailwindcss";`):  @import "@myrooms/ui/styles.css";
+ *
+ * Tema: `<html data-theme="light|dark">`; sem atributo (ou `system`) segue o SO.
+ */
+
+@import "@fontsource/space-mono/400.css";
+@import "@fontsource/space-mono/400-italic.css";
+@import "@fontsource/space-mono/700.css";
+
+:root {
+  color-scheme: light;
+  --mr-bg: #f5f5f5;
+  --mr-fg: #1a1a1a;
+  --mr-muted: #737373;
+  --mr-border: #d4d4d4;
+  --mr-accent: #404040;
+  --mr-danger: #b91c1c;
+  --mr-ok: #15803d;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --mr-bg: #0a0a0a;
+  --mr-fg: #e5e5e5;
+  --mr-muted: #737373;
+  --mr-border: #2a2a2a;
+  --mr-accent: #a3a3a3;
+  --mr-danger: #f87171;
+  --mr-ok: #4ade80;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --mr-bg: #0a0a0a;
+    --mr-fg: #e5e5e5;
+    --mr-muted: #737373;
+    --mr-border: #2a2a2a;
+    --mr-accent: #a3a3a3;
+    --mr-danger: #f87171;
+    --mr-ok: #4ade80;
+  }
+}
+
+/*
+ * Paleta, raios e sombras padrão do Tailwind são removidos de propósito:
+ * só existem as cores da marca, cantos quadrados e nenhuma sombra.
+ */
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--mr-bg);
+  --color-fg: var(--mr-fg);
+  --color-muted: var(--mr-muted);
+  --color-border: var(--mr-border);
+  --color-accent: var(--mr-accent);
+  --color-danger: var(--mr-danger);
+  --color-ok: var(--mr-ok);
+
+  --font-*: initial;
+  --font-mono: "Space Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-sans: var(--font-mono);
+
+  --text-2xs: 0.625rem;
+  --text-2xs--line-height: 1.1;
+
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --blur-*: initial;
+
+  --animate-zen-in: mr-zen-in 300ms ease-out;
+  --animate-blink: mr-blink 1060ms step-end infinite;
+
+  @keyframes mr-zen-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes mr-blink {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0;
+    }
+  }
+}
+
+@layer base {
+  html {
+    font-family: var(--font-mono);
+    background-color: var(--mr-bg);
+    color: var(--mr-fg);
+  }
+
+  body {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  ::selection {
+    background-color: var(--mr-fg);
+    color: var(--mr-bg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      /* biome-ignore lint/complexity/noImportantStyles: reduced-motion precisa vencer qualquer animação */
+      animation-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: reduced-motion precisa vencer qualquer animação */
+      animation-iteration-count: 1 !important;
+      /* biome-ignore lint/complexity/noImportantStyles: reduced-motion precisa vencer qualquer animação */
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
