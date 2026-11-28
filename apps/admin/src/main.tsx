@@ -4,7 +4,9 @@ import { App } from './app';
 import './index.css';
 
 const root = document.getElementById('root');
-if (!root) throw new Error('#root não encontrado');
+if (!root) {
+  throw new Error('#root não encontrado');
+}
 
 createRoot(root).render(
   <StrictMode>

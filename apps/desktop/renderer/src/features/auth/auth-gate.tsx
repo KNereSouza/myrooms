@@ -15,7 +15,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [view, setView] = useState<'login' | 'register'>('login');
   const { pending, error, signIn } = useSocialSignIn();
 
-  if (!introDone) return <Intro ready={!isPending} onDone={() => setIntroDone(true)} />;
+  if (!introDone) {
+    return <Intro ready={!isPending} onDone={() => setIntroDone(true)} />;
+  }
 
   if (!session?.user) {
     return (
@@ -39,7 +41,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!session.user.publicKey) return <PinSetupScreen onDone={() => void refetch()} />;
+  if (!session.user.publicKey) {
+    return <PinSetupScreen onDone={() => void refetch()} />;
+  }
 
   return children;
 }

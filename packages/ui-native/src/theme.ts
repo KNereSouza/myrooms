@@ -14,4 +14,7 @@ export function usePalette(): Palette {
   return colors[useColorScheme() === 'light' ? 'light' : 'dark'];
 }
 
+/** Margem lateral das telas de acesso (`AuthLayout`, `Intro`, wordmark e chuva). */
+export const SCREEN_GUTTER = spacing[8] + spacing[2];
+
 export { fontSize, spacing };

@@ -32,19 +32,29 @@ function parse(url: string): URL | null {
 /** O conteúdo é o próprio app (renderer local ou servidor de dev)? */
 export function isAppUrl(url: string, ctx: PolicyContext): boolean {
   const u = parse(url);
-  if (!u) return false;
-  if (u.protocol === 'file:') return u.pathname.endsWith('/renderer/index.html');
+  if (!u) {
+    return false;
+  }
+  if (u.protocol === 'file:') {
+    return u.pathname.endsWith('/renderer/index.html');
+  }
   const dev = ctx.devRendererUrl ? parse(ctx.devRendererUrl) : null;
   return dev !== null && u.origin === dev.origin;
 }
 
 /** A janela principal só navega para o app, a API e os provedores OAuth. */
 export function isAllowedNavigation(url: string, ctx: PolicyContext): boolean {
-  if (isAppUrl(url, ctx)) return true;
+  if (isAppUrl(url, ctx)) {
+    return true;
+  }
   const u = parse(url);
-  if (!u) return false;
+  if (!u) {
+    return false;
+  }
   const api = parse(ctx.apiUrl);
-  if (api && u.origin === api.origin) return true;
+  if (api && u.origin === api.origin) {
+    return true;
+  }
   return (OAUTH_ORIGINS as readonly string[]).includes(u.origin);
 }
 

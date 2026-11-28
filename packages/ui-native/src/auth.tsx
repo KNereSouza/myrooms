@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { AUTH_PROVIDERS, type AuthProvider } from './auth-providers';
 import { Button } from './button';
 import { CipherRain } from './cipher-rain';
 import { Heading } from './heading';
@@ -7,13 +8,12 @@ import { Input } from './input';
 import { Loading } from './loading';
 import { MonoText } from './mono-text';
 import { TerminalLine } from './terminal-line';
-import { spacing, usePalette } from './theme';
-import { SCREEN_GUTTER, Wordmark } from './wordmark';
+import { SCREEN_GUTTER, spacing, usePalette } from './theme';
+import { Wordmark } from './wordmark';
 
-export type AuthProvider = 'google' | 'github';
-export const AUTH_PROVIDERS: readonly AuthProvider[] = ['google', 'github'];
-
-/** Moldura das telas de acesso: chuva de ciphertext nas laterais, wordmark em loop, painel com fade. */
+/**
+ * Moldura das telas de acesso: chuva de ciphertext nas laterais, wordmark em loop, painel com fade.
+ */
 export function AuthLayout({ children }: { children: ReactNode }) {
   const palette = usePalette();
   const fade = useRef(new Animated.Value(0)).current;
@@ -176,7 +176,9 @@ export function PinSetupForm({ onSubmit, validate, pending = false, error }: Pin
   const submit = () => {
     const invalid = validate(pin, confirmation);
     setFieldError(invalid);
-    if (!invalid) onSubmit(pin);
+    if (!invalid) {
+      onSubmit(pin);
+    }
   };
   return (
     <>

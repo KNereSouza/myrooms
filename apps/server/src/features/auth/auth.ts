@@ -22,6 +22,7 @@ function socialProviders(env: Env) {
   };
 }
 
+/** Consulta à allowlist no Postgres, no formato esperado por `resolveAllowedRole`. */
 export function createAllowlistLookup(db: Db): AllowlistLookup {
   return async (email) => {
     const [row] = await db
@@ -33,6 +34,7 @@ export function createAllowlistLookup(db: Db): AllowlistLookup {
   };
 }
 
+/** Instância do Better Auth: SSO Google/GitHub, plugin admin, Expo e o hook de allowlist. */
 export function createAuth(db: Db, env: Env) {
   const lookup = createAllowlistLookup(db);
 

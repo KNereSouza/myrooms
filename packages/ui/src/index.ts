@@ -6,14 +6,13 @@ export { AsciiAvatar, type AsciiAvatarProps } from './ascii-avatar/ascii-avatar'
 export { AVATARS, getAvatar } from './ascii-avatar/avatars';
 export { AuthLayout, type AuthLayoutProps } from './auth/auth-layout';
 export {
-  AUTH_PROVIDERS,
-  type AuthProvider,
   LoginPanel,
   type LoginPanelProps,
   ProviderButtons,
   type ProviderButtonsProps,
 } from './auth/login-panel';
 export { PinSetupForm, type PinSetupFormProps } from './auth/pin-setup-form';
+export { AUTH_PROVIDERS, type AuthProvider } from './auth/providers';
 export { RegisterPanel, type RegisterPanelProps } from './auth/register-panel';
 export {
   Button,

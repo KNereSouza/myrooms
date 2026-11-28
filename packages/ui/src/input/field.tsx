@@ -19,24 +19,22 @@ export function FieldChrome({ id, label, hint, error, children }: FieldChromePro
         </label>
       ) : null}
       {children}
-      {error ? (
-        <TerminalLine id={`${id}-error`} tone="danger" role="alert">
-          {error}
-        </TerminalLine>
-      ) : hint ? (
-        <TerminalLine id={`${id}-hint`}>{hint}</TerminalLine>
-      ) : null}
+      <FieldMessage id={id} error={error} hint={hint} />
     </div>
   );
 }
 
-export function describedBy(id: string, error: unknown, hint: unknown): string | undefined {
-  if (error) return `${id}-error`;
-  if (hint) return `${id}-hint`;
-  return undefined;
+/** Linha abaixo do campo: o erro (`danger`, anunciado) tem prioridade sobre a dica. */
+function FieldMessage({ id, error, hint }: Pick<FieldChromeProps, 'id' | 'error' | 'hint'>) {
+  if (error) {
+    return (
+      <TerminalLine id={`${id}-error`} tone="danger" role="alert">
+        {error}
+      </TerminalLine>
+    );
+  }
+  if (hint) {
+    return <TerminalLine id={`${id}-hint`}>{hint}</TerminalLine>;
+  }
+  return null;
 }
-
-export const CONTROL_CLASS =
-  'w-full bg-transparent border border-border px-3 py-2 font-mono text-sm text-fg outline-none transition-colors ' +
-  'placeholder:text-muted/50 hover:border-muted focus:border-fg ' +
-  'aria-invalid:border-danger disabled:opacity-30 disabled:cursor-default';

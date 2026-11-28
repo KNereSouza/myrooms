@@ -15,6 +15,7 @@ function Home() {
   );
 }
 
+/** Raiz do renderer: porta de entrada (intro + SSO + PIN) e depois a home. */
 export function App() {
   return (
     <AuthGate>

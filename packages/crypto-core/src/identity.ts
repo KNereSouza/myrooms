@@ -15,6 +15,7 @@ export async function exportPublicKey(key: CryptoKey): Promise<string> {
   return toBase64(new Uint8Array(await subtle().exportKey('spki', key)));
 }
 
+/** Importa a chave pública de outro usuário (`users.public_key`) para selar RoomKeys para ele. */
 export function importPublicKey(spkiBase64: string): Promise<CryptoKey> {
   return subtle().importKey('spki', fromBase64(spkiBase64), ECDH_PARAMS, true, []);
 }
@@ -30,6 +31,10 @@ export async function encryptPrivateKey(privateKey: CryptoKey, kek: CryptoKey): 
   return toBase64(concatBytes(iv, ciphertext));
 }
 
+/**
+ * Recupera a chave privada com a KEK do PIN (novo dispositivo). PIN errado = erro. A chave volta
+ * não extraível.
+ */
 export async function decryptPrivateKey(encrypted: string, kek: CryptoKey): Promise<CryptoKey> {
   const blob = fromBase64(encrypted);
   const iv = blob.slice(0, AES_GCM_IV_BYTES);

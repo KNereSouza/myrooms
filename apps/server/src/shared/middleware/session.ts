@@ -12,6 +12,7 @@ declare module 'fastify' {
 /** Resolve a sessão a partir dos headers. Injetável para testes (sem banco). */
 export type SessionResolver = (headers: Headers) => Promise<AuthSession | null>;
 
+/** `SessionResolver` real: lê a sessão do cookie via Better Auth. */
 export function betterAuthSessionResolver(auth: Auth): SessionResolver {
   return (headers) => auth.api.getSession({ headers });
 }
@@ -20,8 +21,12 @@ export function betterAuthSessionResolver(auth: Auth): SessionResolver {
 export function requireSession(resolve: SessionResolver): preHandlerAsyncHookHandler {
   return async (request: FastifyRequest, reply: FastifyReply) => {
     const session = await resolve(fromNodeHeaders(request.headers));
-    if (!session) return sendError(reply, 401, 'UNAUTHORIZED');
-    if (session.user.banned) return sendError(reply, 403, 'BANNED');
+    if (!session) {
+      return sendError(reply, 401, 'UNAUTHORIZED');
+    }
+    if (session.user.banned) {
+      return sendError(reply, 403, 'BANNED');
+    }
     request.session = session;
   };
 }
@@ -32,13 +37,17 @@ export function requireSession(resolve: SessionResolver): preHandlerAsyncHookHan
  */
 export function requireAdmin(): preHandlerAsyncHookHandler {
   return async (request: FastifyRequest, reply: FastifyReply) => {
-    if (request.session?.user.role !== 'admin') await sendError(reply, 403, 'FORBIDDEN');
+    if (request.session?.user.role !== 'admin') {
+      await sendError(reply, 403, 'FORBIDDEN');
+    }
   };
 }
 
 /** Id do usuário autenticado. Só chame em rotas protegidas por `requireSession`. */
 export function sessionUserId(request: FastifyRequest): string {
   const id = request.session?.user.id;
-  if (!id) throw new HttpError(401, 'UNAUTHORIZED');
+  if (!id) {
+    throw new HttpError(401, 'UNAUTHORIZED');
+  }
   return id;
 }

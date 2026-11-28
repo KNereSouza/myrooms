@@ -1,6 +1,7 @@
 import { type InputHTMLAttributes, type ReactNode, useId } from 'react';
 import { cx } from '../lib/cx';
-import { CONTROL_CLASS, describedBy, FieldChrome } from './field';
+import { FieldChrome } from './field';
+import { CONTROL_CLASS, describedBy } from './field-styles';
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   /** Rótulo curto em minúsculas, acima do campo. */

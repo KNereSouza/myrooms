@@ -16,8 +16,9 @@ export function createUsersService(deps: { keys: KeysStore }) {
       }
       const keys: UploadKeysInput = parsed.data;
       const saved = await deps.keys.setIfEmpty(userId, keys);
-      if (!saved)
+      if (!saved) {
         throw new HttpError(409, 'KEYS_ALREADY_SET', 'as chaves deste usuário já existem');
+      }
     },
   };
 }

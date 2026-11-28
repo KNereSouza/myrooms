@@ -7,6 +7,7 @@ export interface AllowlistEntry {
 
 export type AllowlistLookup = (email: string) => Promise<AllowlistEntry | null>;
 
+/** E-mail fora de `allowed_emails`: o cadastro é recusado (vira 403 no Better Auth). */
 export class EmailNotAllowedError extends Error {
   override readonly name = 'EmailNotAllowedError';
   constructor() {
@@ -14,6 +15,7 @@ export class EmailNotAllowedError extends Error {
   }
 }
 
+/** Forma canônica de e-mail para comparar com a allowlist (sem espaços, minúsculo). */
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
@@ -24,6 +26,8 @@ export function normalizeEmail(email: string): string {
  */
 export async function resolveAllowedRole(email: string, lookup: AllowlistLookup): Promise<Role> {
   const entry = await lookup(normalizeEmail(email));
-  if (!entry) throw new EmailNotAllowedError();
+  if (!entry) {
+    throw new EmailNotAllowedError();
+  }
   return entry.role;
 }

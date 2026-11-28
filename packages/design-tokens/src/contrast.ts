@@ -23,7 +23,9 @@ function parseHex(hex: string): [number, number, number] {
           .map((c) => c + c)
           .join('')
       : raw;
-  if (!/^[0-9a-f]{6}$/i.test(full)) throw new Error(`cor hex inválida: ${hex}`);
+  if (!/^[0-9a-f]{6}$/i.test(full)) {
+    throw new Error(`cor hex inválida: ${hex}`);
+  }
   return [0, 2, 4].map((i) => Number.parseInt(full.slice(i, i + 2), 16)) as [
     number,
     number,

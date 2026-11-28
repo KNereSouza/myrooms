@@ -14,10 +14,12 @@ export class HttpError extends Error {
   }
 }
 
+/** Corpo no formato `apiErrorSchema`; omite `details` quando não houver. */
 export function errorBody(code: string, message: string, details?: unknown): ApiError {
   return { error: details === undefined ? { code, message } : { code, message, details } };
 }
 
+/** Responde um erro no formato padrão (para guards e hooks, que não lançam). */
 export function sendError(reply: FastifyReply, status: number, code: string, message = code) {
   return reply.status(status).send(errorBody(code, message));
 }

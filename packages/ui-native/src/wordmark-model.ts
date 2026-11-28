@@ -21,6 +21,7 @@ export const wordmarkColumns: readonly string[] = Array.from({ length: WORDMARK_
   wordmarkAscii.map((row) => row[c] ?? ' ').join('\n'),
 );
 
+/** Posição horizontal (0..1) da coluna no wordmark. */
 export function columnX(col: number): number {
   return WORDMARK_COLS <= 1 ? 0 : col / (WORDMARK_COLS - 1);
 }

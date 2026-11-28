@@ -11,7 +11,9 @@ export function Cursor() {
   useEffect(() => {
     let loop: Animated.CompositeAnimation | null = null;
     void AccessibilityInfo.isReduceMotionEnabled().then((reduced) => {
-      if (reduced) return;
+      if (reduced) {
+        return;
+      }
       loop = Animated.loop(
         Animated.sequence([
           Animated.timing(blink, {

@@ -9,6 +9,10 @@ export interface KeysStore {
   setIfEmpty(userId: string, keys: UploadKeysInput): Promise<boolean>;
 }
 
+/**
+ * `KeysStore` no Postgres: o `UPDATE ... WHERE public_key IS NULL` garante gravação única e
+ * atômica.
+ */
 export function drizzleKeysStore(db: Db): KeysStore {
   return {
     async setIfEmpty(userId, keys) {

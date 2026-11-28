@@ -24,10 +24,14 @@ export function AuthGate({ children }: { children: ReactNode }) {
     // O plugin Expo abre o navegador do sistema e volta pelo deep link `myrooms://`.
     const { error: failure } = await authClient.signIn.social({ provider, callbackURL: '/' });
     setPending(null);
-    if (failure) setError(signInErrorMessage(failure.code ?? failure.message ?? 'erro'));
+    if (failure) {
+      setError(signInErrorMessage(failure.code ?? failure.message ?? 'erro'));
+    }
   };
 
-  if (!introDone) return <Intro ready={!isPending} onDone={() => setIntroDone(true)} />;
+  if (!introDone) {
+    return <Intro ready={!isPending} onDone={() => setIntroDone(true)} />;
+  }
 
   if (!session?.user) {
     return (
@@ -51,7 +55,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!session.user.publicKey) return <PinSetupScreen onDone={() => void refetch()} />;
+  if (!session.user.publicKey) {
+    return <PinSetupScreen onDone={() => void refetch()} />;
+  }
 
   return children;
 }

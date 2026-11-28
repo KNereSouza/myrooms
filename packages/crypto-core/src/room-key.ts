@@ -47,6 +47,10 @@ export async function sealRoomKey(
   return toBase64(concatBytes(version, ephemeralPub, iv, ciphertext));
 }
 
+/**
+ * Abre um envelope de RoomKey com a chave privada do destinatário. Lança se não for para ele ou se
+ * foi adulterado.
+ */
 export async function openRoomKey(
   envelope: string,
   recipientPrivateKey: CryptoKey,

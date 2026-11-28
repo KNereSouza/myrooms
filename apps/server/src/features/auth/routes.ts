@@ -28,7 +28,9 @@ export const authRoutes: FastifyPluginCallback<AuthRoutesOptions> = (app, opts, 
         reply.header('set-cookie', cookie);
       }
       response.headers.forEach((value, key) => {
-        if (key !== 'set-cookie') reply.header(key, value);
+        if (key !== 'set-cookie') {
+          reply.header(key, value);
+        }
       });
       return reply.send(response.body ? await response.text() : null);
     },

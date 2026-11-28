@@ -83,7 +83,50 @@
         },
         "noNonNullAssertion": "error",
         "noParameterAssign": "error",
-        "noInferrableTypes": "error"
+        "noInferrableTypes": "error",
+        "useConsistentTypeDefinitions": "error",
+        "useConsistentArrayType": "error",
+        "useNamingConvention": {
+          "level": "error",
+          "options": {
+            "strictCase": false,
+            "requireAscii": true,
+            "conventions": [
+              {
+                "selector": {
+                  "kind": "objectLiteralProperty"
+                },
+                "formats": ["camelCase", "PascalCase", "CONSTANT_CASE"]
+              },
+              {
+                "selector": {
+                  "kind": "typeProperty"
+                },
+                "formats": ["camelCase", "PascalCase", "CONSTANT_CASE"]
+              }
+            ]
+          }
+        },
+        "noDefaultExport": "error",
+        "useNodejsImportProtocol": "error",
+        "useTemplate": "error",
+        "noUselessElse": "error",
+        "useShorthandFunctionType": "error",
+        "useForOf": "error",
+        "noNegationElse": "error",
+        "useCollapsedElseIf": "error",
+        "useDefaultParameterLast": "error",
+        "useSelfClosingElements": "error",
+        "useFragmentSyntax": "error",
+        "useNumberNamespace": "error",
+        "noYodaExpression": "error",
+        "useConsistentCurlyBraces": "error",
+        "useExportType": "error",
+        "useBlockStatements": "error",
+        "useExplicitLengthCheck": "error",
+        "noNestedTernary": "error",
+        "useConsistentMemberAccessibility": "error",
+        "useComponentExportOnlyModules": "error"
       },
       "nursery": {
         "noFloatingPromises": "error",
@@ -156,6 +199,26 @@
         "rules": {
           "style": {
             "useFilenamingConvention": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "**/*.config.ts",
+        "**/*.config.mts",
+        "**/vite.config.ts",
+        "**/electron.vite.config.ts",
+        "**/drizzle.config.ts",
+        "**/tsdown.config.ts",
+        "**/vitest.config.ts",
+        "**/.storybook/**",
+        "**/*.stories.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDefaultExport": "off"
           }
         }
       }

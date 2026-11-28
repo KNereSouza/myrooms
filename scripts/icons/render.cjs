@@ -2,7 +2,9 @@
  * Gera os ícones do myrooms (`[m]_` em Space Mono) para todas as plataformas.
  * Renderiza HTML com o Electron do workspace desktop, sem dependências novas.
  *
- *   pnpm icons   (roda o Electron do workspace desktop, por isso `electron` não é dependência da raiz)
+ *   pnpm icons
+ *
+ * Roda o Electron do workspace desktop; por isso `electron` não é dependência da raiz.
  *
  * Saídas (versionadas): apps/mobile/assets, apps/desktop/resources, apps/admin/public.
  */

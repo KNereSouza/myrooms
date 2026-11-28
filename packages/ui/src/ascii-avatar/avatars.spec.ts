@@ -5,7 +5,9 @@ describe('getAvatar', () => {
   it('tem 128 avatares únicos e sem espaços nas bordas', () => {
     expect(AVATARS).toHaveLength(128);
     expect(new Set(AVATARS).size).toBe(128);
-    for (const a of AVATARS) expect(a).toBe(a.trim());
+    for (const a of AVATARS) {
+      expect(a).toBe(a.trim());
+    }
   });
 
   it('mapeia índices numéricos com módulo', () => {

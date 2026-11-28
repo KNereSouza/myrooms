@@ -25,6 +25,10 @@ export interface AppDeps {
 /** Rotas fora do limite global: health check e Better Auth (que tem limitador próprio). */
 const RATE_LIMIT_EXEMPT = ['/health', '/api/auth/'];
 
+/**
+ * Monta o app Fastify com plugins de segurança, rotas e WS. Não abre porta (o `index.ts` faz o
+ * `listen`).
+ */
 export async function buildApp({ env, db, kv, logger, resolveSession }: AppDeps) {
   const app = Fastify({
     ...(logger ? { loggerInstance: logger } : { logger: false }),

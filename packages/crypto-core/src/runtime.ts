@@ -12,10 +12,12 @@ export function getCrypto(): Crypto {
   return c;
 }
 
+/** Atalho para `crypto.subtle` (lança se a Web Crypto não estiver disponível). */
 export function subtle(): SubtleCrypto {
   return getCrypto().subtle;
 }
 
+/** Bytes aleatórios criptograficamente seguros (`crypto.getRandomValues`). */
 export function randomBytes(length: number): Uint8Array<ArrayBuffer> {
   return getCrypto().getRandomValues(new Uint8Array(length));
 }

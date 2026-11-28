@@ -37,11 +37,15 @@ export function Intro({ onDone, ready = true, className, ...rest }: IntroProps) 
 
   useEffect(() => {
     const finish = () => {
-      if (!ready || done.current) return;
+      if (!ready || done.current) {
+        return;
+      }
       done.current = true;
       onDoneRef.current();
     };
-    if (elapsed) finish();
+    if (elapsed) {
+      finish();
+    }
     window.addEventListener('keydown', finish);
     window.addEventListener('pointerdown', finish);
     return () => {

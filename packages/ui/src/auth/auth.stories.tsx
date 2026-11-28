@@ -15,8 +15,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const validate = (pin: string, confirmation: string) => {
-  if (pin.length < 6) return 'o pin precisa de pelo menos 6 caracteres';
-  if (pin !== confirmation) return 'os pins não conferem';
+  if (pin.length < 6) {
+    return 'o pin precisa de pelo menos 6 caracteres';
+  }
+  if (pin !== confirmation) {
+    return 'os pins não conferem';
+  }
   return null;
 };
 

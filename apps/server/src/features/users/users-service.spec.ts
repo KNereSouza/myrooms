@@ -10,7 +10,9 @@ function memoryStore(): KeysStore & { saved: Map<string, unknown> } {
   return {
     saved,
     setIfEmpty: (userId, value) => {
-      if (saved.has(userId)) return Promise.resolve(false);
+      if (saved.has(userId)) {
+        return Promise.resolve(false);
+      }
       saved.set(userId, value);
       return Promise.resolve(true);
     },

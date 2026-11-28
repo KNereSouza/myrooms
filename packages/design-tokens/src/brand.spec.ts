@@ -21,7 +21,9 @@ describe('wordmark ASCII', () => {
   });
 
   it('usa só ASCII imprimível', () => {
-    for (const row of wordmarkAscii) expect(row).toMatch(/^[\x20-\x7e]+$/);
+    for (const row of wordmarkAscii) {
+      expect(row).toMatch(/^[\x20-\x7e]+$/);
+    }
   });
 
   it('falha para letra sem glifo', () => {
@@ -59,7 +61,9 @@ describe('chuva de ciphertext', () => {
       const inSide = col.x <= rainMotion.sideBand + 0.02 || col.x >= 1 - rainMotion.sideBand;
       expect(inSide, String(col.x)).toBe(true);
       expect(col.chars).toHaveLength(rainMotion.length);
-      for (const ch of col.chars) expect(CIPHER_CHARS).toContain(ch);
+      for (const ch of col.chars) {
+        expect(CIPHER_CHARS).toContain(ch);
+      }
       expect(col.durationMs).toBeGreaterThanOrEqual(rainMotion.minMs);
     }
   });

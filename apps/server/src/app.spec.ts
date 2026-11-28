@@ -27,7 +27,9 @@ const env = loadEnv({
 /** Sessão falsa controlada pelo cabeçalho `x-test-user` (`banned:<id>` = banido). */
 const fakeSessions: SessionResolver = (headers) => {
   const user = headers.get('x-test-user');
-  if (!user) return Promise.resolve(null);
+  if (!user) {
+    return Promise.resolve(null);
+  }
   const banned = user.startsWith('banned:');
   // Só os campos usados pelos guards; o tipo completo vem do Better Auth.
   const session = {

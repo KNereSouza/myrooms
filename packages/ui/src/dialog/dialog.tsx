@@ -23,13 +23,19 @@ export function Dialog({ open, onClose, title, children, actions, className }: D
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    if (open && !el.open) el.showModal();
-    if (!open && el.open) el.close();
+    if (!el) {
+      return;
+    }
+    if (open && !el.open) {
+      el.showModal();
+    }
+    if (!open && el.open) {
+      el.close();
+    }
   }, [open]);
 
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: o clique só fecha pelo backdrop; teclado fecha via Esc (evento cancel nativo)
+    // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop fecha no clique; Esc via `cancel`
     <dialog
       ref={ref}
       aria-labelledby={titleId}
@@ -38,7 +44,9 @@ export function Dialog({ open, onClose, title, children, actions, className }: D
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
       }}
       className={cx(
         'm-auto w-full max-w-[calc(100vw-2rem)] border border-border bg-bg p-0 text-fg sm:max-w-sm',

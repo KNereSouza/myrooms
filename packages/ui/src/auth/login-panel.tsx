@@ -3,10 +3,7 @@ import { Button } from '../button/button';
 import { Heading } from '../heading/heading';
 import { cx } from '../lib/cx';
 import { TerminalLine } from '../terminal-line/terminal-line';
-
-export type AuthProvider = 'google' | 'github';
-
-export const AUTH_PROVIDERS: readonly AuthProvider[] = ['google', 'github'];
+import { AUTH_PROVIDERS, type AuthProvider } from './providers';
 
 export interface ProviderButtonsProps {
   providers: readonly AuthProvider[];

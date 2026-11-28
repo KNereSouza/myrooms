@@ -14,7 +14,9 @@ export interface ButtonProps extends Omit<PressableProps, 'children'> {
 
 /** Cores (tokens) do botão: idle `muted`/`border`; pressionado ou focado, `fg` (ou `danger`). */
 function buttonColors(tone: 'default' | 'danger', active: boolean) {
-  if (tone === 'danger') return { text: 'danger', border: active ? 'danger' : 'border' } as const;
+  if (tone === 'danger') {
+    return { text: 'danger', border: active ? 'danger' : 'border' } as const;
+  }
   return active
     ? ({ text: 'fg', border: 'fg' } as const)
     : ({ text: 'muted', border: 'border' } as const);

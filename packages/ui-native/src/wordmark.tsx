@@ -10,7 +10,7 @@ import {
   type ViewProps,
 } from 'react-native';
 import { MonoText } from './mono-text';
-import { FONT, type Palette, spacing, usePalette } from './theme';
+import { FONT, type Palette, SCREEN_GUTTER, spacing, usePalette } from './theme';
 import {
   columnX,
   fitFontSize,
@@ -32,8 +32,6 @@ export interface WordmarkProps extends ViewProps {
 }
 
 const MAX_FONT: Record<WordmarkSize, number> = { sm: 8, md: 12, lg: 16 };
-/** Margem lateral das telas de acesso (a mesma do `AuthLayout`). */
-export const SCREEN_GUTTER = spacing[8] + spacing[2];
 
 const linear = (value: Animated.Value, toValue: number, duration: number) =>
   Animated.timing(value, { toValue, duration, easing: Easing.linear, useNativeDriver: false });
@@ -42,11 +40,15 @@ const linear = (value: Animated.Value, toValue: number, duration: number) =>
 function useDecryptProgress(active: boolean): number | null {
   const [progress, setProgress] = useState<number | null>(active ? 0 : null);
   useEffect(() => {
-    if (!active) return;
+    if (!active) {
+      return;
+    }
     let timer: ReturnType<typeof setInterval> | undefined;
     let cancelled = false;
     void AccessibilityInfo.isReduceMotionEnabled().then((reduced) => {
-      if (cancelled) return;
+      if (cancelled) {
+        return;
+      }
       if (reduced) {
         setProgress(null);
         return;
@@ -55,7 +57,9 @@ function useDecryptProgress(active: boolean): number | null {
       timer = setInterval(() => {
         const p = (Date.now() - start) / wordmarkMotion.decryptMs;
         setProgress(p >= 1 ? null : p);
-        if (p >= 1) clearInterval(timer);
+        if (p >= 1) {
+          clearInterval(timer);
+        }
       }, wordmarkMotion.scrambleTickMs);
     });
     return () => {
@@ -76,6 +80,19 @@ function decryptColumn(text: string, col: number, progress: number, palette: Pal
     };
   }
   return { text, color: progress - x < wordmarkMotion.decryptBand ? palette.fg : palette.muted };
+}
+
+/** Cor de uma coluna fora da descriptografia: estática, no feixe (animada) ou em repouso. */
+function columnColor(
+  mode: WordmarkMode,
+  sweeping: boolean,
+  palette: Palette,
+  sweepColor: Animated.AnimatedInterpolation<string> | undefined,
+) {
+  if (mode === 'static') {
+    return palette.fg;
+  }
+  return sweeping && sweepColor ? sweepColor : palette.muted;
 }
 
 /**
@@ -100,17 +117,23 @@ export function Wordmark({
   const [sweeping, setSweeping] = useState(false);
 
   useEffect(() => {
-    if (mode === 'static' || decrypting) return;
+    if (mode === 'static' || decrypting) {
+      return;
+    }
     let loop: Animated.CompositeAnimation | null = null;
     let cancelled = false;
     void AccessibilityInfo.isReduceMotionEnabled().then((reduced) => {
-      if (cancelled) return;
+      if (cancelled) {
+        return;
+      }
       Animated.timing(bylineOpacity, {
         toValue: 1,
         duration: reduced ? 0 : 300,
         useNativeDriver: false,
       }).start();
-      if (reduced) return;
+      if (reduced) {
+        return;
+      }
       setSweeping(true);
       loop = Animated.loop(
         Animated.sequence([
@@ -160,8 +183,7 @@ export function Wordmark({
               </Text>
             );
           }
-          const color =
-            mode === 'static' ? palette.fg : sweeping ? sweepColors[col] : palette.muted;
+          const color = columnColor(mode, sweeping, palette, sweepColors[col]);
           return (
             // biome-ignore lint/suspicious/noArrayIndexKey: colunas fixas da arte ASCII
             <Animated.Text key={col} style={[textStyle, { color }]}>

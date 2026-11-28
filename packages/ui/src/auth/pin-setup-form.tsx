@@ -34,7 +34,9 @@ export function PinSetupForm({
     event.preventDefault();
     const invalid = validate(pin, confirmation);
     setFieldError(invalid);
-    if (!invalid) onSubmit(pin);
+    if (!invalid) {
+      onSubmit(pin);
+    }
   };
 
   return (

@@ -19,7 +19,9 @@ export class ConnectionRegistry {
 
   remove(userId: string, socket: WsSocket): boolean {
     const set = this.#byUser.get(userId);
-    if (!set) return false;
+    if (!set) {
+      return false;
+    }
     set.delete(socket);
     if (set.size === 0) {
       this.#byUser.delete(userId);

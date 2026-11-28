@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { colors } from '@myrooms/design-tokens';
 import { app, BrowserWindow } from 'electron';
 import { registerCaptureIpc } from './capture';
+import { mainEnv } from './env';
 import { applySecurityPolicy } from './security';
 
 function createWindow(): void {
@@ -24,7 +25,7 @@ function createWindow(): void {
 
   win.once('ready-to-show', () => win.show());
 
-  const devUrl = process.env.ELECTRON_RENDERER_URL;
+  const devUrl = mainEnv.ELECTRON_RENDERER_URL;
   if (devUrl) {
     void win.loadURL(devUrl);
   } else {
@@ -41,10 +42,14 @@ void app.whenReady().then(() => {
   registerCaptureIpc();
   createWindow();
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createWindow();
+    }
   });
 });
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
+  if (process.platform !== 'darwin') {
+    app.quit();
+  }
 });

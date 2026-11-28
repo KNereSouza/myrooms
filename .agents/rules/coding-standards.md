@@ -79,10 +79,89 @@ Tipos de DTO são **inferidos** (`z.infer`), nunca duplicados à mão.
 | Testes                        | `<arquivo>.spec.ts(x)` | `room-key.spec.ts`        |
 | Tabelas/colunas SQL           | `snake_case` (Drizzle `casing: 'snake_case'`) | `room_members.encrypted_room_key` |
 
-## Formatação
+## Estilo de código
 
-Biome é a fonte de verdade: 2 espaços, aspas simples, ponto e vírgula, largura 100, trailing commas.
-Rode `pnpm lint:fix`. Não discuta formatação em review.
+### Formatação (automática)
+
+Biome é a fonte de verdade: 2 espaços, aspas simples (duplas em JSX), ponto e vírgula, largura
+**100**, trailing commas, imports organizados. O hook do agente e o `pnpm lint:fix` aplicam.
+Não discuta formatação em review. Comentários **também** respeitam 100 colunas (o formatador não
+os quebra): JSDoc longo vira bloco de várias linhas.
+
+### Regras de estilo verificadas (Biome)
+
+| Regra                                | Padrão                                                        |
+| ------------------------------------ | ------------------------------------------------------------- |
+| `useBlockStatements`                 | `if`/`for`/`while` **sempre com chaves**, mesmo de uma linha   |
+| `noNestedTernary`                    | Sem ternário dentro de ternário: extraia um helper com `if`s  |
+| `noDefaultExport`                    | Só exports nomeados (exceto configs e stories, que exigem default) |
+| `useComponentExportOnlyModules`      | Arquivo de componente só exporta componentes; constantes e helpers vão para um módulo ao lado (`providers.ts`, `field-styles.ts`) |
+| `useNamingConvention`                | `camelCase` (valores e funções), `PascalCase` (tipos e componentes), `CONSTANT_CASE` (constantes de módulo). Propriedades de objeto podem seguir a API externa (`S3_BUCKET_NAME`, `Bucket`, `baseURL`) |
+| `useConsistentArrayType`             | `T[]`, não `Array<T>`                                         |
+| `useConsistentTypeDefinitions`       | `interface` para objetos; `type` para uniões e aliases        |
+| `useNodejsImportProtocol`            | `node:fs`, `node:path`                                        |
+| `useExportType` / `useImportType`    | `export type` / `import type` para o que é só tipo            |
+| `useTemplate`, `noUselessElse`, `noNegationElse`, `useCollapsedElseIf`, `useSelfClosingElements`, `useFragmentSyntax` | Formas mais simples equivalentes |
+
+Fora da lista (intencionalmente): `noImplicitBoolean`, porque `<Button disabled />` é o idioma do React.
+
+### Convenções (sem regra automática; verificadas em review)
+
+**Ordem dentro de um arquivo:** imports → tipos/interfaces exportados → constantes de módulo →
+helpers privados → export principal. Helpers ficam **acima** de quem os usa.
+
+**Imports:** pastas sempre por `…/index` explícito (`'../../shared/api/index'`); dentro da mesma
+pasta, o arquivo direto (`'./keys-store'`). Entre features, só o `index.ts` (verificado pelo
+`pnpm arch`). Pacotes internos por nome (`@myrooms/crypto-core`), nunca por caminho relativo.
+
+**Funções e componentes:**
+
+```tsx
+// ✅ componente: function nomeada + Props `<Nome>Props`, estendendo o elemento raiz
+export interface CardProps extends HTMLAttributes<HTMLDivElement> {
+  active?: boolean | undefined;
+}
+
+/** Caixa com hairline. Ativo = borda `fg`. */
+export function Card({ active = false, className, ...rest }: CardProps) {
+  return <div className={cx('border p-4', active ? 'border-fg' : 'border-border', className)} {...rest} />;
+}
+
+// ✅ decisão com mais de 2 ramos: helper com ifs, não ternário aninhado
+function borderColor(palette: Palette, hasError: boolean, focused: boolean): string {
+  if (hasError) {
+    return palette.danger;
+  }
+  return focused ? palette.fg : palette.border;
+}
+```
+
+- Componentes e hooks: `export function` (nunca `const X = () =>`). Hooks começam com `use`.
+- Plugins Fastify: `export const xRoutes: FastifyPluginCallback<Opts> = (app, opts, done) => …`
+  (ou `FastifyPluginAsync` quando houver `await`).
+- Fábricas de serviço: `createXService(deps)` retornando objeto; tipo via `ReturnType`.
+- Erros de domínio: `class XError extends Error { override readonly name = 'XError' }`.
+- `className` sempre por último no `cx()`, e só para layout.
+
+**Comentários:**
+
+- **JSDoc obrigatório** em funções, classes, componentes, hooks e constantes não óbvias exportadas:
+  uma frase dizendo **o que é e por quê** (não repita o tipo). Dispensados: schemas Zod
+  (`xSchema`), tabelas e enums do Drizzle, listas literais auto-explicativas.
+- Comentário de linha explica decisão não óbvia (segurança, protocolo, workaround), nunca o óbvio.
+- Português, frases curtas. Supressões: `// biome-ignore <regra>: <motivo>` numa linha só.
+
+**Assíncrono:** toda Promise é `await`ada ou marcada `void p.catch((err: unknown) => log…)`. Nada
+de `.then()` encadeado quando `await` resolve.
+
+**Ambiente:** `process.env` só no módulo de env de cada app (`apps/server/src/shared/env.ts`,
+`apps/desktop/main/env.ts`, `apps/*/src/shared/api/config.ts`), validado com Zod.
+
+**Testes:** `describe('<unidade>')` e `it('<comportamento em português>')`, como
+`it('recusa sobrescrever chaves existentes (409)')`. Um comportamento por `it`.
+
+**Texto de UI:** minúsculas e a gramática da marca (`[verbo]`, `## seção`, `> status`); ver
+`design-system.md`.
 
 ## Dependências
 

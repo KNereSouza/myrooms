@@ -6,6 +6,7 @@ interface CryptoSessionState {
   setPrivateKey(key: CryptoKey | null): void;
 }
 
+/** Chave privada E2EE em memória (nunca persistida). Some ao fechar o app. */
 export const useCryptoSession = create<CryptoSessionState>((set) => ({
   privateKey: null,
   setPrivateKey: (privateKey) => set({ privateKey }),

@@ -1,6 +1,7 @@
 import { type ReactNode, type TextareaHTMLAttributes, useId } from 'react';
 import { cx } from '../lib/cx';
-import { CONTROL_CLASS, describedBy, FieldChrome } from './field';
+import { FieldChrome } from './field';
+import { CONTROL_CLASS, describedBy } from './field-styles';
 
 export interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: ReactNode | undefined;

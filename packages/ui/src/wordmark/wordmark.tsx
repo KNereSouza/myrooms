@@ -64,7 +64,9 @@ function useDecryptProgress(active: boolean): number | null {
     const timer = setInterval(() => {
       const p = (performance.now() - start) / wordmarkMotion.decryptMs;
       setProgress(p >= 1 ? null : p);
-      if (p >= 1) clearInterval(timer);
+      if (p >= 1) {
+        clearInterval(timer);
+      }
     }, wordmarkMotion.scrambleTickMs);
     return () => clearInterval(timer);
   }, [active]);
@@ -73,8 +75,18 @@ function useDecryptProgress(active: boolean): number | null {
 
 /** Classe de cor de um caractere durante a descriptografia. */
 function decryptTone(x: number, progress: number): string {
-  if (x > progress) return 'text-border';
+  if (x > progress) {
+    return 'text-border';
+  }
   return progress - x < wordmarkMotion.decryptBand ? 'text-fg' : 'text-muted';
+}
+
+/** `data-mode` do CSS: estático, descriptografando (JS) ou feixe em loop. */
+function wordmarkCssMode(mode: WordmarkMode, decrypting: boolean): 'static' | 'decrypt' | 'loop' {
+  if (mode === 'static') {
+    return 'static';
+  }
+  return decrypting ? 'decrypt' : 'loop';
 }
 
 /**
@@ -91,7 +103,7 @@ export function Wordmark({
 }: WordmarkProps) {
   const progress = useDecryptProgress(mode === 'reveal');
   const decrypting = progress !== null;
-  const cssMode = mode === 'static' ? 'static' : decrypting ? 'decrypt' : 'loop';
+  const cssMode = wordmarkCssMode(mode, decrypting);
 
   return (
     <div

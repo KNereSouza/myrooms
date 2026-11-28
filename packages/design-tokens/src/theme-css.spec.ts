@@ -8,17 +8,21 @@ const css = readFileSync(new URL('./theme.css', import.meta.url), 'utf8');
 /** Extrai as variáveis `--mr-*` de cada bloco do tema no CSS. */
 function blockVars(selector: string): Record<string, string> {
   const start = css.indexOf(`${selector} {`);
-  if (start < 0) throw new Error(`bloco não encontrado: ${selector}`);
+  if (start < 0) {
+    throw new Error(`bloco não encontrado: ${selector}`);
+  }
   const body = css.slice(start, css.indexOf('}', start));
   const vars: Record<string, string> = {};
   for (const m of body.matchAll(/--mr-([a-z]+):\s*([^;]+);/g)) {
     const [, name, value] = m;
-    if (name && value) vars[name] = value.trim();
+    if (name && value) {
+      vars[name] = value.trim();
+    }
   }
   return vars;
 }
 
-const blocks: Array<[string, ThemeName]> = [
+const blocks: [string, ThemeName][] = [
   [':root', 'light'],
   [':root[data-theme="dark"]', 'dark'],
   [':root:not([data-theme="light"])', 'dark'],

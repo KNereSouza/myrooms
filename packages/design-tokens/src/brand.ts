@@ -27,7 +27,9 @@ export function renderAscii(text: string): string[] {
   const rows = Array.from({ length: ASCII_ROWS }, () => '');
   for (const ch of text) {
     const glyph = GLYPHS[ch];
-    if (!glyph) throw new Error(`glifo ASCII ausente para "${ch}"`);
+    if (!glyph) {
+      throw new Error(`glifo ASCII ausente para "${ch}"`);
+    }
     glyph.forEach((line, i) => {
       rows[i] += line;
     });
@@ -47,7 +49,9 @@ export const wordmarkAscii: readonly string[] = (() => {
     ...renderAscii('my'),
     ...renderAscii('rooms').map((r) => ' '.repeat(WORDMARK_INDENT) + r),
   ];
-  while (rows.length > 0 && rows.at(-1)?.trim() === '') rows.pop();
+  while (rows.length > 0 && rows.at(-1)?.trim() === '') {
+    rows.pop();
+  }
   const width = Math.max(...rows.map((r) => r.length));
   return rows.map((r) => r.padEnd(width));
 })();
@@ -55,6 +59,7 @@ export const wordmarkAscii: readonly string[] = (() => {
 /** Alfabeto do "ciphertext" (base64) usado na descriptografia do logo e na chuva de fundo. */
 export const CIPHER_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=';
 
+/** Um caractere base64 aleatório (visual do "ciphertext"; não é para criptografia). */
 export function randomCipherChar(random: () => number = Math.random): string {
   return CIPHER_CHARS[Math.floor(random() * CIPHER_CHARS.length)] ?? '=';
 }
@@ -81,7 +86,9 @@ export const wordmarkMotion = {
 
 /** Atraso (ms) do feixe na coluna `col` de um wordmark com `cols` colunas. */
 export function sweepDelay(col: number, cols: number): number {
-  if (cols <= 1) return 0;
+  if (cols <= 1) {
+    return 0;
+  }
   return Math.round((col / (cols - 1)) * wordmarkMotion.sweepMs);
 }
 

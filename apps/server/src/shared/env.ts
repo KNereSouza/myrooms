@@ -19,7 +19,9 @@ export const envSchema = z.object({
   CORS_ORIGINS: csv,
   /** Só `true` atrás de um proxy reverso confiável (senão o IP do cliente pode ser forjado). */
   TRUST_PROXY: z.stringbool().default(false),
-  /** Requisições por minuto por IP nas rotas da API (as de auth têm limite próprio do Better Auth). */
+  /**
+   * Requisições por minuto por IP nas rotas da API (as de auth têm limite próprio do Better Auth).
+   */
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
 
   DATABASE_URL: z.url(),

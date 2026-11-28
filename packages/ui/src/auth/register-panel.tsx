@@ -3,7 +3,8 @@ import { Button } from '../button/button';
 import { Heading } from '../heading/heading';
 import { cx } from '../lib/cx';
 import { TerminalLine } from '../terminal-line/terminal-line';
-import { AUTH_PROVIDERS, type AuthProvider, ProviderButtons } from './login-panel';
+import { ProviderButtons } from './login-panel';
+import { AUTH_PROVIDERS, type AuthProvider } from './providers';
 
 export interface RegisterPanelProps extends HTMLAttributes<HTMLElement> {
   onProvider: (provider: AuthProvider) => void;

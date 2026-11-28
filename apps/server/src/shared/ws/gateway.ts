@@ -26,7 +26,9 @@ export const WS_CLOSE = {
  * `Origin` e scripts não conseguem forjá-lo; clientes nativos (mobile) não enviam.
  */
 export function isAllowedWsOrigin(origin: string | undefined, allowed: readonly string[]): boolean {
-  if (origin === undefined) return true;
+  if (origin === undefined) {
+    return true;
+  }
   return allowed.includes(origin);
 }
 

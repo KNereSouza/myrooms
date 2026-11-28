@@ -1,4 +1,5 @@
 import { app, type IpcMainInvokeEvent, session, shell } from 'electron';
+import { mainEnv } from './env';
 import {
   isAllowedNavigation,
   isAllowedPermission,
@@ -8,8 +9,8 @@ import {
 } from './security-policy';
 
 export const policy: PolicyContext = {
-  devRendererUrl: process.env.ELECTRON_RENDERER_URL,
-  apiUrl: process.env.VITE_API_URL || 'http://localhost:3000',
+  devRendererUrl: mainEnv.ELECTRON_RENDERER_URL,
+  apiUrl: mainEnv.VITE_API_URL,
 };
 
 /**
@@ -26,11 +27,15 @@ export function applySecurityPolicy(): void {
 
   app.on('web-contents-created', (_event, contents) => {
     contents.on('will-navigate', (event, url) => {
-      if (!isAllowedNavigation(url, policy)) event.preventDefault();
+      if (!isAllowedNavigation(url, policy)) {
+        event.preventDefault();
+      }
     });
     contents.on('will-attach-webview', (event) => event.preventDefault());
     contents.setWindowOpenHandler(({ url }) => {
-      if (isSafeExternalUrl(url)) void shell.openExternal(url);
+      if (isSafeExternalUrl(url)) {
+        void shell.openExternal(url);
+      }
       return { action: 'deny' };
     });
   });
@@ -39,5 +44,7 @@ export function applySecurityPolicy(): void {
 /** IPC: só aceita chamadas do próprio app (nunca de um frame de outra origem). */
 export function assertTrustedSender(event: IpcMainInvokeEvent): void {
   const url = event.senderFrame?.url ?? '';
-  if (!isAppUrl(url, policy)) throw new Error(`IPC recusado de ${url || 'origem desconhecida'}`);
+  if (!isAppUrl(url, policy)) {
+    throw new Error(`IPC recusado de ${url || 'origem desconhecida'}`);
+  }
 }

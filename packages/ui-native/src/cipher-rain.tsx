@@ -69,7 +69,7 @@ function RainColumn({
         }}
       >
         {text.slice(0, -1).join('\n')}
-        {'\n'}
+        \n
         <Text style={{ color: palette.muted }}>{text.at(-1)}</Text>
       </Text>
     </Animated.View>
@@ -97,7 +97,9 @@ export function CipherRain({ gutter, seed = 7 }: CipherRainProps) {
   useEffect(() => {
     void AccessibilityInfo.isReduceMotionEnabled().then(setReduced);
   }, []);
-  if (reduced) return null;
+  if (reduced) {
+    return null;
+  }
   return (
     <View
       pointerEvents="none"

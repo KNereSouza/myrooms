@@ -19,6 +19,7 @@ function Home() {
   );
 }
 
+/** Raiz do app mobile: carrega a Space Mono, aplica o tema e entrega à porta de entrada. */
 export function App() {
   const palette = usePalette();
   const scheme = useColorScheme();

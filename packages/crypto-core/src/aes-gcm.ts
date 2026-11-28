@@ -17,10 +17,15 @@ export function generateAesKey(extractable = true): Promise<CryptoKey> {
   ]);
 }
 
+/**
+ * Bytes crus da chave AES (para selar a RoomKey ou guardar a FileKey no meta cifrado). Zere após o
+ * uso.
+ */
 export async function exportAesKey(key: CryptoKey): Promise<Uint8Array<ArrayBuffer>> {
   return new Uint8Array(await subtle().exportKey('raw', key));
 }
 
+/** Importa uma chave AES-256 crua; recusa tamanhos diferentes de 32 bytes. */
 export function importAesKey(
   raw: Uint8Array<ArrayBuffer>,
   extractable = false,
@@ -31,6 +36,10 @@ export function importAesKey(
   return subtle().importKey('raw', raw, { name: 'AES-GCM' }, extractable, ['encrypt', 'decrypt']);
 }
 
+/**
+ * Cifra com AES-256-GCM e um IV aleatório novo de 12 bytes. `additionalData` é autenticado, não
+ * cifrado.
+ */
 export async function encryptBytes(
   key: CryptoKey,
   plaintext: Uint8Array<ArrayBuffer>,
@@ -38,11 +47,17 @@ export async function encryptBytes(
 ): Promise<{ iv: Uint8Array<ArrayBuffer>; ciphertext: Uint8Array<ArrayBuffer> }> {
   const iv = randomBytes(AES_GCM_IV_BYTES);
   const params: AesGcmParams = { name: 'AES-GCM', iv, tagLength: AES_GCM_TAG_BITS };
-  if (additionalData) params.additionalData = additionalData;
+  if (additionalData) {
+    params.additionalData = additionalData;
+  }
   const ciphertext = new Uint8Array(await subtle().encrypt(params, key, plaintext));
   return { iv, ciphertext };
 }
 
+/**
+ * Decifra AES-256-GCM. Lança se a tag não confere (chave errada ou dado adulterado): nunca há
+ * fallback.
+ */
 export async function decryptBytes(
   key: CryptoKey,
   iv: Uint8Array<ArrayBuffer>,
@@ -53,7 +68,9 @@ export async function decryptBytes(
     throw new Error(`IV inválido: esperado ${AES_GCM_IV_BYTES} bytes`);
   }
   const params: AesGcmParams = { name: 'AES-GCM', iv, tagLength: AES_GCM_TAG_BITS };
-  if (additionalData) params.additionalData = additionalData;
+  if (additionalData) {
+    params.additionalData = additionalData;
+  }
   return new Uint8Array(await subtle().decrypt(params, key, ciphertext));
 }
 
@@ -63,6 +80,7 @@ export async function encryptText(key: CryptoKey, plaintext: string): Promise<En
   return { iv: toBase64(iv), ciphertext: toBase64(ciphertext) };
 }
 
+/** Inverso de `encryptText`. */
 export async function decryptText(key: CryptoKey, payload: EncryptedPayload): Promise<string> {
   const plain = await decryptBytes(key, fromBase64(payload.iv), fromBase64(payload.ciphertext));
   return utf8Decode(plain);

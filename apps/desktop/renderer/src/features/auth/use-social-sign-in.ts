@@ -11,7 +11,9 @@ export function useSocialSignIn() {
   useEffect(() => {
     const url = new URL(window.location.href);
     const code = url.searchParams.get('error');
-    if (!code) return;
+    if (!code) {
+      return;
+    }
     setError(signInErrorMessage(code));
     url.searchParams.delete('error');
     window.history.replaceState(null, '', url);

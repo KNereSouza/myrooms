@@ -3,9 +3,7 @@
  * Mesmos tokens e mesma voz do `@myrooms/ui` (web).
  */
 export {
-  AUTH_PROVIDERS,
   AuthLayout,
-  type AuthProvider,
   LoginPanel,
   type LoginPanelProps,
   PinSetupForm,
@@ -13,6 +11,7 @@ export {
   RegisterPanel,
   type RegisterPanelProps,
 } from './auth';
+export { AUTH_PROVIDERS, type AuthProvider } from './auth-providers';
 export { Button, type ButtonProps } from './button';
 export { CipherRain, type CipherRainProps } from './cipher-rain';
 export { Heading, type HeadingProps } from './heading';
@@ -21,9 +20,8 @@ export { Intro, type IntroProps } from './intro';
 export { Cursor, Loading } from './loading';
 export { MonoText, type MonoTextProps } from './mono-text';
 export { TerminalLine, type TerminalLineProps } from './terminal-line';
-export { FONT, type Palette, usePalette } from './theme';
+export { FONT, type Palette, SCREEN_GUTTER, usePalette } from './theme';
 export {
-  SCREEN_GUTTER,
   Wordmark,
   type WordmarkMode,
   type WordmarkProps,

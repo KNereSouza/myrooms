@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable } from 'react-native';
 import { CipherRain } from './cipher-rain';
 import { Loading } from './loading';
-import { spacing, usePalette } from './theme';
-import { SCREEN_GUTTER, Wordmark } from './wordmark';
+import { SCREEN_GUTTER, spacing, usePalette } from './theme';
+import { Wordmark } from './wordmark';
 
 export interface IntroProps {
   onDone: () => void;
@@ -12,7 +12,10 @@ export interface IntroProps {
   ready?: boolean | undefined;
 }
 
-/** Entrada: o logo é descriptografado sobre a chuva de ciphertext e a intro segue sozinha. Toque para pular. */
+/**
+ * Entrada: o logo é descriptografado sobre a chuva de ciphertext e a intro segue sozinha. Toque
+ * para pular.
+ */
 export function Intro({ onDone, ready = true }: IntroProps) {
   const palette = usePalette();
   const [elapsed, setElapsed] = useState(false);
@@ -29,7 +32,9 @@ export function Intro({ onDone, ready = true }: IntroProps) {
   }, []);
 
   const finish = () => {
-    if (!ready || done.current) return;
+    if (!ready || done.current) {
+      return;
+    }
     done.current = true;
     onDoneRef.current();
   };

@@ -1,6 +1,7 @@
 import { type UploadKeysInput, uploadKeysInputSchema } from '@myrooms/shared-types';
 import { API_URL } from './config';
 
+/** Falha HTTP ao enviar as chaves; o `status` escolhe a mensagem (`keysErrorMessage`). */
 export class KeysApiError extends Error {
   override readonly name = 'KeysApiError';
   constructor(readonly status: number) {
@@ -20,5 +21,7 @@ export async function uploadKeys(input: UploadKeysInput): Promise<void> {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new KeysApiError(res.status);
+  if (!res.ok) {
+    throw new KeysApiError(res.status);
+  }
 }

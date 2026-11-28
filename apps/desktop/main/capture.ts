@@ -17,6 +17,7 @@ const selectSourceSchema = z.tuple([z.string().min(1).max(256), z.boolean()]);
 
 let selected: { sourceId: string; withSystemAudio: boolean } | null = null;
 
+/** Registra o IPC de captura de tela e liga `getDisplayMedia()` à fonte escolhida pelo usuário. */
 export function registerCaptureIpc(): void {
   ipcMain.handle(IPC.getSources, async (event, raw: unknown) => {
     assertTrustedSender(event);

@@ -18,7 +18,9 @@ export interface ConfirmDialogProps {
   requireText?: string | undefined;
 }
 
-/** Confirmação de ação irreversível. Com `requireText`, segue o padrão "digite X para confirmar". */
+/**
+ * Confirmação de ação irreversível. Com `requireText`, segue o padrão "digite X para confirmar".
+ */
 export function ConfirmDialog({
   open,
   onCancel,
@@ -34,19 +36,23 @@ export function ConfirmDialog({
   const canConfirm = requireText === undefined || typed === requireText;
 
   useEffect(() => {
-    if (!open) setTyped('');
+    if (!open) {
+      setTyped('');
+    }
   }, [open]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (canConfirm) onConfirm();
+    if (canConfirm) {
+      onConfirm();
+    }
   }
 
   return (
     <Dialog open={open} onClose={onCancel} title={title}>
       <form onSubmit={submit} className="space-y-4">
         {description ? <p>{description}</p> : null}
-        {requireText !== undefined ? (
+        {requireText === undefined ? null : (
           <Input
             label={
               <>
@@ -58,7 +64,7 @@ export function ConfirmDialog({
             onChange={(e) => setTyped(e.target.value)}
             autoComplete="off"
           />
-        ) : null}
+        )}
         <div className="flex justify-end gap-3">
           <Button size="sm" onClick={onCancel}>
             {cancelLabel}
