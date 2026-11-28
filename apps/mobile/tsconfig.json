@@ -1,0 +1,9 @@
+{
+  "extends": "@myrooms/config/tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM"],
+    "jsx": "react-jsx",
+    "types": []
+  },
+  "include": ["index.ts", "src", "expo-env.d.ts"]
+}

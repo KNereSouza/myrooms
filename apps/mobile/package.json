@@ -1,0 +1,48 @@
+{
+  "name": "@myrooms/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "dev": "expo start --dev-client",
+    "prebuild": "expo prebuild --clean",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "biome check .",
+    "test": "vitest run --passWithNoTests",
+    "doctor": "expo-doctor"
+  },
+  "dependencies": {
+    "@better-auth/expo": "^1.7.28",
+    "@config-plugins/react-native-webrtc": "^15.0.2",
+    "@livekit/react-native": "^3.2.0",
+    "@livekit/react-native-expo-plugin": "^1.2.0",
+    "@livekit/react-native-webrtc": "^150.2.0",
+    "@myrooms/crypto-core": "workspace:*",
+    "@myrooms/media-core": "workspace:*",
+    "@myrooms/shared-types": "workspace:*",
+    "better-auth": "^1.7.28",
+    "expo": "^58.1.0",
+    "expo-build-properties": "~58.0.12",
+    "expo-constants": "~58.0.16",
+    "expo-dev-client": "~58.0.22",
+    "expo-linking": "~58.0.17",
+    "expo-secure-store": "~58.0.3",
+    "expo-status-bar": "~58.0.5",
+    "expo-web-browser": "~58.1.0",
+    "livekit-client": "^2.25.0",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-nitro-modules": "^0.37.2",
+    "react-native-quick-base64": "^3.0.2",
+    "react-native-quick-crypto": "^1.1.10",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@myrooms/config": "workspace:*",
+    "@types/react": "^19.3.3",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
