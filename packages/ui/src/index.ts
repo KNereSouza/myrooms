@@ -4,6 +4,17 @@
  */
 export { AsciiAvatar, type AsciiAvatarProps } from './ascii-avatar/ascii-avatar';
 export { AVATARS, getAvatar } from './ascii-avatar/avatars';
+export { AuthLayout, type AuthLayoutProps } from './auth/auth-layout';
+export {
+  AUTH_PROVIDERS,
+  type AuthProvider,
+  LoginPanel,
+  type LoginPanelProps,
+  ProviderButtons,
+  type ProviderButtonsProps,
+} from './auth/login-panel';
+export { PinSetupForm, type PinSetupFormProps } from './auth/pin-setup-form';
+export { RegisterPanel, type RegisterPanelProps } from './auth/register-panel';
 export {
   Button,
   type ButtonProps,
@@ -13,11 +24,13 @@ export {
 } from './button/button';
 export { Card, type CardProps } from './card/card';
 export { Chip, ChipGroup, type ChipGroupProps, type ChipProps } from './chip/chip';
+export { CipherRain, type CipherRainProps } from './cipher-rain/cipher-rain';
 export { ConfirmDialog, type ConfirmDialogProps } from './dialog/confirm-dialog';
 export { Dialog, type DialogProps } from './dialog/dialog';
 export { Heading, type HeadingProps } from './heading/heading';
 export { Input, type InputProps } from './input/input';
 export { TextArea, type TextAreaProps } from './input/text-area';
+export { Intro, type IntroProps } from './intro/intro';
 export { cx } from './lib/cx';
 export { Cursor, Loading, type LoadingProps } from './loading/loading';
 export {
@@ -33,3 +46,9 @@ export {
 } from './theme/theme';
 export { ThemeSwitcher, type ThemeSwitcherProps } from './theme/theme-switcher';
 export { useThemePreference } from './theme/use-theme-preference';
+export {
+  Wordmark,
+  type WordmarkMode,
+  type WordmarkProps,
+  type WordmarkSize,
+} from './wordmark/wordmark';

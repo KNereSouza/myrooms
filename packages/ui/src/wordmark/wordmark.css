@@ -1,0 +1,76 @@
+/*
+ * Feixe do wordmark: cada caractere vai de `muted` a `fg` e volta, com atraso proporcional à
+ * coluna (`--mr-wm-delay`), formando um feixe que corre da esquerda para a direita.
+ * É transição de cor — sem glow, sem sombra, sem cor nova.
+ *
+ * As porcentagens de `mr-wm-sweep` espelham `wordmarkMotion` (design-tokens/src/brand.ts):
+ * leadRatio = 0.03 (3%) e tailRatio = 0.12 (3% + 12% = 15%).
+ * A descriptografia da intro (`data-mode="decrypt"`) é feita em JS pelo `Wordmark`.
+ */
+
+.mr-wordmark[data-mode="loop"] .mr-wordmark-char {
+  animation: mr-wm-sweep var(--mr-wm-cycle) linear var(--mr-wm-delay) infinite;
+}
+
+.mr-wordmark-byline[data-mode="reveal"] {
+  animation: mr-wm-fade 300ms ease-out var(--mr-wm-sweep) both;
+}
+
+@keyframes mr-wm-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mr-wm-sweep {
+  0% {
+    color: var(--mr-muted);
+  }
+  3% {
+    color: var(--mr-fg);
+  }
+  15%,
+  100% {
+    color: var(--mr-muted);
+  }
+}
+
+/*
+ * Chuva de ciphertext (fundo das telas de acesso): colunas de caracteres base64 descendo
+ * devagar, só nas faixas laterais, em `border`; a "cabeça" de cada coluna em `muted`.
+ */
+.mr-rain-col {
+  position: absolute;
+  top: 0;
+  white-space: pre;
+  writing-mode: vertical-lr;
+  text-orientation: upright;
+  letter-spacing: 0.1em;
+  color: var(--mr-border);
+  animation: mr-rain var(--mr-rain-ms) linear var(--mr-rain-delay) infinite;
+  will-change: transform;
+}
+
+@keyframes mr-rain {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(100vh);
+  }
+}
+
+/* Sem movimento: logo estático e sem chuva. */
+@media (prefers-reduced-motion: reduce) {
+  .mr-wordmark .mr-wordmark-char,
+  .mr-wordmark-byline {
+    animation: none;
+  }
+
+  .mr-rain {
+    display: none;
+  }
+}
