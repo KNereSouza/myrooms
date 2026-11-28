@@ -1,6 +1,8 @@
 import { join } from 'node:path';
-import { app, BrowserWindow, shell } from 'electron';
+import { colors } from '@myrooms/design-tokens';
+import { app, BrowserWindow } from 'electron';
 import { registerCaptureIpc } from './capture';
+import { applySecurityPolicy } from './security';
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -9,20 +11,18 @@ function createWindow(): void {
     minWidth: 960,
     minHeight: 600,
     show: false,
-    backgroundColor: '#09090b',
+    backgroundColor: colors.dark.bg,
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
     },
   });
 
   win.once('ready-to-show', () => win.show());
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    void shell.openExternal(url);
-    return { action: 'deny' };
-  });
 
   const devUrl = process.env.ELECTRON_RENDERER_URL;
   if (devUrl) {
@@ -37,6 +37,7 @@ void app.whenReady().then(() => {
   if (process.platform === 'darwin' && !app.isPackaged) {
     app.dock?.setIcon(join(import.meta.dirname, '../../resources/icon.png'));
   }
+  applySecurityPolicy();
   registerCaptureIpc();
   createWindow();
   app.on('activate', () => {

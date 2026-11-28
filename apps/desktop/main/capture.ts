@@ -1,10 +1,26 @@
 import { desktopCapturer, ipcMain, session } from 'electron';
-import { type CaptureSource, type GetSourcesOptions, IPC } from './bridge-types';
+import { z } from 'zod';
+import { type CaptureSource, IPC } from './bridge-types';
+import { assertTrustedSender } from './security';
+
+const getSourcesSchema = z.object({
+  types: z.array(z.enum(['screen', 'window'])).min(1),
+  thumbnailSize: z
+    .object({
+      width: z.number().int().min(16).max(1920),
+      height: z.number().int().min(16).max(1080),
+    })
+    .optional(),
+});
+
+const selectSourceSchema = z.tuple([z.string().min(1).max(256), z.boolean()]);
 
 let selected: { sourceId: string; withSystemAudio: boolean } | null = null;
 
 export function registerCaptureIpc(): void {
-  ipcMain.handle(IPC.getSources, async (_event, options: GetSourcesOptions) => {
+  ipcMain.handle(IPC.getSources, async (event, raw: unknown) => {
+    assertTrustedSender(event);
+    const options = getSourcesSchema.parse(raw);
     const sources = await desktopCapturer.getSources({
       types: options.types,
       thumbnailSize: options.thumbnailSize ?? { width: 320, height: 180 },
@@ -19,7 +35,9 @@ export function registerCaptureIpc(): void {
     }));
   });
 
-  ipcMain.handle(IPC.selectSource, (_event, sourceId: string, withSystemAudio: boolean) => {
+  ipcMain.handle(IPC.selectSource, (event, ...args: unknown[]) => {
+    assertTrustedSender(event);
+    const [sourceId, withSystemAudio] = selectSourceSchema.parse(args);
     selected = { sourceId, withSystemAudio };
   });
 
