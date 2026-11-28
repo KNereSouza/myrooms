@@ -1,6 +1,9 @@
 /** Parâmetros do protocolo E2EE v1 — ver .agents/skills/e2ee-protocol/SKILL.md */
 export const PROTOCOL_VERSION = 1;
 export const PBKDF2_ITERATIONS = 310_000;
+/** Tamanho mínimo do PIN mestre (aceita passphrase: qualquer caractere). */
+export const PIN_MIN_LENGTH = 6;
+export const PIN_MAX_LENGTH = 128;
 export const PBKDF2_HASH = 'SHA-256';
 export const SALT_BYTES = 16;
 export const AES_KEY_BITS = 256;

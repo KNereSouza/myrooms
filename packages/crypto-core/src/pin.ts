@@ -1,4 +1,11 @@
-import { AES_KEY_BITS, PBKDF2_HASH, PBKDF2_ITERATIONS, SALT_BYTES } from './constants';
+import {
+  AES_KEY_BITS,
+  PBKDF2_HASH,
+  PBKDF2_ITERATIONS,
+  PIN_MAX_LENGTH,
+  PIN_MIN_LENGTH,
+  SALT_BYTES,
+} from './constants';
 import { utf8Encode } from './encoding';
 import { randomBytes, subtle } from './runtime';
 
@@ -15,7 +22,8 @@ export async function deriveKeyFromPin(
   salt: Uint8Array<ArrayBuffer>,
   iterations: number = PBKDF2_ITERATIONS,
 ): Promise<CryptoKey> {
-  if (pin.length < 6) throw new Error('PIN mestre deve ter ao menos 6 caracteres');
+  const invalid = validatePin(pin);
+  if (invalid) throw new Error(invalid);
   if (salt.length < SALT_BYTES) throw new Error(`Salt deve ter ao menos ${SALT_BYTES} bytes`);
   const baseKey = await subtle().importKey(
     'raw',
@@ -31,4 +39,20 @@ export async function deriveKeyFromPin(
     false,
     ['encrypt', 'decrypt'],
   );
+}
+
+/** Valida um PIN mestre. Retorna a mensagem de erro (voz da marca, minúsculas) ou `null`. */
+export function validatePin(pin: string): string | null {
+  const length = [...pin.normalize('NFKC')].length;
+  if (length < PIN_MIN_LENGTH) return `o pin precisa de pelo menos ${PIN_MIN_LENGTH} caracteres`;
+  if (length > PIN_MAX_LENGTH) return `o pin pode ter no máximo ${PIN_MAX_LENGTH} caracteres`;
+  return null;
+}
+
+/** Valida PIN + confirmação (tela de criação do PIN). */
+export function validatePinPair(pin: string, confirmation: string): string | null {
+  const invalid = validatePin(pin);
+  if (invalid) return invalid;
+  if (pin.normalize('NFKC') !== confirmation.normalize('NFKC')) return 'os pins não conferem';
+  return null;
 }

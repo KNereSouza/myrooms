@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createIdentityBundle,
   decryptBytes,
   decryptPrivateKey,
   decryptText,
@@ -16,6 +17,8 @@ import {
   openRoomKey,
   sealRoomKey,
   toBase64,
+  validatePin,
+  validatePinPair,
 } from './index';
 
 // Iterações reduzidas apenas nos testes para mantê-los rápidos.
@@ -107,5 +110,31 @@ describe('RoomKey (ECDH P-256 + HKDF + AES-GCM)', () => {
     const envelope = fromBase64(await sealRoomKey(await generateAesKey(), bob.publicKey));
     envelope[0] = 99;
     await expect(openRoomKey(toBase64(envelope), bob.privateKey)).rejects.toThrow(/Versão/);
+  });
+});
+
+describe('validação do PIN', () => {
+  it('exige tamanho mínimo e confirmação igual', () => {
+    expect(validatePinPair('12345', '12345')).toMatch(/pelo menos 6/);
+    expect(validatePinPair('123456', '123457')).toBe('os pins não conferem');
+    expect(validatePinPair('frase secreta', 'frase secreta')).toBeNull();
+  });
+
+  it('conta caracteres, não bytes (acentos e emoji)', () => {
+    expect(validatePin('ação!!')).toBeNull();
+  });
+});
+
+describe('createIdentityBundle', () => {
+  it('gera payload que outro dispositivo consegue abrir com o mesmo PIN', async () => {
+    const bundle = await createIdentityBundle('minha frase', FAST_ITERATIONS);
+    const kek = await deriveKeyFromPin(
+      'minha frase',
+      fromBase64(bundle.upload.keySalt),
+      FAST_ITERATIONS,
+    );
+    const recovered = await decryptPrivateKey(bundle.upload.encryptedPrivateKey, kek);
+    expect(recovered.type).toBe('private');
+    expect(bundle.privateKey.type).toBe('private');
   });
 });
