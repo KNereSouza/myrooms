@@ -19,6 +19,9 @@ erro de tipo descoberto só no fim da tarefa custa caro.
    `noExcessiveCognitiveComplexity` (15) etc. como **erro** (lista em `coding-standards.md`).
 2. **Arquitetura executável** com **dependency-cruiser** (`.config/dependency-cruiser.cjs`, `pnpm arch`).
    Como o TypeScript 7.0 não expõe a API de compilador que ele usa, o parser é o **SWC** (nativo).
+   **Provisório:** o `parser: 'swc'` está obsoleto no dependency-cruiser 18.x e será removido. Quando
+   o TypeScript 7.1 sair estável, trocar para `parser: 'tsc'` e remover o `@swc/core`. O aviso
+   `missing-tsc-transpiler` em cada execução é esperado até lá.
 3. **Código morto** com **knip** (`.config/knip.json`, `pnpm knip`). Esqueletos de features e dependências
    planejadas ficam ignorados explicitamente, com o motivo.
 4. **Checagem a cada edição do agente** (`.agents/hooks/check-file.sh`): lint do arquivo + typecheck
@@ -48,3 +51,6 @@ erro de tipo descoberto só no fim da tarefa custa caro.
 - ⚠️ `noFloatingPromises`/`noMisusedPromises` são do grupo `nursery` do Biome: podem mudar de nome
   ou comportamento numa atualização (o CI avisa).
 - ⚠️ Dependência planejada precisa ser lembrada no `.config/knip.json` ao implementar a feature.
+- ⚠️ **Lint roda uma vez, na raiz.** Com as regras de projeto, cada `biome check` indexa o monorepo
+  inteiro: um lint por pacote no Turborepo fazia o mesmo trabalho 10 vezes (~19 s contra ~2 s).
+  Por isso os pacotes não têm script `lint` e o Turborepo só orquestra typecheck e testes.

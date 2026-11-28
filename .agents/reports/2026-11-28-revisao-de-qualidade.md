@@ -61,3 +61,13 @@ Conventional Commits e CI.
 5. **Regras de projeto do Biome** (`noFloatingPromises` etc.) estão em `nursery`; acompanhar nas
    atualizações.
 6. **Cobertura** só tem threshold no `crypto-core`; estender ao server quando as features entrarem.
+7. **dependency-cruiser com parser SWC (obsoleto):** trocar para `parser: 'tsc'` quando o
+   TypeScript 7.1 for estável (hoje só beta) e remover `@swc/core`.
+8. **Sem testes nos apps `mobile` e `admin`:** a lógica de auth deles (porta de entrada, envio de
+   chaves) não tem teste. Extrair o que é lógica pura e testar com Vitest.
+
+## Ajuste pós-revisão
+
+O primeiro `git push` mostrou o lint de cada pacote levando ~19 s: com as regras de projeto do Biome,
+cada `biome check` de pacote indexava o repo inteiro, 10 vezes em paralelo. O lint passou a rodar
+uma vez só, na raiz (~2 s); os pacotes perderam o script `lint`.
