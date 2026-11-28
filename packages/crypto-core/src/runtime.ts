@@ -1,0 +1,21 @@
+/**
+ * Acesso à Web Crypto API padrão. Funciona em browsers, Electron e Node >= 20.
+ * No React Native, chame `install()` do `react-native-quick-crypto` antes de usar.
+ */
+export function getCrypto(): Crypto {
+  const c = globalThis.crypto;
+  if (!c?.subtle) {
+    throw new Error(
+      'Web Crypto API indisponível. No React Native, instale o polyfill react-native-quick-crypto.',
+    );
+  }
+  return c;
+}
+
+export function subtle(): SubtleCrypto {
+  return getCrypto().subtle;
+}
+
+export function randomBytes(length: number): Uint8Array<ArrayBuffer> {
+  return getCrypto().getRandomValues(new Uint8Array(length));
+}
