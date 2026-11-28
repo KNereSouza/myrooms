@@ -20,6 +20,8 @@
     "@aws-sdk/s3-request-presigner": "^3.1178.0",
     "@better-auth/expo": "^1.7.28",
     "@fastify/cors": "^11.4.3",
+    "@fastify/helmet": "^13.2.0",
+    "@fastify/rate-limit": "^11.3.0",
     "@fastify/websocket": "^11.3.7",
     "@myrooms/media-core": "workspace:*",
     "@myrooms/shared-types": "workspace:*",

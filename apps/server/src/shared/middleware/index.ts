@@ -1,1 +1,7 @@
-export { requireAdmin, requireSession } from './session';
+export {
+  betterAuthSessionResolver,
+  requireAdmin,
+  requireSession,
+  type SessionResolver,
+  sessionUserId,
+} from './session';

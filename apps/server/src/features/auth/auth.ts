@@ -84,6 +84,20 @@ export function createAuth(db: Db, env: Env) {
     },
     plugins: [admin({ defaultRole: 'user', adminRoles: ['admin'] }), expo()],
     telemetry: { enabled: false },
+    // Limitador próprio do Better Auth (as rotas /api/auth ficam fora do limite global).
+    rateLimit: {
+      enabled: env.NODE_ENV !== 'test',
+      window: 60,
+      max: 100,
+      customRules: {
+        '/sign-in/social': { window: 60, max: 10 },
+      },
+    },
+    advanced: {
+      // Atrás de proxy confiável, o IP real vem do cabeçalho; senão, do socket.
+      ipAddress: env.TRUST_PROXY ? { ipAddressHeaders: ['x-forwarded-for'] } : {},
+      defaultCookieAttributes: { sameSite: 'lax', httpOnly: true },
+    },
   });
 }
 

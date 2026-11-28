@@ -1,0 +1,118 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildApp } from './app';
+import type { AuthSession } from './features/auth/index';
+import { createDb } from './shared/db/index';
+import { loadEnv } from './shared/env';
+import { createKv } from './shared/kv/index';
+import type { SessionResolver } from './shared/middleware/index';
+import { isAllowedWsOrigin } from './shared/ws/index';
+
+const env = loadEnv({
+  NODE_ENV: 'test',
+  LOG_LEVEL: 'silent',
+  CORS_ORIGINS: 'http://localhost:5173',
+  // Pool e cliente Valkey são preguiçosos: nada conecta enquanto nenhuma rota usar o banco.
+  DATABASE_URL: 'postgres://u:p@127.0.0.1:1/db',
+  VALKEY_URL: 'redis://127.0.0.1:1',
+  BETTER_AUTH_URL: 'http://localhost:3000',
+  BETTER_AUTH_SECRET: 'x'.repeat(32),
+  LIVEKIT_URL: 'ws://localhost:7880',
+  LIVEKIT_API_KEY: 'devkey',
+  LIVEKIT_API_SECRET: 'y'.repeat(32),
+  S3_BUCKET_NAME: 'bucket',
+  S3_ACCESS_KEY_ID: 'a',
+  S3_SECRET_ACCESS_KEY: 'b',
+});
+
+/** Sessão falsa controlada pelo cabeçalho `x-test-user` (`banned:<id>` = banido). */
+const fakeSessions: SessionResolver = (headers) => {
+  const user = headers.get('x-test-user');
+  if (!user) return Promise.resolve(null);
+  const banned = user.startsWith('banned:');
+  // Só os campos usados pelos guards; o tipo completo vem do Better Auth.
+  const session = {
+    user: { id: user, role: 'user', banned },
+    session: { id: 's1' },
+  } as unknown as AuthSession;
+  return Promise.resolve(session);
+};
+
+const { db, pool } = createDb(env.DATABASE_URL);
+const kv = createKv(env.VALKEY_URL);
+const app = await buildApp({ env, db, kv, logger: false, resolveSession: fakeSessions });
+
+beforeAll(() => app.ready());
+afterAll(async () => {
+  await app.close();
+  await pool.end();
+  kv.disconnect();
+});
+
+describe('http', () => {
+  it('GET /health responde com cabeçalhos de segurança', async () => {
+    const res = await app.inject({ method: 'GET', url: '/health' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ status: 'ok' });
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+  });
+
+  it('rota inexistente usa o formato de erro padrão', async () => {
+    const res = await app.inject({ method: 'GET', url: '/nao-existe' });
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toMatchObject({ error: { code: 'NOT_FOUND' } });
+  });
+
+  it('CORS não libera origem fora da lista', async () => {
+    const res = await app.inject({
+      method: 'OPTIONS',
+      url: '/api/users/me/keys',
+      headers: { origin: 'https://evil.example', 'access-control-request-method': 'POST' },
+    });
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+  });
+});
+
+describe('POST /api/users/me/keys', () => {
+  const keys = { publicKey: 'cHVi', encryptedPrivateKey: 'cHJpdg==', keySalt: 'c2FsdA==' };
+
+  it('exige sessão (401)', async () => {
+    const res = await app.inject({ method: 'POST', url: '/api/users/me/keys', payload: keys });
+    expect(res.statusCode).toBe(401);
+    expect(res.json()).toEqual({ error: { code: 'UNAUTHORIZED', message: 'UNAUTHORIZED' } });
+  });
+
+  it('recusa usuário banido (403)', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/users/me/keys',
+      headers: { 'x-test-user': 'banned:u1' },
+      payload: keys,
+    });
+    expect(res.statusCode).toBe(403);
+  });
+
+  it('valida o corpo antes de tocar no banco (400)', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/users/me/keys',
+      headers: { 'x-test-user': 'u1' },
+      payload: { publicKey: 'x' },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+});
+
+describe('ws: origem do handshake (CSWSH)', () => {
+  const allowed = ['http://localhost:5173'];
+
+  it('aceita origem da lista e clientes nativos sem Origin', () => {
+    expect(isAllowedWsOrigin('http://localhost:5173', allowed)).toBe(true);
+    expect(isAllowedWsOrigin(undefined, allowed)).toBe(true);
+  });
+
+  it('recusa origem de outro site', () => {
+    expect(isAllowedWsOrigin('https://evil.example', allowed)).toBe(false);
+    expect(isAllowedWsOrigin('null', allowed)).toBe(false);
+  });
+});

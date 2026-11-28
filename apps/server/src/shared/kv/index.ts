@@ -1,1 +1,1 @@
-export { createKv, getPresence, type Kv, setPresence } from './client';
+export { createKv, type Kv, setPresence } from './client';

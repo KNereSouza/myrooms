@@ -1,28 +1,55 @@
 import websocket from '@fastify/websocket';
 import { clientWsEventSchema, type ServerWsEvent } from '@myrooms/shared-types';
 import { fromNodeHeaders } from 'better-auth/node';
-import type { FastifyInstance } from 'fastify';
-import type { Auth } from '../../features/auth/index';
+import type { FastifyPluginAsync } from 'fastify';
 import { type Kv, setPresence } from '../kv/index';
+import type { SessionResolver } from '../middleware/index';
 import type { ConnectionRegistry } from './connection-registry';
 
 export interface WsGatewayOptions {
-  auth: Auth;
+  resolveSession: SessionResolver;
   kv: Kv;
   registry: ConnectionRegistry;
+  /** Origens web aceitas no handshake (mesma lista do CORS). */
+  allowedOrigins: readonly string[];
+}
+
+/** Códigos de fechamento (faixa 4000–4999 é livre para a aplicação). */
+export const WS_CLOSE = {
+  unauthorized: 4401,
+  forbidden: 4403,
+} as const;
+
+/**
+ * Proteção contra Cross-Site WebSocket Hijacking: o handshake leva o cookie de sessão, então
+ * uma página de outra origem poderia abrir o WS em nome do usuário. Navegadores sempre enviam
+ * `Origin` e scripts não conseguem forjá-lo; clientes nativos (mobile) não enviam.
+ */
+export function isAllowedWsOrigin(origin: string | undefined, allowed: readonly string[]): boolean {
+  if (origin === undefined) return true;
+  return allowed.includes(origin);
 }
 
 /**
- * Gateway WebSocket em /ws. Autentica pelo cookie de sessão do Better Auth no upgrade,
- * valida cada evento recebido com Zod e roteia para as features.
+ * Gateway WebSocket em /ws. Valida a origem e a sessão (Better Auth) no upgrade, recusa
+ * usuários banidos, valida cada evento com Zod e roteia para as features.
  */
-export async function wsGateway(app: FastifyInstance, opts: WsGatewayOptions) {
+export const wsGateway: FastifyPluginAsync<WsGatewayOptions> = async (app, opts) => {
   await app.register(websocket, { options: { maxPayload: 512 * 1024 } });
 
   app.get('/ws', { websocket: true }, async (socket, request) => {
-    const session = await opts.auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
+    if (!isAllowedWsOrigin(request.headers.origin, opts.allowedOrigins)) {
+      request.log.warn({ origin: request.headers.origin }, 'ws: origem recusada');
+      socket.close(WS_CLOSE.forbidden, 'ORIGIN_NOT_ALLOWED');
+      return;
+    }
+    const session = await opts.resolveSession(fromNodeHeaders(request.headers));
     if (!session) {
-      socket.close(4401, 'UNAUTHORIZED');
+      socket.close(WS_CLOSE.unauthorized, 'UNAUTHORIZED');
+      return;
+    }
+    if (session.user.banned) {
+      socket.close(WS_CLOSE.forbidden, 'BANNED');
       return;
     }
     const userId = session.user.id;
@@ -47,19 +74,23 @@ export async function wsGateway(app: FastifyInstance, opts: WsGatewayOptions) {
       const event = parsed.data;
       switch (event.type) {
         case 'ping':
-          void setPresence(opts.kv, userId, 'online');
+          void setPresence(opts.kv, userId, 'online').catch((err: unknown) =>
+            request.log.warn({ err }, 'ws: falha ao renovar presença'),
+          );
           send({ type: 'pong' });
           return;
         default:
-          // TODO(v0.1): rotear para features (rooms, messages, presence) via handlers registrados.
+          // Features ainda não implementadas (rooms, messages, presence) — ver v0.1-core.md.
           send({ type: 'error', code: 'NOT_IMPLEMENTED', message: event.type });
       }
     });
 
     socket.on('close', () => {
       if (opts.registry.remove(userId, socket)) {
-        void setPresence(opts.kv, userId, 'offline');
+        void setPresence(opts.kv, userId, 'offline').catch((err: unknown) =>
+          request.log.warn({ err }, 'ws: falha ao marcar offline'),
+        );
       }
     });
   });
-}
+};

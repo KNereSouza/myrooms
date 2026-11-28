@@ -1,24 +1,39 @@
 import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
 import Fastify from 'fastify';
 import { authRoutes, createAuth } from './features/auth/index';
 import { createStorageService } from './features/storage/index';
+import { createUsersService, drizzleKeysStore, usersRoutes } from './features/users/index';
 import type { Db } from './shared/db/index';
 import type { Env } from './shared/env';
+import { errorHandlers } from './shared/http/index';
 import type { Kv } from './shared/kv/index';
 import type { Logger } from './shared/logger';
+import { betterAuthSessionResolver, type SessionResolver } from './shared/middleware/index';
 import { ConnectionRegistry, wsGateway } from './shared/ws/index';
 
 export interface AppDeps {
   env: Env;
   db: Db;
   kv: Kv;
-  logger: Logger;
+  logger: Logger | false;
+  /** Substitui a resolução de sessão do Better Auth (testes). */
+  resolveSession?: SessionResolver | undefined;
 }
 
-export async function buildApp({ env, db, kv, logger }: AppDeps) {
-  const app = Fastify({ loggerInstance: logger, trustProxy: true });
+/** Rotas fora do limite global: health check e Better Auth (que tem limitador próprio). */
+const RATE_LIMIT_EXEMPT = ['/health', '/api/auth/'];
+
+export async function buildApp({ env, db, kv, logger, resolveSession }: AppDeps) {
+  const app = Fastify({
+    ...(logger ? { loggerInstance: logger } : { logger: false }),
+    trustProxy: env.TRUST_PROXY,
+    bodyLimit: 1024 * 1024,
+  });
 
   const auth = createAuth(db, env);
+  const sessions = resolveSession ?? betterAuthSessionResolver(auth);
   const storage = createStorageService({
     endpoint: env.S3_ENDPOINT,
     region: env.S3_REGION,
@@ -33,20 +48,36 @@ export async function buildApp({ env, db, kv, logger }: AppDeps) {
   app.decorateRequest('session', null);
   app.decorate('services', { auth, storage, registry });
 
+  await app.register(errorHandlers);
+  await app.register(helmet);
   await app.register(cors, {
     origin: env.CORS_ORIGINS,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   });
+  await app.register(rateLimit, {
+    max: env.RATE_LIMIT_PER_MINUTE,
+    timeWindow: '1 minute',
+    // Estado compartilhado no Valkey (várias instâncias); em teste, memória.
+    ...(env.NODE_ENV === 'test' ? {} : { redis: kv }),
+    allowList: (request) => RATE_LIMIT_EXEMPT.some((prefix) => request.url.startsWith(prefix)),
+  });
 
-  app.get('/health', async () => ({ status: 'ok' }));
+  app.get('/health', () => ({ status: 'ok' }));
   await app.register(authRoutes, { auth, baseUrl: env.BETTER_AUTH_URL });
-  await app.register(wsGateway, { auth, kv, registry });
+  await app.register(wsGateway, {
+    resolveSession: sessions,
+    kv,
+    registry,
+    allowedOrigins: env.CORS_ORIGINS,
+  });
+  await app.register(usersRoutes, {
+    prefix: '/api/users',
+    resolveSession: sessions,
+    service: createUsersService({ keys: drizzleKeysStore(db) }),
+  });
 
-  // Features (registrar aqui conforme forem implementadas):
-  // await app.register(adminRoutes, { prefix: '/api/admin' });
-  // await app.register(friendsRoutes, { prefix: '/api/friends' });
-  // ...
+  // Próximas features (ver .agents/specs/api.md): admin, friends, rooms, messages, storage, calls.
 
   return app;
 }

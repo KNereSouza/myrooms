@@ -1,9 +1,14 @@
 import { fromNodeHeaders } from 'better-auth/node';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyPluginCallback } from 'fastify';
 import type { Auth } from './auth';
 
+export interface AuthRoutesOptions {
+  auth: Auth;
+  baseUrl: string;
+}
+
 /** Monta o handler do Better Auth em /api/auth/* convertendo Fastify ⇄ Fetch API. */
-export async function authRoutes(app: FastifyInstance, opts: { auth: Auth; baseUrl: string }) {
+export const authRoutes: FastifyPluginCallback<AuthRoutesOptions> = (app, opts, done) => {
   app.route({
     method: ['GET', 'POST'],
     url: '/api/auth/*',
@@ -28,4 +33,5 @@ export async function authRoutes(app: FastifyInstance, opts: { auth: Auth; baseU
       return reply.send(response.body ? await response.text() : null);
     },
   });
-}
+  done();
+};

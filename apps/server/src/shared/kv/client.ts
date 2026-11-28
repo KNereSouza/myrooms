@@ -18,8 +18,3 @@ export async function setPresence(kv: Kv, userId: string, status: PresenceStatus
   }
   await kv.set(presenceKey(userId), status, 'EX', PRESENCE_TTL_SECONDS);
 }
-
-export async function getPresence(kv: Kv, userId: string): Promise<PresenceStatus> {
-  const value = await kv.get(presenceKey(userId));
-  return value === 'online' || value === 'away' ? value : 'offline';
-}

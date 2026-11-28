@@ -1,6 +1,7 @@
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyReply, FastifyRequest, preHandlerAsyncHookHandler } from 'fastify';
 import type { Auth, AuthSession } from '../../features/auth/index';
+import { HttpError, sendError } from '../http/index';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -8,23 +9,36 @@ declare module 'fastify' {
   }
 }
 
-function deny(reply: FastifyReply, status: 401 | 403, code: string) {
-  return reply.status(status).send({ error: { code, message: code } });
+/** Resolve a sessão a partir dos headers. Injetável para testes (sem banco). */
+export type SessionResolver = (headers: Headers) => Promise<AuthSession | null>;
+
+export function betterAuthSessionResolver(auth: Auth): SessionResolver {
+  return (headers) => auth.api.getSession({ headers });
 }
 
-/** Guard: exige sessão Better Auth válida e usuário não banido. */
-export function requireSession(auth: Auth): preHandlerAsyncHookHandler {
+/** Guard: exige sessão válida e usuário não banido. Preenche `request.session`. */
+export function requireSession(resolve: SessionResolver): preHandlerAsyncHookHandler {
   return async (request: FastifyRequest, reply: FastifyReply) => {
-    const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
-    if (!session) return deny(reply, 401, 'UNAUTHORIZED');
-    if (session.user.banned) return deny(reply, 403, 'BANNED');
+    const session = await resolve(fromNodeHeaders(request.headers));
+    if (!session) return sendError(reply, 401, 'UNAUTHORIZED');
+    if (session.user.banned) return sendError(reply, 403, 'BANNED');
     request.session = session;
   };
 }
 
-/** Guard: exige sessão com role=admin. Use após `requireSession`. */
+/**
+ * Guard: exige role=admin. Use depois de `requireSession` (rotas `/api/admin/*`).
+ * @public — usado pela feature `admin` (próxima da v0.1).
+ */
 export function requireAdmin(): preHandlerAsyncHookHandler {
   return async (request: FastifyRequest, reply: FastifyReply) => {
-    if (request.session?.user.role !== 'admin') return deny(reply, 403, 'FORBIDDEN');
+    if (request.session?.user.role !== 'admin') await sendError(reply, 403, 'FORBIDDEN');
   };
+}
+
+/** Id do usuário autenticado. Só chame em rotas protegidas por `requireSession`. */
+export function sessionUserId(request: FastifyRequest): string {
+  const id = request.session?.user.id;
+  if (!id) throw new HttpError(401, 'UNAUTHORIZED');
+  return id;
 }
