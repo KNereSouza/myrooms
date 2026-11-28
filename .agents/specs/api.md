@@ -1,0 +1,92 @@
+# API do server (`apps/server`) — referência
+
+> Fonte de verdade dos contratos: schemas Zod em `packages/shared-types`. Este documento descreve
+> as rotas que existem **hoje**. Ao criar ou mudar uma rota, atualize esta tabela no mesmo PR
+> (skill `create-feature`).
+
+Base local: `http://localhost:3000`. Tudo responde JSON (`content-type: application/json`).
+
+## Rotas
+
+| Método | Caminho                | Auth                | Corpo / resposta                                         | Feature            |
+| ------ | ---------------------- | ------------------- | -------------------------------------------------------- | ------------------ |
+| GET    | `/health`              | —                   | `200 { "status": "ok" }`                                 | `app.ts`           |
+| GET/POST | `/api/auth/*`        | Better Auth         | Fluxos do Better Auth (SSO Google/GitHub, sessão, admin) | `features/auth`    |
+| POST   | `/api/users/me/keys`   | sessão              | `uploadKeysInputSchema` → `204`; `409` se já houver chaves | `features/users` |
+| GET    | `/ws`                  | sessão + `Origin`   | WebSocket (ver abaixo)                                   | `shared/ws`        |
+
+Rotas planejadas para a v0.1 (ainda não existem): `/api/admin/*` (allowlist, usuários),
+`/api/friends/*`, `/api/rooms/*`, `/api/messages/*`, `/api/storage/presign`, `/api/calls/token`,
+`/api/calls/webhook`. Ver `v0.1-core.md`.
+
+### Better Auth (`/api/auth/*`)
+
+Endpoints usados pelos clientes:
+
+| Endpoint                         | Uso                                                           |
+| -------------------------------- | ------------------------------------------------------------- |
+| `POST /api/auth/sign-in/social`  | Inicia o SSO (`{ provider: 'google' \| 'github', callbackURL }`) |
+| `GET /api/auth/callback/:provider` | Retorno do OAuth. Erros voltam como `?error=` no `callbackURL` |
+| `GET /api/auth/get-session`      | Sessão atual (`null` se não houver); inclui `user.publicKey`   |
+| `POST /api/auth/sign-out`        | Encerra a sessão                                               |
+
+Cadastro só para e-mails em `allowed_emails`. Fora da lista, o callback do OAuth redireciona com
+`?error=unable_to_create_user` (mensagem em `signInErrorMessage`, `@myrooms/shared-types`).
+
+### `POST /api/users/me/keys`
+
+Onboarding E2EE (passo 2 do registro). Recebe só material **público ou cifrado**:
+
+```json
+{ "publicKey": "<SPKI Base64>", "encryptedPrivateKey": "<iv||ct Base64>", "keySalt": "<Base64>" }
+```
+
+| Status | Quando                                                                  |
+| ------ | ----------------------------------------------------------------------- |
+| 204    | Chaves gravadas                                                         |
+| 400    | Corpo inválido (`VALIDATION_ERROR`, `details` = issues do Zod)          |
+| 401    | Sem sessão                                                              |
+| 403    | Usuário banido (`BANNED`)                                               |
+| 409    | O usuário já tem chaves (`KEYS_ALREADY_SET`). Trocar a identidade exige fluxo de reset |
+
+## Formato de erro (todas as rotas)
+
+```json
+{ "error": { "code": "UNAUTHORIZED", "message": "UNAUTHORIZED", "details": "opcional" } }
+```
+
+`apiErrorSchema` em `shared-types`. Erros inesperados viram `500 INTERNAL_ERROR` sem stack nem
+detalhes (só no log). Rota inexistente: `404 NOT_FOUND`.
+
+## Segurança transversal
+
+| Controle            | Onde / valor                                                                    |
+| ------------------- | ------------------------------------------------------------------------------- |
+| CORS                | Só `CORS_ORIGINS`, com `credentials`                                            |
+| Cabeçalhos          | `@fastify/helmet` (nosniff, frame-deny, HSTS em HTTPS, CSP padrão)              |
+| Limite global       | `RATE_LIMIT_PER_MINUTE` por IP (padrão 300), estado no Valkey. `/health` e `/api/auth/*` ficam fora |
+| Limite de auth      | Limitador do Better Auth: 100 req/min; `/sign-in/social` 10 req/min             |
+| IP do cliente       | `TRUST_PROXY=true` só atrás de proxy confiável (senão `X-Forwarded-For` é ignorado) |
+| Corpo máximo        | 1 MiB (anexos nunca passam pelo server: Presigned URLs)                         |
+| Cookies de sessão   | `httpOnly`, `sameSite=lax`, `secure` em HTTPS                                   |
+
+## WebSocket `/ws`
+
+Handshake:
+
+1. **Origin**: se presente, precisa estar em `CORS_ORIGINS`. Isso protege contra Cross-Site
+   WebSocket Hijacking (o handshake leva o cookie de sessão). Clientes nativos não enviam `Origin`.
+2. **Sessão** pelo cookie do Better Auth.
+3. Usuário **banido** é recusado.
+
+Códigos de fechamento:
+
+| Código | Motivo                                    |
+| ------ | ----------------------------------------- |
+| 4401   | `UNAUTHORIZED`: sem sessão                |
+| 4403   | `ORIGIN_NOT_ALLOWED` ou `BANNED`          |
+
+Mensagens são JSON validados por `clientWsEventSchema` (cliente → server) e
+`serverWsEventSchema` (server → cliente). Implementados: `ping` → `pong` (renova a presença no
+Valkey). Os demais eventos respondem `{ type: 'error', code: 'NOT_IMPLEMENTED' }` até as features
+existirem. Payload máximo: 512 KiB.

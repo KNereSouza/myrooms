@@ -34,6 +34,17 @@ Consequências práticas:
 - Rotas `/api/admin/*` exigem `requireSession` + `requireAdmin`. Usuários `banned` são bloqueados em todas as rotas autenticadas e no WebSocket.
 - Toda rota autenticada valida **pertencimento** (ex.: usuário é membro da sala) — não confie em IDs vindos do cliente.
 
+## 3.1 Superfície HTTP e WebSocket
+
+- **WebSocket:** o handshake leva o cookie de sessão, então valide o `Origin` contra
+  `CORS_ORIGINS` (proteção contra Cross-Site WebSocket Hijacking — OWASP) e recuse banidos.
+  Implementado em `shared/ws/gateway.ts`; não remova.
+- **Limites:** limite global por IP (`@fastify/rate-limit`, estado no Valkey) + limitador do Better
+  Auth nas rotas de auth (`/sign-in/social` mais restrito).
+- **Cabeçalhos:** `@fastify/helmet` sempre registrado.
+- **Proxy:** `TRUST_PROXY=true` só atrás de proxy reverso confiável; senão o IP é forjável.
+- **Erros:** nunca devolva stack, SQL ou mensagens internas (o `errorHandlers` garante o 500 genérico).
+
 ## 4. Arquivos (S3 Presigned URLs)
 
 - Bytes de arquivos **nunca** passam pelo servidor. Fluxo: cliente cifra → pede `presignPut` → `PUT` direto no bucket → envia mensagem com `attachmentKey`.
@@ -49,8 +60,17 @@ Consequências práticas:
 - Cookies de sessão: `httpOnly`, `secure` em produção, `sameSite=lax`.
 - CORS: lista explícita (`CORS_ORIGINS`), nunca `*` com credenciais.
 
-## 6. Electron
+## 6. Electron (checklist oficial de segurança)
 
-- `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, CSP no `index.html`.
-- `window.open`/links externos → `shell.openExternal` (nunca abrir conteúdo remoto em `BrowserWindow`).
-- IPC: handlers validam argumentos; nunca exponha `ipcRenderer` cru ao renderer.
+Implementado em `apps/desktop/main/security.ts` (política pura e testada em `security-policy.ts`):
+
+- `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, `webSecurity: true`, CSP no `index.html`.
+- **Navegação restrita** (`will-navigate`): só o app, a API e os provedores OAuth. `<webview>` bloqueado.
+- **Janelas novas negadas**; `shell.openExternal` só para `http(s)` (nunca `file:`, `smb:`, esquemas custom).
+- **Permissões:** `setPermissionRequestHandler`/`CheckHandler` liberam só `media`, `display-capture`,
+  `fullscreen` e `clipboard-sanitized-write`, e só para o próprio app (o padrão do Electron aprova tudo).
+- **IPC:** todo handler chama `assertTrustedSender(event)` e valida os argumentos com Zod; nunca
+  exponha `ipcRenderer` cru ao renderer.
+- **Fuses** (`electron-builder.yml`): `runAsNode` e `NODE_OPTIONS` desligados, cookies cifrados,
+  integridade do asar e carregamento só do asar.
+- Mantenha o Electron atualizado: ele embute Chromium e Node.

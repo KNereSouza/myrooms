@@ -112,13 +112,19 @@ direito em **myrooms.app → Abrir**. Para distribuir, configure um certificado 
 ## Qualidade
 
 ```bash
-pnpm lint          # Biome
-pnpm typecheck     # tsc em todos os workspaces
-pnpm test          # Vitest
-pnpm agents:verify # os três (critério de aceite)
+pnpm quality        # tudo abaixo
+pnpm lint           # Biome (regras estritas)
+pnpm typecheck      # TypeScript em todos os workspaces
+pnpm test           # Vitest
+pnpm arch           # fronteiras da arquitetura (dependency-cruiser)
+pnpm knip           # código, exports e dependências mortos
+pnpm test:coverage  # cobertura (crypto-core ≥ 90%)
 ```
 
-Git hooks: `pre-commit` → Biome nos arquivos staged + checagem de segredos; `pre-push` → typecheck, lint e test.
+Os mesmos portões rodam no `pre-push` e no CI (`.github/workflows/ci.yml`). Agentes de código
+recebem lint + typecheck a cada edição (`.agents/hooks/check-file.sh`). API: [`.agents/specs/api.md`](.agents/specs/api.md).
+
+Git hooks: `pre-commit` → Biome nos arquivos staged + segredos; `commit-msg` → Conventional Commits; `pre-push` → os portões acima.
 
 ## Trabalhando com agentes de código
 

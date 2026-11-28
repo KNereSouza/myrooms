@@ -11,6 +11,35 @@
 - Prefira `const`, funções puras, early return. Sem `enum` do TS — use union de literais ou `z.enum`.
 - Com `exactOptionalPropertyTypes`, propriedades opcionais que podem receber `undefined` explicitamente devem ser tipadas `prop?: T | undefined`, ou use spread condicional: `...(x ? { x } : {})`.
 
+## Regras de lint estritas (Biome)
+
+Além do preset `recommended`, estas regras são **erro** (`biome.json`):
+
+| Regra                              | Por quê                                                        |
+| ---------------------------------- | -------------------------------------------------------------- |
+| `noExplicitAny`                    | Tipos reais; use `unknown` + Zod/narrowing                      |
+| `noFloatingPromises` / `noMisusedPromises` | Promise esquecida = erro engolido. Use `await`, ou `void p.catch(log)` quando for proposital |
+| `noNonNullAssertion`               | `!` esconde `undefined`; trate o caso ou use um helper que lança (`sessionUserId`) |
+| `noImportCycles`                   | Ciclos quebram o isolamento das features                        |
+| `noUndeclaredDependencies`         | Em monorepo pnpm, importar pacote não declarado funciona por acaso e quebra no build |
+| `noShadow`, `noParameterAssign`    | Legibilidade e bugs sutis                                       |
+| `noExcessiveCognitiveComplexity` (máx. 15) | Divida funções grandes em helpers nomeados              |
+| `useAwait`, `noEmptyBlockStatements`, `noEvolvingTypes`, `useExhaustiveDependencies` | Código morto ou enganoso |
+| `noConsole` (server)               | Server usa `pino`                                               |
+
+Exceções só por arquivo e com comentário `// biome-ignore <regra>: <motivo>`.
+
+## Server (Fastify)
+
+- **Plugins tipados:** `FastifyPluginCallback<Opts>` (com `done()`) quando o plugin não tem `await`;
+  `FastifyPluginAsync<Opts>` quando tem. Nunca uma função solta sem tipo.
+- **Erros esperados:** lance `HttpError(status, CODE, mensagem?, details?)` (`shared/http`). O
+  `errorHandlers` converte para `{ error: { code, message, details? } }`; erros inesperados viram
+  `500 INTERNAL_ERROR` sem vazar detalhes.
+- **Sessão injetável:** rotas e WS recebem um `SessionResolver` (padrão: Better Auth). Nos testes,
+  passe um resolvedor falso: nada de banco para testar autorização.
+- **Rota nova = linha nova em `.agents/specs/api.md`** no mesmo commit.
+
 ## Validação (Zod)
 
 Toda **entrada externa** é validada com Zod antes de ser usada:

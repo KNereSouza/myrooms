@@ -18,7 +18,7 @@
 | `packages/ui`           | Componentes React DOM do design system + Storybook (MCP)              | `packages/design-tokens`, `react`     |
 | `packages/ui-native`    | Componentes React Native do design system (mesma API/voz do `ui`)     | `packages/design-tokens`, `react`, `react-native` |
 
-**Proibido:**
+**Proibido** (verificado por `pnpm arch` / dependency-cruiser, no pre-push e no CI):
 - `packages/*` importar qualquer coisa de `apps/*`.
 - Um app importar código de outro app (ex.: desktop importar de `apps/server`). Compartilhe via `packages/`.
 - `packages/crypto-core` e `packages/media-core` dependerem de libs de runtime específicas (Node, DOM, RN). Devem funcionar em browser, Electron, Node e React Native (com polyfill).

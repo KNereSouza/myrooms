@@ -18,6 +18,7 @@ Desktop e Mobile, com **Allowlist** + **E2EE Zero-Knowledge**. Especificação: 
 | Mexer em auth, chaves, mensagens, S3 | [`.agents/rules/security-e2ee.md`](.agents/rules/security-e2ee.md)           |
 | Qualquer UI (desktop, admin, mobile) | [`.agents/rules/design-system.md`](.agents/rules/design-system.md)           |
 | Antes de concluir                    | [`.agents/rules/testing-workflow.md`](.agents/rules/testing-workflow.md)     |
+| Rotas e contratos da API             | [`.agents/specs/api.md`](.agents/specs/api.md)                               |
 | Decisões já tomadas                  | [`.agents/ADR/`](.agents/ADR/)                                               |
 
 ## Skills (procedimentos passo a passo)
@@ -40,7 +41,11 @@ pnpm dev                     # todos os apps em watch
 pnpm lint | pnpm lint:fix    # Biome
 pnpm typecheck               # tsc em todos os workspaces
 pnpm test                    # Vitest
-pnpm agents:verify           # critério de aceite (typecheck + lint + test)
+pnpm quality                 # tudo: lint + typecheck + test + arch + knip
+pnpm arch                    # fronteiras da arquitetura (dependency-cruiser)
+pnpm knip                    # arquivos/exports/dependências mortos
+pnpm test:coverage           # cobertura (crypto-core ≥ 90%)
+pnpm agents:verify           # critério de aceite (o mesmo do pre-push)
 pnpm --filter @myrooms/ui storybook   # Storybook do design system em :6006 (MCP em :6006/mcp)
 pnpm app <up|mac|android|ios|down|doctor> [--no-build]   # atalho para subir/rodar tudo (scripts/app.mjs)
 ```
@@ -56,10 +61,12 @@ Filtrar por workspace: `pnpm --filter @myrooms/<server|desktop|mobile|admin|cryp
 5. **Arquivos só via Presigned URLs** S3 (SeaweedFS/R2/AWS) — o servidor não trafega bytes de arquivos.
 6. Não edite: `.env`, `pnpm-lock.yaml`, `apps/mobile/{android,ios}` (gerados pelo prebuild), `apps/server/drizzle/` (gerado), `dist/`/`out/`.
 7. **UI só com o design system**: tokens de `@myrooms/design-tokens` e componentes de `@myrooms/ui` — sem cores/raios/sombras soltos. Faltou algo? Crie no pacote (skill `create-component`).
-8. Tarefa só está pronta com `pnpm agents:verify` passando.
+8. **Rota nova ou alterada** → atualize `.agents/specs/api.md` no mesmo commit.
+9. Tarefa só está pronta com `pnpm quality` (ou `pnpm agents:verify`) passando.
 
 ## Hooks de agente
 
-Os guardrails acima são **executados** por scripts genéricos em [`.agents/hooks/`](.agents/hooks/README.md)
-(bloqueio de ações perigosas, formatação automática, verificação final). Cada harness liga esses
+Os guardrails acima são **executados** por scripts genéricos em [`.agents/hooks/`](.agents/hooks/README.md):
+bloqueio de ações perigosas antes de agir, **lint + typecheck a cada edição** (~0,4 s) e o critério
+de aceite completo ao final. Cada harness liga esses
 scripts via um adaptador — veja o README para conectar a sua ferramenta.

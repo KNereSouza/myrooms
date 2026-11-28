@@ -8,9 +8,22 @@ ferramenta de IA. Qualquer harness que consiga executar um comando antes/depois 
 | Script            | Quando                            | Entrada                                  | Saída                                            |
 | ----------------- | --------------------------------- | ---------------------------------------- | ------------------------------------------------ |
 | `guard.sh`        | **Antes** de editar arquivo ou rodar comando | `guard.sh file <path>` · `guard.sh command <cmd>` | `0` permite · `2` bloqueia (motivo em stderr) |
-| `format.sh`       | **Depois** de editar arquivos     | `format.sh <arquivo>...`                 | sempre `0` (aplica `biome check --write`)        |
+| `check-file.sh`   | **Depois** de cada edição         | `check-file.sh <arquivo>...`             | `0` ok · `2` erros de lint/tipo (em stderr)       |
 | `verify.sh`       | **Ao final** da tarefa / antes de encerrar | —                                 | `0` ok · `2` falhou (resumo dos erros em stderr) |
 | `guard-secrets.sh`| `git commit` (lefthook)           | `--staged`                               | `≠0` se houver arquivo/credencial sensível        |
+| `commit-msg.sh`   | mensagem de commit (lefthook)     | `<arquivo-da-mensagem>`                  | `≠0` fora do Conventional Commits                 |
+
+### `check-file.sh` — verificação a cada edição
+
+1. **Biome** com `.agents/hooks/biome-fast/biome.json`: herda **todas** as regras da raiz, menos as
+   de projeto (`noFloatingPromises`, `noMisusedPromises`, `noImportCycles`, `noUndeclaredDependencies`).
+   Essas indexam o repositório inteiro (~2 s por chamada) e rodam no pre-commit, no `verify.sh` e
+   no CI. Com isso o lint de um arquivo leva ~50 ms. Formata e aplica correções seguras antes.
+2. **TypeScript**: typecheck do workspace dono do arquivo (pacote mais próximo com script
+   `typecheck`), de 0,4 a 1,5 s com o TypeScript 7 nativo. Mostra também erros que a edição causou
+   em outros arquivos do mesmo workspace.
+
+Custo total típico: **~0,4 s por edição**. Exit `2` devolve os erros ao agente para ele corrigir na hora.
 
 O que o `guard.sh` bloqueia:
 - editar `.env*` (exceto `.env.example`), `pnpm-lock.yaml`, `apps/mobile/android|ios`, `apps/server/drizzle/`, `node_modules`, `dist`, `out`;
@@ -29,7 +42,8 @@ Para adicionar uma regra: edite **apenas** `guard.sh` — todos os harnesses her
 ## Adaptadores existentes
 
 ### Claude Code — `adapters/claude-code.sh`
-Ligado em `.claude/settings.json` (`PreToolUse` → `pre-tool`, `PostToolUse` → `post-edit`, `Stop` → `stop`).
+Ligado em `.claude/settings.json` (`PreToolUse` → `pre-tool` → `guard.sh`; `PostToolUse` → `post-edit` →
+`check-file.sh`; `Stop` → `stop` → `verify.sh`).
 Lê o JSON do evento em stdin (`tool_name`, `tool_input.file_path`, `tool_input.command`, `stop_hook_active`).
 Exit `2` bloqueia a ferramenta e devolve o stderr ao modelo.
 
