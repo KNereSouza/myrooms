@@ -13,7 +13,8 @@
     "lint": "biome check .",
     "test": "vitest run --passWithNoTests",
     "doctor": "expo-doctor",
-    "build:android": "expo prebuild --platform android --no-install && cd android && ./gradlew assembleRelease"
+    "build:android": "expo prebuild --platform android --no-install && cd android && ./gradlew assembleRelease",
+    "build:ios": "expo prebuild --platform ios && cd ios && xcodebuild -workspace myrooms.xcworkspace -scheme myrooms -configuration Release -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build"
   },
   "dependencies": {
     "@better-auth/expo": "^1.7.28",

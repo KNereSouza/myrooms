@@ -62,6 +62,18 @@ adb install -r apps/mobile/android/app/build/outputs/apk/release/app-release.apk
 
 No emulador, a API do host é `http://10.0.2.2:3000` (defina `EXPO_PUBLIC_API_URL` antes do build).
 
+iOS de release para o simulador (requer Xcode e CocoaPods: `brew install cocoapods`):
+
+```bash
+pnpm --filter @myrooms/mobile build:ios
+xcrun simctl boot "iPhone 18 Pro"   # ou outro simulador de `xcrun simctl list devices`
+xcrun simctl install booted apps/mobile/ios/build/Build/Products/Release-iphonesimulator/myrooms.app
+xcrun simctl launch booted dev.myrooms.app
+open /Applications/Xcode.app/Contents/Applications/DeviceHub.app   # janela do simulador (Xcode 27+)
+```
+
+Para rodar num iPhone físico é preciso uma conta Apple Developer (Team) configurada no Xcode.
+
 Desktop macOS (`.dmg` + `.zip` em `apps/desktop/release/`):
 
 ```bash
