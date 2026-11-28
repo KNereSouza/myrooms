@@ -65,3 +65,12 @@ Git hooks: `pre-commit` → Biome nos arquivos staged + checagem de segredos; `p
 Comece por [`AGENTS.md`](AGENTS.md). Toda a governança fica em [`.agents/`](.agents/README.md) e
 é independente de ferramenta; Claude Code, Codex, Cursor, Gemini CLI e outros leem as mesmas regras e
 podem ligar os mesmos hooks.
+
+## Licença
+
+[MIT](LICENSE) — uso livre, inclusive comercial, com manutenção do aviso de copyright.
+
+Os serviços de infraestrutura usados no `docker-compose` são projetos separados, com licenças
+próprias, e não são distribuídos com este código: PostgreSQL (PostgreSQL License), Valkey
+(BSD-3-Clause), LiveKit Server (Apache-2.0) e MinIO (AGPL-3.0). O MinIO é usado só como backend S3
+de desenvolvimento e pode ser trocado por R2, AWS S3 ou outro serviço compatível (ADR 003).
