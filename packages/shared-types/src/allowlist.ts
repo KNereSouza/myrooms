@@ -12,7 +12,8 @@ export const allowedEmailSchema = z.object({
 export type AllowedEmail = z.infer<typeof allowedEmailSchema>;
 
 export const createAllowedEmailInputSchema = z.object({
-  email: z.email().transform((v) => v.toLowerCase().trim()),
+  // Normaliza antes de validar: espaços e maiúsculas são comuns ao colar um e-mail.
+  email: z.string().trim().toLowerCase().pipe(z.email()),
   role: roleSchema.default('user'),
 });
 export type CreateAllowedEmailInput = z.input<typeof createAllowedEmailInputSchema>;

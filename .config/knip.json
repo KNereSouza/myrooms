@@ -21,7 +21,7 @@
   },
   "ignore": [
     "scripts/icons/**",
-    "apps/server/src/features/{admin,calls,friends,messages,rooms}/index.ts",
+    "apps/server/src/features/{calls,friends,messages,rooms}/index.ts",
     "apps/desktop/renderer/src/features/{chat,crypto,friends,media-call,rooms}/index.ts",
     "apps/mobile/src/features/{chat,crypto,friends,media-call,rooms}/index.ts",
     "apps/{desktop/renderer,mobile}/src/shared/{ui,ws}/index.ts"
@@ -29,8 +29,5 @@
   "ignoreExportsUsedInFile": true,
   "rules": {
     "types": "off"
-  },
-  "ignoreIssues": {
-    "apps/server/src/shared/middleware/index.ts": ["exports"]
   }
 }

@@ -1,11 +1,120 @@
-import { Heading, TerminalLine } from '@myrooms/ui';
+import type { AllowedEmail } from '@myrooms/shared-types';
+import { Button, Card, ConfirmDialog, Heading, Loading, TerminalLine } from '@myrooms/ui';
+import { useState } from 'react';
+import { authClient } from '../../shared/api/index';
+import { InviteForm } from './invite-form';
+import { useAllowlist } from './use-allowlist';
 
-/** Placeholder: CRUD de allowed_emails (GET/POST/DELETE /api/admin/allowlist). */
-export function AllowlistPage() {
+const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' });
+const PANEL_TITLE = 'myrooms // admin';
+
+/** Linha da lista: e-mail, papel, data e a ação de remover (ausente para o próprio admin). */
+function EntryRow({
+  entry,
+  isSelf,
+  onRemove,
+}: {
+  entry: AllowedEmail;
+  isSelf: boolean;
+  onRemove: () => void;
+}) {
   return (
-    <section className="space-y-2 p-6">
-      <Heading level={2}>allowlist</Heading>
-      <TerminalLine>em construção — ver .agents/specs/v0.1-core.md</TerminalLine>
-    </section>
+    <li>
+      <Card variant="stripe" className="flex items-center gap-4 py-2">
+        <span className="flex-1 truncate text-sm text-fg">{entry.email}</span>
+        <span className="text-xs text-muted">{`/${entry.role}`}</span>
+        <span className="text-xs text-muted">{dateFormat.format(new Date(entry.createdAt))}</span>
+        {isSelf ? (
+          <span className="text-xs text-muted">você</span>
+        ) : (
+          <Button variant="link" tone="danger" size="sm" onClick={onRemove}>
+            remover
+          </Button>
+        )}
+      </Card>
+    </li>
+  );
+}
+
+/** Painel da allowlist: quem pode criar conta no myrooms. */
+export function AllowlistPage() {
+  const { data: session } = authClient.useSession();
+  const { entries, error, busy, invite, remove } = useAllowlist();
+  const [pending, setPending] = useState<AllowedEmail | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+  const selfEmail = session?.user.email.toLowerCase();
+
+  const confirmRemove = async () => {
+    if (!pending) {
+      return;
+    }
+    const failure = await remove(pending.id);
+    setRemoveError(failure);
+    setPending(null);
+  };
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-10 px-6 py-10">
+      <header className="flex items-center justify-between gap-4">
+        <Heading level={1} prefix={null}>
+          {PANEL_TITLE}
+        </Heading>
+        <div className="flex items-center gap-3 text-xs text-muted">
+          <span>{session?.user.email}</span>
+          <Button variant="link" size="sm" onClick={() => void authClient.signOut()}>
+            sair
+          </Button>
+        </div>
+      </header>
+
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <Heading level={2}>convidar</Heading>
+          <TerminalLine>só e-mails desta lista conseguem criar conta.</TerminalLine>
+        </div>
+        <InviteForm busy={busy} onInvite={invite} />
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <Heading level={2}>{`allowlist${entries ? ` (${entries.length})` : ''}`}</Heading>
+        {error ? (
+          <TerminalLine tone="danger" role="alert">
+            {error}
+          </TerminalLine>
+        ) : null}
+        {removeError ? (
+          <TerminalLine tone="danger" role="alert">
+            {removeError}
+          </TerminalLine>
+        ) : null}
+        {entries === null && !error ? <Loading label="carregando..." /> : null}
+        {entries?.length === 0 ? <TerminalLine>nenhum e-mail na lista ainda</TerminalLine> : null}
+        {entries && entries.length > 0 ? (
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {entries.map((entry) => (
+              <EntryRow
+                key={entry.id}
+                entry={entry}
+                isSelf={entry.email === selfEmail}
+                onRemove={() => {
+                  setRemoveError(null);
+                  setPending(entry);
+                }}
+              />
+            ))}
+          </ul>
+        ) : null}
+        <TerminalLine>remover tira o convite; uma conta que já existe continua ativa.</TerminalLine>
+      </section>
+
+      <ConfirmDialog
+        open={pending !== null}
+        title="remover da allowlist"
+        description={pending ? `${pending.email} não poderá mais criar conta.` : undefined}
+        confirmLabel="remover"
+        onCancel={() => setPending(null)}
+        onConfirm={() => void confirmRemove()}
+      />
+    </main>
   );
 }

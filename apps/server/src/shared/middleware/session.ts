@@ -31,10 +31,7 @@ export function requireSession(resolve: SessionResolver): preHandlerAsyncHookHan
   };
 }
 
-/**
- * Guard: exige role=admin. Use depois de `requireSession` (rotas `/api/admin/*`).
- * @public — usado pela feature `admin` (próxima da v0.1).
- */
+/** Guard: exige role=admin. Use depois de `requireSession` (rotas `/api/admin/*`). */
 export function requireAdmin(): preHandlerAsyncHookHandler {
   return async (request: FastifyRequest, reply: FastifyReply) => {
     if (request.session?.user.role !== 'admin') {
