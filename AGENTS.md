@@ -19,6 +19,7 @@ Desktop e Mobile, com **Allowlist** + **E2EE Zero-Knowledge**. Especificação: 
 | Qualquer UI (desktop, admin, mobile) | [`.agents/rules/design-system.md`](.agents/rules/design-system.md)           |
 | Antes de concluir                    | [`.agents/rules/testing-workflow.md`](.agents/rules/testing-workflow.md)     |
 | Rotas e contratos da API             | [`.agents/specs/api.md`](.agents/specs/api.md)                               |
+| O que fazer a seguir                 | [`.agents/specs/v0.1-roadmap.md`](.agents/specs/v0.1-roadmap.md)             |
 | Decisões já tomadas                  | [`.agents/ADR/`](.agents/ADR/)                                               |
 
 ## Skills (procedimentos passo a passo)
@@ -63,6 +64,8 @@ Filtrar por workspace: `pnpm --filter @myrooms/<server|desktop|mobile|admin|cryp
 7. **UI só com o design system**: tokens de `@myrooms/design-tokens` e componentes de `@myrooms/ui` — sem cores/raios/sombras soltos. Faltou algo? Crie no pacote (skill `create-component`).
 8. **Rota nova ou alterada** → atualize `.agents/specs/api.md` no mesmo commit.
 9. Tarefa só está pronta com `pnpm quality` (ou `pnpm agents:verify`) passando.
+10. **Fluxo de git:** trabalho de fase em branch `fase-<n>/<assunto>` e PR para `main` (squash), nunca
+    commit direto na `main`. Marque o item do roadmap no mesmo PR.
 
 ## Hooks de agente
 

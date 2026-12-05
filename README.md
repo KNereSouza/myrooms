@@ -132,6 +132,11 @@ recebem lint + typecheck a cada edição (`.agents/hooks/check-file.sh`). API: [
 
 Git hooks: `pre-commit` → Biome nos arquivos staged + segredos; `commit-msg` → Conventional Commits; `pre-push` → os portões acima.
 
+## Roadmap e contribuição
+
+O caminho até a v0.1 está em [`.agents/specs/v0.1-roadmap.md`](.agents/specs/v0.1-roadmap.md). Cada fase
+é entregue em branch `fase-<n>/<assunto>` com PR para `main` (squash, CI verde).
+
 ## Trabalhando com agentes de código
 
 Comece por [`AGENTS.md`](AGENTS.md). Toda a governança fica em [`.agents/`](.agents/README.md) e
