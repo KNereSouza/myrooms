@@ -224,10 +224,11 @@ async function android({ build }) {
   const apk = join(MOBILE, 'android/app/build/outputs/apk/release/app-release.apk');
   if (build) {
     step('Compilando o APK de release (a primeira vez demora alguns minutos)');
-    // No emulador, o host é 10.0.2.2.
+    // `localhost` mesmo no emulador: o `adb reverse` abaixo leva a porta até o Mac. Assim o app
+    // e o retorno do OAuth (que volta para BETTER_AUTH_URL = localhost) usam o mesmo endereço.
     const env = {
       ...a.env,
-      EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:3000',
+      EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000',
     };
     run('pnpm', ['--filter', '@myrooms/mobile', 'build:android'], { env });
   }
@@ -244,6 +245,8 @@ async function android({ build }) {
     await sleep(2000);
   }
   ok('pronto');
+  // localhost:3000 dentro do emulador → localhost:3000 do Mac (API e callback do OAuth).
+  capture(a.adb, ['reverse', 'tcp:3000', 'tcp:3000'], { env: a.env });
 
   step('Instalando e abrindo');
   run(a.adb, ['install', '-r', apk], { env: a.env });
