@@ -33,21 +33,19 @@ export function InviteForm({ busy, onInvite }: InviteFormProps) {
 
   return (
     <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)} noValidate>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="flex-1">
-          <Input
-            label="e-mail"
-            type="email"
-            autoComplete="off"
-            placeholder="pessoa@exemplo.com"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              setError(null);
-            }}
-            error={error ?? undefined}
-          />
-        </div>
+      <Input
+        label="e-mail"
+        type="email"
+        autoComplete="off"
+        placeholder="pessoa@exemplo.com"
+        value={email}
+        onChange={(e) => {
+          setEmail(e.target.value);
+          setError(null);
+        }}
+        error={error ?? undefined}
+      />
+      <div className="flex items-center justify-between gap-3">
         <ChipGroup label="papel" options={ROLE_OPTIONS} value={role} onChange={setRole} />
         <Button type="submit" disabled={busy || email.trim() === ''}>
           convidar

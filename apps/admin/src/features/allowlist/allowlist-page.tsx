@@ -42,6 +42,8 @@ export function AllowlistPage() {
   const { entries, error, busy, invite, remove } = useAllowlist();
   const [pending, setPending] = useState<AllowedEmail | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  // Recria o formulário após uma remoção, para não deixar um erro antigo ("já está na lista").
+  const [formKey, setFormKey] = useState(0);
   const selfEmail = session?.user.email.toLowerCase();
 
   const confirmRemove = async () => {
@@ -51,6 +53,9 @@ export function AllowlistPage() {
     const failure = await remove(pending.id);
     setRemoveError(failure);
     setPending(null);
+    if (!failure) {
+      setFormKey((k) => k + 1);
+    }
   };
 
   return (
@@ -72,7 +77,7 @@ export function AllowlistPage() {
           <Heading level={2}>convidar</Heading>
           <TerminalLine>só e-mails desta lista conseguem criar conta.</TerminalLine>
         </div>
-        <InviteForm busy={busy} onInvite={invite} />
+        <InviteForm key={formKey} busy={busy} onInvite={invite} />
       </section>
 
       <section className="flex flex-col gap-4">
