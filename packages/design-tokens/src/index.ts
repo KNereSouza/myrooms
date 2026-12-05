@@ -1,4 +1,18 @@
 export {
+  ANIMATED_BACKDROPS,
+  BACKDROP_COLS,
+  BACKDROP_ROWS,
+  BACKDROP_VARIANTS,
+  type BackdropVariant,
+  backdropMotion,
+  backdropUsage,
+  type CipherField,
+  cipherField,
+  dotRows,
+  type FieldSpark,
+  gridRows,
+} from './backdrops';
+export {
   ASCII_ROWS,
   brand,
   CIPHER_CHARS,

@@ -1,10 +1,11 @@
 import { SCREEN_SHARE_1080P60 } from '@myrooms/media-core';
-import { Heading, TerminalLine } from '@myrooms/ui';
+import { Backdrop, Heading, TerminalLine } from '@myrooms/ui';
 import { AuthGate } from './features/auth/index';
 
 function Home() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-2">
+    <main className="relative flex min-h-screen flex-col items-center justify-center gap-2">
+      <Backdrop variant="dots" />
       <Heading level={1} prefix={null}>
         myrooms
       </Heading>

@@ -1,0 +1,43 @@
+/*
+ * Fundos da marca (`Backdrop`). Tudo em `border`; só os destaques animados passam por `muted`.
+ * Tempos em `backdropMotion` (design-tokens/src/backdrops.ts).
+ */
+
+.mr-spark {
+  animation: mr-spark var(--mr-spark-ms) ease-in-out var(--mr-spark-delay) infinite;
+}
+
+@keyframes mr-spark {
+  0%,
+  86%,
+  100% {
+    color: var(--mr-border);
+  }
+  93% {
+    color: var(--mr-muted);
+  }
+}
+
+.mr-scanline {
+  animation: mr-scan var(--mr-scan-ms) linear infinite;
+}
+
+@keyframes mr-scan {
+  from {
+    transform: translateY(-2rem);
+  }
+  to {
+    transform: translateY(100vh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mr-spark,
+  .mr-scanline {
+    animation: none;
+  }
+
+  .mr-scanline {
+    display: none;
+  }
+}

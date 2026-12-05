@@ -1,12 +1,20 @@
 import type { AllowedEmail } from '@myrooms/shared-types';
-import { Button, Card, ConfirmDialog, Heading, Loading, TerminalLine } from '@myrooms/ui';
+import {
+  Backdrop,
+  Button,
+  Card,
+  ConfirmDialog,
+  Heading,
+  Loading,
+  TerminalLine,
+  Wordmark,
+} from '@myrooms/ui';
 import { useState } from 'react';
 import { authClient } from '../../shared/api/index';
 import { InviteForm } from './invite-form';
 import { useAllowlist } from './use-allowlist';
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' });
-const PANEL_TITLE = 'myrooms // admin';
 
 /** Linha da lista: e-mail, papel, data e a ação de remover (ausente para o próprio admin). */
 function EntryRow({
@@ -59,11 +67,16 @@ export function AllowlistPage() {
   };
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-10 px-6 py-10">
-      <header className="flex items-center justify-between gap-4">
-        <Heading level={1} prefix={null}>
-          {PANEL_TITLE}
-        </Heading>
+    <main className="relative mx-auto flex min-h-screen max-w-3xl flex-col gap-10 px-6 py-10">
+      <Backdrop variant="dots" position="fixed" />
+      <header className="flex items-end justify-between gap-4">
+        <div className="flex items-end gap-3">
+          <Heading level={1} prefix={null} className="sr-only">
+            myrooms admin
+          </Heading>
+          <Wordmark mode="loop" size="sm" byline={false} />
+          <span className="text-xs lowercase text-muted">/admin</span>
+        </div>
         <div className="flex items-center gap-3 text-xs text-muted">
           <span>{session?.user.email}</span>
           <Button variant="link" size="sm" onClick={() => void authClient.signOut()}>

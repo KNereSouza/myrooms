@@ -14,6 +14,7 @@ export {
 export { PinSetupForm, type PinSetupFormProps } from './auth/pin-setup-form';
 export { AUTH_PROVIDERS, type AuthProvider } from './auth/providers';
 export { RegisterPanel, type RegisterPanelProps } from './auth/register-panel';
+export { Backdrop, type BackdropProps } from './backdrop/backdrop';
 export {
   Button,
   type ButtonProps,

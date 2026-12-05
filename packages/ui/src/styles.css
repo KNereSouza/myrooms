@@ -6,6 +6,7 @@
  */
 @import "@myrooms/design-tokens/theme.css";
 @import "./wordmark/wordmark.css";
+@import "./backdrop/backdrop.css";
 
 /* Faz o Tailwind do app gerar as classes usadas pelos componentes deste pacote. */
 @source "./";
