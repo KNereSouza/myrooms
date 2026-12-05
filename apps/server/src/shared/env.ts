@@ -14,7 +14,9 @@ export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 
-  SERVER_HOST: z.string().default('0.0.0.0'),
+  // `::` escuta em IPv4 e IPv6. Com `0.0.0.0` (só IPv4), clientes que resolvem `localhost`
+  // para `::1` (simulador iOS, alguns navegadores) ficam pendurados.
+  SERVER_HOST: z.string().default('::'),
   SERVER_PORT: z.coerce.number().int().positive().default(3000),
   CORS_ORIGINS: csv,
   /** Só `true` atrás de um proxy reverso confiável (senão o IP do cliente pode ser forjado). */

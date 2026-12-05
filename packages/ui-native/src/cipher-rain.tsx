@@ -68,8 +68,7 @@ function RainColumn({
           textAlign: 'center',
         }}
       >
-        {text.slice(0, -1).join('\n')}
-        \n
+        {`${text.slice(0, -1).join('\n')}\n`}
         <Text style={{ color: palette.muted }}>{text.at(-1)}</Text>
       </Text>
     </Animated.View>
