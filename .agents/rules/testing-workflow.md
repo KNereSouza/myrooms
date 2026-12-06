@@ -76,7 +76,7 @@ A maior parte da confiança vem de **testes de integração**; unitários só pa
 
 - O piso **só sobe**. Subiu a cobertura, suba o piso no `vitest.config.ts` do pacote no mesmo PR.
   Baixar exige justificativa no PR.
-- Meta do server na v0.1: ≥ 90% de linhas (**atingida: 94,6%**) e **100% das rotas** com teste de integração (as rotas atuais e todo o Better Auth estão cobertas).
+- Meta do server na v0.1: ≥ 90% de linhas (**atingida: 95,3%**) e **100% das rotas** com teste de integração (as rotas atuais e todo o Better Auth estão cobertas).
 - **Teste de integração prova pelo menos uma coisa que o unitário não prova:** nesta série ele achou 5 bugs/lacunas reais (ADR 009, "Resultados"). Antes de dar um comportamento como coberto, quebre a regra de propósito e veja o teste falhar (mutação).
 - O CI publica o resumo por pacote na página da execução e o `lcov` como artefato.
 

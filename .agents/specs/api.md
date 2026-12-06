@@ -19,10 +19,24 @@ Base local: `http://localhost:3000`. Tudo responde JSON (`content-type: applicat
 | GET    | `/api/admin/allowlist` | sessão + admin      | `200 AllowedEmail[]` (mais recentes primeiro)            | `features/admin`   |
 | POST   | `/api/admin/allowlist` | sessão + admin      | `createAllowedEmailInputSchema` → `201 AllowedEmail`     | `features/admin`   |
 | DELETE | `/api/admin/allowlist/:id` | sessão + admin  | `204`                                                    | `features/admin`   |
+| POST   | `/api/friends/requests` | sessão             | `sendFriendRequestInputSchema` → `201 Friendship` (`pending`) ou `200` (`accepted`, se o outro já tinha pedido) | `features/friends` |
 | GET    | `/ws`                  | sessão + `Origin`   | WebSocket (ver abaixo)                                   | `shared/ws`        |
 
-Rotas planejadas para a v0.1 (ainda não existem): `/api/friends/*`, `/api/rooms/*`, `/api/messages/*`, `/api/storage/presign`, `/api/calls/token`,
+Rotas planejadas para a v0.1 (ainda não existem): o resto de `/api/friends/*` (responder, desfazer, listar), `/api/rooms/*`, `/api/messages/*`, `/api/storage/presign`, `/api/calls/token`,
 `/api/calls/webhook`. Ver `v0.1-core.md`.
+
+### `POST /api/friends/requests`
+
+Corpo `{ "addresseeEmail": "bia@example.com" }` (aparado e em minúsculas). Spec: `amigos-presenca.md`.
+
+| Resposta | Quando |
+| -------- | ------ |
+| `201 Friendship` | pedido criado (`status: pending`, `requesterId` = você) |
+| `200 Friendship` | o outro já tinha pedido a você: os pedidos se cruzam e viram `accepted` |
+| `400 CANNOT_ADD_SELF` / `VALIDATION_ERROR` | o próprio e-mail / corpo inválido |
+| `404 USER_NOT_FOUND` | e-mail sem conta **ou** quem bloqueou você (a rota não revela qual) |
+| `409 USER_BLOCKED` / `ALREADY_REQUESTED` / `ALREADY_FRIENDS` | você bloqueou o usuário / pedido pendente / já são amigos |
+| `429 RATE_LIMITED` | mais de 10 pedidos por minuto por usuário (contador no Valkey) |
 
 ### Better Auth (`/api/auth/*`)
 

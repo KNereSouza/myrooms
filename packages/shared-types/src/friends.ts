@@ -15,7 +15,8 @@ export const friendshipSchema = z.object({
 export type Friendship = z.infer<typeof friendshipSchema>;
 
 export const sendFriendRequestInputSchema = z.object({
-  addresseeEmail: z.email(),
+  /** Normalizado (sem espaços, minúsculas) igual no cliente e no servidor. */
+  addresseeEmail: z.string().trim().toLowerCase().pipe(z.email()),
 });
 export type SendFriendRequestInput = z.infer<typeof sendFriendRequestInputSchema>;
 

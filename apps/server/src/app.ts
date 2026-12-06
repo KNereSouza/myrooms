@@ -9,6 +9,7 @@ import {
   createAuth,
   desktopSignInRoutes,
 } from './features/auth/index';
+import { createFriendsService, drizzleFriendsStore, friendsRoutes } from './features/friends/index';
 import { createStorageService } from './features/storage/index';
 import { createUsersService, drizzleUsersStore, usersRoutes } from './features/users/index';
 import type { Db } from './shared/db/index';
@@ -96,7 +97,14 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
     service: createAdminService({ allowlist: drizzleAllowlistStore(db) }),
   });
 
-  // Próximas features (roadmap): friends, rooms, messages, storage, calls.
+  await app.register(friendsRoutes, {
+    prefix: '/api/friends',
+    resolveSession: sessions,
+    service: createFriendsService({ store: drizzleFriendsStore(db) }),
+    kv,
+  });
+
+  // Próximas features (roadmap): rooms, messages, storage, calls.
 
   return app;
 }
