@@ -5,6 +5,7 @@ export * from './calls';
 export * from './common';
 export * from './desktop-auth';
 export * from './friends';
+export * from './friends-state';
 export * from './messages';
 export * from './rooms';
 export * from './storage';
