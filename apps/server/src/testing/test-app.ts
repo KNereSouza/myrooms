@@ -26,6 +26,8 @@ export interface StartTestAppOptions {
    * `idToken` (`authTest`, `signInWithIdToken`). Ver `.agents/specs/auth-integracao.md`.
    */
   auth?: 'fake' | 'real';
+  /** Sobrescreve variáveis de ambiente do app (ex.: `NODE_ENV`, `RATE_LIMIT_PER_MINUTE`). */
+  env?: Record<string, string>;
 }
 
 export interface IdTokenLogin {
@@ -139,6 +141,7 @@ export async function startTestApp(options: StartTestAppOptions = {}): Promise<T
     S3_ACCESS_KEY_ID: 'a',
     S3_SECRET_ACCESS_KEY: 'b',
     ...(real ? { GOOGLE_CLIENT_ID: 'test-client', GOOGLE_CLIENT_SECRET: 'test-secret' } : {}),
+    ...options.env,
   });
   const { db, pool } = createDb(env.DATABASE_URL);
   const kv = createKv(env.VALKEY_URL);

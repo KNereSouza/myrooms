@@ -106,7 +106,7 @@ Cada linha vira pelo menos um teste de integração (`auth.int.spec.ts`, salvo i
 
 | # | Dado | Quando | Então |
 | - | ---- | ------ | ----- |
-| 29 | limitador ligado | 11 chamadas a `sign-in/social` em 1 minuto | a 11ª responde `429` (`signInErrorMessage` já traduz) |
+| 29 | limitador ligado (`NODE_ENV` diferente de `test`) | 11 chamadas a `sign-in/social` em 1 minuto | as 10 primeiras passam e a 11ª responde `429` com `Retry-After` (`signInErrorMessage` já traduz) |
 | 30 | limitador ligado | `/health` e `/api/auth/*` | fora do limite global (`RATE_LIMIT_EXEMPT`) |
 
 ## Contrato
