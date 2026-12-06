@@ -3,7 +3,7 @@ import { fn } from 'storybook/test';
 import { Heading } from '../heading/heading';
 import { AppShell } from './app-shell';
 import { NavItem } from './nav-item';
-import { PresenceChip } from './presence-chip';
+import { ProfileOverview } from './profile-overview';
 import { SubNav } from './sub-nav';
 
 const meta = {
@@ -12,6 +12,7 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   args: {
     brand: <strong>myrooms</strong>,
+    onCollapsedChange: fn(),
     nav: (
       <>
         <NavItem href="#/amigos" label="amigos" active badge="2" badgeDescription="2 pedidos" />
@@ -19,7 +20,16 @@ const meta = {
         <NavItem href="#/conta" label="conta" />
       </>
     ),
-    footer: <PresenceChip value="online" onChange={fn()} connected />,
+    footer: (
+      <ProfileOverview
+        userId="user-ana"
+        name="Ana Souza"
+        email="ana@exemplo.com"
+        value="online"
+        onChange={fn()}
+        connected
+      />
+    ),
     children: <Heading level={1}>amigos</Heading>,
   },
 } satisfies Meta<typeof AppShell>;
@@ -29,8 +39,20 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+export const Recolhida: Story = { args: { collapsed: true, onCollapsedChange: fn() } };
+
 export const SemConexao: Story = {
-  args: { footer: <PresenceChip value="away" onChange={fn()} connected={false} /> },
+  args: {
+    footer: (
+      <ProfileOverview
+        userId="user-ana"
+        name="Ana Souza"
+        value="away"
+        onChange={fn()}
+        connected={false}
+      />
+    ),
+  },
 };
 
 export const ComSubNav: Story = {

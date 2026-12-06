@@ -66,6 +66,7 @@ export {
   PresenceChip,
   type PresenceChipProps,
 } from './shell/presence-chip';
+export { ProfileOverview, type ProfileOverviewProps } from './shell/profile-overview';
 export { SubNav, type SubNavItem, type SubNavProps } from './shell/sub-nav';
 export {
   TerminalLine,
