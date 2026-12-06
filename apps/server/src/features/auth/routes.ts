@@ -32,7 +32,8 @@ export const authRoutes: FastifyPluginCallback<AuthRoutesOptions> = (app, opts, 
           reply.header(key, value);
         }
       });
-      return reply.send(response.body ? await response.text() : null);
+      // Sem corpo (302, 204): não enviar nada. `send(null)` gravaria o texto "null".
+      return response.body ? reply.send(await response.text()) : reply.send();
     },
   });
   done();

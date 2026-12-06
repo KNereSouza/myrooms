@@ -26,6 +26,8 @@ export interface StartTestAppOptions {
    * `idToken` (`authTest`, `signInWithIdToken`). Ver `.agents/specs/auth-integracao.md`.
    */
   auth?: 'fake' | 'real';
+  /** Sobrescreve variáveis de ambiente do app (ex.: `NODE_ENV`, `RATE_LIMIT_PER_MINUTE`). */
+  env?: Record<string, string>;
 }
 
 export interface IdTokenLogin {
@@ -33,6 +35,14 @@ export interface IdTokenLogin {
   name: string;
   /** Id da conta no provedor. Padrão: derivado do e-mail. */
   providerId?: string;
+  /** Claims extras no idToken (um provedor hostil), para testar que são ignorados. */
+  claims?: Record<string, unknown>;
+  /** Campos extras no corpo do `sign-in/social` (um cliente hostil). */
+  body?: Record<string, unknown>;
+  /** Query string do `sign-in/social` (ex.: `?client_id=electron&state=…`). */
+  query?: string;
+  /** Cabeçalhos da requisição (ex.: `origin`, `cookie`); sobrescrevem o padrão. */
+  headers?: Record<string, string>;
 }
 
 export interface IdTokenLoginResult {
@@ -40,6 +50,28 @@ export interface IdTokenLoginResult {
   body: unknown;
   /** Cookies da resposta no formato do cabeçalho `cookie` (pronto para reenviar). */
   cookie: string;
+}
+
+export interface GithubLogin {
+  /** Para onde o login deve voltar (`callbackURL` do pedido). */
+  callbackURL: string;
+  /** Query string do `sign-in/social` (ex.: `?client_id=electron&state=…`). */
+  query?: string;
+  /** `Origin` do pedido. Padrão: a web configurada. */
+  origin?: string;
+  /** Troca o `state` por um inválido no callback (simula adulteração). */
+  tamperState?: boolean;
+}
+
+export interface GithubLoginResult {
+  startStatus: number;
+  callbackStatus: number;
+  /** Cabeçalho `location` do callback (para onde o navegador seria enviado). */
+  location: string;
+  /** Cookies acumulados do fluxo, prontos para o cabeçalho `cookie`. */
+  cookie: string;
+  /** `Set-Cookie` bruto do callback. */
+  setCookies: string[];
 }
 
 export interface TestApp {
@@ -54,6 +86,8 @@ export interface TestApp {
   authTest: TestHelpers;
   /** Faz o login social do Google por `idToken`, sem rede (só com `auth: 'real'`). */
   signInWithIdToken(login: IdTokenLogin): Promise<IdTokenLoginResult>;
+  /** Fluxo OAuth de redirect pelo GitHub (use com `fakeGithub()`; só com `auth: 'real'`). */
+  signInWithGithub(login: GithubLogin): Promise<GithubLoginResult>;
   /** Abre o servidor numa porta livre e devolve a URL base (`ws://127.0.0.1:<porta>`). */
   listen(): Promise<string>;
   close(): Promise<void>;
@@ -130,7 +164,15 @@ export async function startTestApp(options: StartTestAppOptions = {}): Promise<T
     S3_BUCKET_NAME: 'bucket',
     S3_ACCESS_KEY_ID: 'a',
     S3_SECRET_ACCESS_KEY: 'b',
-    ...(real ? { GOOGLE_CLIENT_ID: 'test-client', GOOGLE_CLIENT_SECRET: 'test-secret' } : {}),
+    ...(real
+      ? {
+          GOOGLE_CLIENT_ID: 'test-client',
+          GOOGLE_CLIENT_SECRET: 'test-secret',
+          GITHUB_CLIENT_ID: 'test-github',
+          GITHUB_CLIENT_SECRET: 'test-github-secret',
+        }
+      : {}),
+    ...options.env,
   });
   const { db, pool } = createDb(env.DATABASE_URL);
   const kv = createKv(env.VALKEY_URL);
@@ -152,14 +194,62 @@ export async function startTestApp(options: StartTestAppOptions = {}): Promise<T
     db,
     kv,
     authTest,
+    async signInWithGithub(login) {
+      const start = await app.inject({
+        method: 'POST',
+        url: `/api/auth/sign-in/social${login.query ?? ''}`,
+        headers: {
+          origin: login.origin ?? env.CORS_ORIGINS[0] ?? '',
+          'content-type': 'application/json',
+        },
+        payload: { provider: 'github', callbackURL: login.callbackURL },
+      });
+      const authorizeUrl = (start.json() as { url?: string }).url ?? 'http://invalido';
+      const state = login.tamperState
+        ? 'estado-falso'
+        : (new URL(authorizeUrl).searchParams.get('state') ?? '');
+      const jar = new Map(start.cookies.map((c) => [c.name, c.value]));
+
+      const callback = await app.inject({
+        method: 'GET',
+        url: `/api/auth/callback/github?code=codigo-falso&state=${encodeURIComponent(state)}`,
+        headers: { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; ') },
+      });
+      for (const c of callback.cookies) {
+        if (c.value) {
+          jar.set(c.name, c.value);
+        } else {
+          jar.delete(c.name);
+        }
+      }
+      return {
+        startStatus: start.statusCode,
+        callbackStatus: callback.statusCode,
+        location: String(callback.headers.location ?? ''),
+        cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; '),
+        setCookies: [callback.headers['set-cookie']].flat().filter((c): c is string => Boolean(c)),
+      };
+    },
     async signInWithIdToken(login) {
       const res = await app.inject({
         method: 'POST',
-        url: '/api/auth/sign-in/social',
-        headers: { origin: env.CORS_ORIGINS[0] ?? '', 'content-type': 'application/json' },
+        url: `/api/auth/sign-in/social${login.query ?? ''}`,
+        headers: {
+          origin: env.CORS_ORIGINS[0] ?? '',
+          'content-type': 'application/json',
+          ...login.headers,
+        },
         payload: {
+          ...login.body,
           provider: 'google',
-          idToken: { token: JSON.stringify({ sub: login.providerId ?? login.email, ...login }) },
+          idToken: {
+            token: JSON.stringify({
+              ...login.claims,
+              sub: login.providerId ?? login.email,
+              email: login.email,
+              name: login.name,
+            }),
+          },
         },
       });
       return {

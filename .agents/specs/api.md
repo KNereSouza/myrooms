@@ -39,6 +39,10 @@ Além desses, o plugin `@better-auth/electron` expõe `GET /api/auth/electron/in
 `POST /api/auth/electron/token` (troca do código de uso único por sessão, com PKCE), usados pelo
 processo main do desktop — ver ADR 008. Os apps nunca chamam esses dois diretamente.
 
+O `POST /api/auth/sign-in/social` aceita **10 chamadas por minuto por IP** (a 11ª responde `429`). Banir um
+usuário (`POST /api/auth/admin/ban-user`) **revoga as sessões na hora**; o cookie antigo passa a `401`. O
+role só vem da allowlist **na criação** da conta: mudar a allowlist depois não altera contas existentes.
+
 Cadastro só para e-mails em `allowed_emails`. Fora da lista, o callback do OAuth redireciona com
 `?error=unable_to_create_user` (mensagem em `signInErrorMessage`, `@myrooms/shared-types`).
 

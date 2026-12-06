@@ -2,14 +2,14 @@ import { electron } from '@better-auth/electron';
 import { expo } from '@better-auth/expo';
 import { type BetterAuthPlugin, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { createAuthMiddleware } from 'better-auth/api';
 import { admin } from 'better-auth/plugins/admin';
 import type { GoogleOptions } from 'better-auth/social-providers';
 import { eq } from 'drizzle-orm';
 import type { Db } from '../../shared/db/index';
 import { schema } from '../../shared/db/index';
 import type { Env } from '../../shared/env';
-import { type AllowlistLookup, EmailNotAllowedError, resolveAllowedRole } from './allowlist-guard';
+import { type AllowlistLookup, resolveAllowedRole } from './allowlist-guard';
 import { DESKTOP_CLIENT_ID, DESKTOP_SCHEME, withDesktopReturn } from './desktop-sign-in';
 
 export const MOBILE_SCHEME = 'myrooms://';
@@ -95,16 +95,12 @@ export function createAuth(db: Db, env: Env, options: CreateAuthOptions = {}) {
       user: {
         create: {
           // Allowlist: bloqueia qualquer cadastro cujo e-mail não esteja em allowed_emails.
+          // O erro de domínio (`EmailNotAllowedError`) sobe **como está**, não como `APIError`: o
+          // Better Auth repassa `APIError` cru (403 na tela da API), mas converte um erro comum
+          // em `?error=unable_to_create_user` no redirect de volta ao app (contrato do api.md).
           before: async (user) => {
-            try {
-              const role = await resolveAllowedRole(user.email, lookup);
-              return { data: { ...user, role } };
-            } catch (error) {
-              if (error instanceof EmailNotAllowedError) {
-                throw new APIError('FORBIDDEN', { message: error.message });
-              }
-              throw error;
-            }
+            const role = await resolveAllowedRole(user.email, lookup);
+            return { data: { ...user, role } };
           },
         },
       },
@@ -136,6 +132,9 @@ export function createAuth(db: Db, env: Env, options: CreateAuthOptions = {}) {
       // Atrás de proxy confiável, o IP real vem do cabeçalho; senão, do socket.
       ipAddress: env.TRUST_PROXY ? { ipAddressHeaders: ['x-forwarded-for'] } : {},
       defaultCookieAttributes: { sameSite: 'lax', httpOnly: true },
+      // Explícito: por padrão o Better Auth desliga a checagem de origem/CSRF em ambiente de teste,
+      // o que esconderia regressões. Em produção já era `false`.
+      disableOriginCheck: false,
     },
   });
 }

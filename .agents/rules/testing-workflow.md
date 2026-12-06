@@ -37,6 +37,7 @@ A maior parte da confiança vem de **testes de integração**; unitários só pa
   `{ app, db, kv, as(user), seedUser(user), listen(), close() }`.
 - A **sessão** é simulada (`t.as({ id, email, role })`), porque não há provedor de SSO em teste.
   Todo o resto é real. Não substitua o banco por um store em memória em teste novo de server.
+- **Armadilha:** o Better Auth desliga a checagem de origem/CSRF quando detecta ambiente de teste. Por isso `createAuth` fixa `advanced.disableOriginCheck: false`; não remova. Ao testar uma proteção de uma biblioteca, confira que ela não muda de comportamento sob `NODE_ENV=test` e **prove o teste por mutação** (quebre a regra de propósito e veja-o falhar).
 - Cada teste de integração cria os próprios dados e **não depende de ordem** nem de outro arquivo.
 - WebSocket: `t.listen()` abre uma porta livre; conecte com `ws` e **espere o `open`** antes de enviar.
 - Testes de PBKDF2/cofre usam o custo real (o servidor recusa menos); o `crypto-core` pode receber
@@ -69,13 +70,14 @@ A maior parte da confiança vem de **testes de integração**; unitários só pa
 | Pacote | Piso (linhas / branches) | Observação |
 | ------ | ------------------------ | ---------- |
 | `crypto-core` | 90 / 80 | base do E2EE |
-| `server` | 85 / 68 | lacuna conhecida: Better Auth de ponta a ponta (`auth.ts`, `auth/routes.ts`) |
+| `server` | 92 / 78 | lacuna conhecida: sessão/banimento, desktop e limite de taxa (spec `auth-integracao`) |
 | `design-tokens` | 95 / 88 | |
 | `shared-types` | 80 / 85 | |
 
 - O piso **só sobe**. Subiu a cobertura, suba o piso no `vitest.config.ts` do pacote no mesmo PR.
   Baixar exige justificativa no PR.
-- Meta do server na v0.1: ≥ 90% de linhas, e **100% das rotas** com teste de integração.
+- Meta do server na v0.1: ≥ 90% de linhas (**atingida: 94,6%**) e **100% das rotas** com teste de integração (as rotas atuais e todo o Better Auth estão cobertas).
+- **Teste de integração prova pelo menos uma coisa que o unitário não prova:** nesta série ele achou 5 bugs/lacunas reais (ADR 009, "Resultados"). Antes de dar um comportamento como coberto, quebre a regra de propósito e veja o teste falhar (mutação).
 - O CI publica o resumo por pacote na página da execução e o `lcov` como artefato.
 
 ## Portões de qualidade (onde cada verificação roda)
