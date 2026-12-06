@@ -59,3 +59,30 @@ unitários não viam:
 Duas lições viraram regra: provar o teste por **mutação** (quebrar a regra de propósito e vê-lo
 falhar; um teste de segurança sobreviveu à primeira mutação e foi reescrito) e conferir o que uma
 biblioteca faz sob `NODE_ENV=test`.
+
+## Resultados (Fase 1: amigos e presença)
+
+Spec `amigos-presenca.md`, em 10 passos empilhados, cada um com teste vermelho antes e mutação depois.
+Cobertura ao fim: server 96,2% de linhas e 92,0% de branches (piso 96/96/93/91), `shared-types`
+89/95, `client-core` 98/96 (pacote novo, compartilhado por desktop e mobile). O que os testes
+acharam antes de virar bug:
+
+1. **`ping` sobrescrevia `away` com `online`** (a presença era regravada a cada batimento). Agora
+   só renova o prazo.
+2. **Corrida no WebSocket:** `presence.set` rodava solto e o `pong` saía antes de ele terminar, então
+   o cliente não podia confiar na ordem. As mensagens de uma conexão passam a ser tratadas em
+   ordem, uma por vez. Quem achou foi o teste de ordem (`settle`: ping/pong como barreira, sem `sleep`).
+3. **`close` ligado tarde:** fechar durante a entrada podia deixar a conexão no registro. O listener
+   agora nasce antes do primeiro `await`.
+4. **Schema do e-mail não normalizava** espaços e maiúsculas; corrigido no schema compartilhado, para
+   cliente e servidor seguirem a mesma regra.
+5. **Reconexão do cliente reaproveitava uma carga em andamento** (possivelmente de antes da queda);
+   reconectar passou a recarregar sempre.
+6. **Pings duplicados** depois de reconectar (um mutante que sobreviveu): o relógio da conexão
+   antiga não era limpo.
+
+Padrões que valeram a pena repetir: **provar ausência de evento** com uma barreira (ping/pong) em vez
+de esperar; **injetar** socket, `fetch` e timers nos clientes (a reconexão inteira é testada sem rede);
+**extrair** a lógica compartilhada para um pacote (`client-core`) antes de o segundo cliente copiá-la.
+Um mutante que sobrevive é código redundante ou teste faltando: aqui foi um dos dois, nas duas vezes.
+

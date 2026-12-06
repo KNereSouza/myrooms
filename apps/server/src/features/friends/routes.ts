@@ -17,6 +17,8 @@ const REQUESTS_PER_MINUTE = 10;
 export const friendsRoutes: FastifyPluginCallback<FriendsRoutesOptions> = (app, opts, done) => {
   app.addHook('preHandler', requireSession(opts.resolveSession));
 
+  app.get('/', (request) => opts.service.list(sessionUserId(request)));
+
   app.post('/requests', async (request, reply) => {
     const userId = sessionUserId(request);
     if (!(await withinLimit(opts.kv, `friend-request:${userId}`, REQUESTS_PER_MINUTE, 60))) {
