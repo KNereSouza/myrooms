@@ -15,6 +15,13 @@
       "when": 1796517743769,
       "tag": "0001_key_params",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796560644716,
+      "tag": "0002_friendships_pair_undirected",
+      "breakpoints": true
     }
   ]
 }
