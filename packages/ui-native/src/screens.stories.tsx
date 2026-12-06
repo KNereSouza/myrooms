@@ -4,6 +4,7 @@ import { fn } from 'storybook/test';
 import { AccountCard } from './account-card';
 import { AuthLayout, LoginPanel, PassphraseSetupForm, RegisterPanel, UnlockForm } from './auth';
 import { Backdrop } from './backdrop';
+import { FriendsPanel } from './friends-panel';
 import { Heading } from './heading';
 import { Intro } from './intro';
 import { TerminalLine } from './terminal-line';
@@ -150,6 +151,49 @@ export const Home: Story = {
         <TerminalLine>{STATUS}</TerminalLine>
       </View>
       <AccountCard name="Ana Souza" email="ana@exemplo.com" onSignOut={fn()} />
+    </View>
+  ),
+};
+
+const noop = fn((): Promise<string | null> => Promise.resolve(null));
+const friendsArgs = {
+  loaded: true,
+  connected: true,
+  ownPresence: 'online' as const,
+  onOwnPresenceChange: fn(),
+  friends: [
+    { id: 'f1', name: 'Bia', presence: 'online' as const },
+    { id: 'f2', name: 'Caio', presence: 'away' as const },
+    { id: 'f3', name: 'Dani', presence: 'offline' as const },
+  ],
+  incoming: [{ id: 'i1', name: 'Edu' }],
+  outgoing: [{ id: 'o1', name: 'Fabi' }],
+  blocked: [],
+  onRequest: noop,
+  onAccept: noop,
+  onReject: noop,
+  onBlock: noop,
+  onRemove: noop,
+};
+
+/** Amigos em cada estado de presença; `desfazer` e `bloquear` pedem `tem certeza?` na própria linha. */
+export const Amigos: Story = {
+  render: () => (
+    <View style={{ flex: 1, paddingHorizontal: SCREEN_GUTTER, paddingVertical: spacing[8] }}>
+      <FriendsPanel {...friendsArgs} />
+    </View>
+  ),
+};
+
+export const AmigosSemConexao: Story = {
+  render: () => (
+    <View style={{ flex: 1, paddingHorizontal: SCREEN_GUTTER, paddingVertical: spacing[8] }}>
+      <FriendsPanel
+        {...friendsArgs}
+        connected={false}
+        ownPresence="away"
+        blocked={[{ id: 'b1', name: 'Gabi' }]}
+      />
     </View>
   ),
 };

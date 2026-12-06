@@ -13,6 +13,7 @@
 | `packages/shared-types` | Schemas Zod, DTOs, eventos WS, enums                                  | `zod`                                 |
 | `packages/crypto-core`  | Primitivas E2EE isomórficas (Web Crypto)                              | nada (só a plataforma)                |
 | `packages/media-core`   | Presets LiveKit e tipos de chamada                                    | nada                                  |
+| `packages/client-core`  | Lógica de cliente de desktop e mobile: chamadas à API, tempo real (WS), stores | `shared-types`, `zod`, `zustand` |
 | `packages/config`       | `tsconfig.*.json` compartilhados                                      | —                                     |
 | `packages/design-tokens`| Tokens visuais (TS + tema Tailwind v4) — [ADR 005](../ADR/005-design-system.md) | nada (só a plataforma)  |
 | `packages/ui`           | Componentes React DOM do design system + Storybook (MCP)              | `packages/design-tokens`, `react`     |
