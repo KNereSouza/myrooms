@@ -48,6 +48,7 @@ pnpm knip                    # arquivos/exports/dependências mortos
 pnpm test:coverage           # cobertura (crypto-core ≥ 90%)
 pnpm agents:verify           # critério de aceite (o mesmo do pre-push)
 pnpm --filter @myrooms/ui storybook   # Storybook do design system em :6006 (MCP em :6006/mcp)
+pnpm --filter @myrooms/ui-native storybook   # Storybook do mobile em :6007 (aparece como "Mobile" no :6006)
 pnpm app <up|mac|android|ios|down|doctor> [--no-build]   # atalho para subir/rodar tudo (scripts/app.mjs)
 ```
 
