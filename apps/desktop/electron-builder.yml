@@ -30,7 +30,11 @@ electronFuses:
   enableNodeCliInspectArguments: false
   enableEmbeddedAsarIntegrityValidation: true
   onlyLoadAppFromAsar: true
-  grantFileProtocolExtraPrivileges: false
+  # Ligado de propósito: com ele desligado o Electron não abre o index.html do asar por file://
+  # (tela preta, ERR_FILE_NOT_FOUND). Mitigações: só o renderer empacotado roda em file://, a CSP do
+  # index.html não libera `file:`, `onlyLoadAppFromAsar` e navegação restrita (security-policy).
+  # Alternativa mais forte, para a Fase 5: servir o renderer por um scheme próprio (ADR 008).
+  grantFileProtocolExtraPrivileges: true
 
 mac:
   icon: resources/icon.png

@@ -27,6 +27,22 @@ function createWindow(): void {
 
   win.once('ready-to-show', () => win.show());
 
+  // Diagnóstico: um renderer quebrado vira tela preta sem pista nenhuma. Erros e avisos do console,
+  // falha de carregamento e queda do processo vão para o log do main (stderr).
+  win.webContents.on('console-message', (event) => {
+    if (event.level === 'error' || event.level === 'warning') {
+      console.error(
+        `[renderer ${event.level}] ${event.message} (${event.sourceId}:${event.lineNumber})`,
+      );
+    }
+  });
+  win.webContents.on('did-fail-load', (_event, code, description, url) => {
+    console.error(`[renderer] falha ao carregar ${url}: ${code} ${description}`);
+  });
+  win.webContents.on('render-process-gone', (_event, details) => {
+    console.error(`[renderer] processo encerrado: ${details.reason}`);
+  });
+
   const devUrl = mainEnv.ELECTRON_RENDERER_URL;
   if (devUrl) {
     void win.loadURL(devUrl);
