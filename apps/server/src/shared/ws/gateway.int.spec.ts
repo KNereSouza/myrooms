@@ -1,4 +1,5 @@
 import { once } from 'node:events';
+import { NATIVE_WS_ORIGIN } from '@myrooms/shared-types';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { startTestApp, type TestApp } from '../../testing/test-app';
@@ -51,6 +52,13 @@ describe('WS /ws', () => {
   it('fecha com 4403 para Origin fora de CORS_ORIGINS', async () => {
     const ws = connect({ ...t.as(ana), origin: 'https://evil.example' });
     expect(await closeOf(ws)).toEqual({ code: 4403, reason: 'ORIGIN_NOT_ALLOWED' });
+  });
+
+  it('aceita a Origin declarada pelo app nativo', async () => {
+    const ws = await connectOpen({ ...t.as(ana), origin: NATIVE_WS_ORIGIN });
+    ws.send(JSON.stringify({ type: 'ping' }));
+    expect(await nextMessage(ws)).toEqual({ type: 'pong' });
+    ws.close();
   });
 
   it('marca online no Valkey, responde ping com pong e marca offline ao fechar', async () => {

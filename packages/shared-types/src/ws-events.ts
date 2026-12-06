@@ -33,3 +33,6 @@ export const serverWsEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('error'), code: z.string(), message: z.string() }),
 ]);
 export type ServerWsEvent = z.infer<typeof serverWsEventSchema>;
+
+/** Origem declarada pelo app mobile (React Native). Ver `isAllowedWsOrigin` no server. */
+export const NATIVE_WS_ORIGIN = 'myrooms-mobile://app';
