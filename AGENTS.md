@@ -64,8 +64,12 @@ Filtrar por workspace: `pnpm --filter @myrooms/<server|desktop|mobile|admin|cryp
 7. **UI só com o design system**: tokens de `@myrooms/design-tokens` e componentes de `@myrooms/ui` — sem cores/raios/sombras soltos. Faltou algo? Crie no pacote (skill `create-component`).
 8. **Rota nova ou alterada** → atualize `.agents/specs/api.md` no mesmo commit.
 9. Tarefa só está pronta com `pnpm quality` (ou `pnpm agents:verify`) passando.
-10. **Fluxo de git:** trabalho de fase em branch `fase-<n>/<assunto>` e PR para `main` (squash), nunca
-    commit direto na `main`. Marque o item do roadmap no mesmo PR.
+10. **Fluxo de git — só merge, histórico imutável:** trabalho de fase em branch `fase-<n>/<assunto>` e
+    PR para `main` com **merge commit**; nunca commit direto na `main`. Marque o item do roadmap no
+    mesmo PR. **Nunca** reescreva histórico nem hashes: nada de rebase, cherry-pick, `--amend`,
+    `reset` de commits ou push forçado (bloqueados pelo `guard.sh`). Para trazer a base para a sua
+    branch, `git merge <base>`; para corrigir algo, um commit novo (ou `git revert`). PRs empilhados
+    são mergeados de cima para baixo (#3 → #2 → #1 → `main`).
 
 ## Hooks de agente
 

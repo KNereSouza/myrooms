@@ -58,8 +58,18 @@ case "$kind" in
     if grep -Eq '(^|[;&|[:space:]])rm[[:space:]]+-[a-zA-Z]*r[a-zA-Z]*f?[[:space:]]+(/|~|\$HOME|\.)([[:space:]]|$)' <<<"$value"; then
       block "Remoção recursiva da raiz/home/projeto bloqueada."
     fi
-    if grep -Eq 'git[[:space:]]+push.*(--force|-f)([[:space:]]|$)' <<<"$value" && ! grep -q -- '--force-with-lease' <<<"$value"; then
-      block "git push --force bloqueado. Use --force-with-lease em branch própria."
+    # Fluxo de git do projeto: só merge. Nada que reescreva histórico ou hashes de commits.
+    if grep -Eq 'git[[:space:]]+push([^;&|]*)(--force|--force-with-lease|--force-if-includes|[[:space:]]-f([[:space:]]|$)|[[:space:]]\+[^[:space:]]+)' <<<"$value"; then
+      block "Push forçado bloqueado: o histórico publicado não é reescrito. Atualize a branch com 'git merge'."
+    fi
+    if grep -Eq 'git[[:space:]]+(rebase|cherry-pick|filter-branch|filter-repo)([[:space:]]|$)' <<<"$value"; then
+      block "rebase/cherry-pick bloqueados: o projeto trabalha com merge. Use 'git merge <branch>'."
+    fi
+    if grep -Eq 'git[[:space:]]+commit([^;&|]*)--amend' <<<"$value"; then
+      block "--amend bloqueado: corrija com um commit novo, sem mudar hashes existentes."
+    fi
+    if grep -Eq 'git[[:space:]]+reset([^;&|]*)(--hard|--soft|--keep|--merge|HEAD[~^@]|[[:space:]][0-9a-f]{7,40}([[:space:]]|$))' <<<"$value"; then
+      block "git reset de commits bloqueado (reescreve histórico). Para desfazer, use 'git revert'."
     fi
     if grep -Eq 'git[[:space:]]+(commit|push).*--no-verify' <<<"$value"; then
       block "--no-verify bloqueado: os hooks do lefthook são obrigatórios."

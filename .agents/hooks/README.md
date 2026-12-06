@@ -28,7 +28,9 @@ Custo total típico: **~0,4 s por edição**. Exit `2` devolve os erros ao agent
 O que o `guard.sh` bloqueia:
 - editar `.env*` (exceto `.env.example`), `pnpm-lock.yaml`, `apps/mobile/android|ios`, `apps/server/drizzle/`, `node_modules`, `dist`, `out`;
 - remoção recursiva de `/`, `~`, `$HOME` ou `.`;
-- push forçado sem `--force-with-lease`;
+- reescrita de histórico: push forçado (inclusive `--force-with-lease` e `+refspec`), `rebase`,
+  `cherry-pick`, `commit --amend`, `reset` de commits e `filter-branch`/`filter-repo` (o projeto
+  trabalha só com merge; para desfazer, `git revert`);
 - pular git hooks (flag no-verify);
 - `npm`/`yarn` install (use pnpm);
 - `docker compose down` com remoção de volumes;
