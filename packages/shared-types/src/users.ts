@@ -7,6 +7,10 @@ export type Role = z.infer<typeof roleSchema>;
 export const presenceStatusSchema = z.enum(['online', 'away', 'offline']);
 export type PresenceStatus = z.infer<typeof presenceStatusSchema>;
 
+/** O que o cliente pode escolher: `offline` é só a ausência de conexão (aparecer offline é v0.2+). */
+export const settablePresenceSchema = z.enum(['online', 'away']);
+export type SettablePresence = z.infer<typeof settablePresenceSchema>;
+
 export const publicUserSchema = z.object({
   id: idSchema,
   name: z.string(),

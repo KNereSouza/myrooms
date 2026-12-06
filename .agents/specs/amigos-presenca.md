@@ -102,8 +102,8 @@ Resposta: `{ friends, incoming, outgoing, blocked }`, cada item `{ id, user: Pub
 - **Eventos WS** (`api.md`): `friendship.update` (já existe no schema) e **novo** `friendship.removed
   { friendshipId }`. `presence.set` do cliente passa a aceitar só `online | away`. `presence.update`
   (já existe) é reaproveitado.
-- **Schemas Zod** em `packages/shared-types`: `friendshipViewSchema`, `friendsListSchema`,
-  `friendPresenceSchema`; `respondFriendRequestInputSchema` e `sendFriendRequestInputSchema` já
+- **Schemas Zod** em `packages/shared-types`: `friendshipViewSchema`, `friendViewSchema`,
+  `friendsListSchema`, `settablePresenceSchema`; `respondFriendRequestInputSchema` e `sendFriendRequestInputSchema` já
   existem.
 - **Banco:** nova migration com índice único do par sem direção em `friendships`
   (`least(requester_id, addressee_id), greatest(...)`). Sem outras tabelas.
