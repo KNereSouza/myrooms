@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
+import type { TestHelpers } from 'better-auth/plugins';
+import { testUtils } from 'better-auth/plugins';
+import type { GoogleOptions } from 'better-auth/social-providers';
 import { Pool } from 'pg';
 import { inject } from 'vitest';
 import { buildApp } from '../app';
-import type { AuthSession } from '../features/auth/index';
+import type { AuthSession, CreateAuthOptions } from '../features/auth/index';
 import { createDb, schema } from '../shared/db/index';
 import { loadEnv } from '../shared/env';
 import { createKv } from '../shared/kv/index';
@@ -16,6 +19,29 @@ export interface TestUser {
   banned?: boolean;
 }
 
+export interface StartTestAppOptions {
+  /**
+   * `fake` (padrão): sessão simulada por cabeçalho (`as()`), para testar rotas e regras.
+   * `real`: Better Auth de verdade (cookie assinado, tabela `sessions`), com `testUtils` e login por
+   * `idToken` (`authTest`, `signInWithIdToken`). Ver `.agents/specs/auth-integracao.md`.
+   */
+  auth?: 'fake' | 'real';
+}
+
+export interface IdTokenLogin {
+  email: string;
+  name: string;
+  /** Id da conta no provedor. Padrão: derivado do e-mail. */
+  providerId?: string;
+}
+
+export interface IdTokenLoginResult {
+  statusCode: number;
+  body: unknown;
+  /** Cookies da resposta no formato do cabeçalho `cookie` (pronto para reenviar). */
+  cookie: string;
+}
+
 export interface TestApp {
   app: Awaited<ReturnType<typeof buildApp>>;
   db: ReturnType<typeof createDb>['db'];
@@ -24,12 +50,43 @@ export interface TestApp {
   as(user: TestUser): Record<string, string>;
   /** Cria o usuário no banco (necessário para chaves estrangeiras como `added_by`). */
   seedUser(user: TestUser): Promise<void>;
+  /** Auxiliares do `testUtils` do Better Auth (só com `auth: 'real'`). */
+  authTest: TestHelpers;
+  /** Faz o login social do Google por `idToken`, sem rede (só com `auth: 'real'`). */
+  signInWithIdToken(login: IdTokenLogin): Promise<IdTokenLoginResult>;
   /** Abre o servidor numa porta livre e devolve a URL base (`ws://127.0.0.1:<porta>`). */
   listen(): Promise<string>;
   close(): Promise<void>;
 }
 
 const SESSION_HEADER = 'x-test-session';
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+/** Login do Google sem rede: o "idToken" é um JSON com os dados da conta, sempre válido. */
+const realAuthOptions: CreateAuthOptions = {
+  plugins: [testUtils()],
+  googleOverrides: {
+    verifyIdToken: () => Promise.resolve(true),
+    getUserInfo: (tokens) => {
+      const claims = JSON.parse(tokens.idToken ?? '{}') as {
+        sub: string;
+        email: string;
+        name: string;
+      };
+      return Promise.resolve({
+        user: { id: claims.sub, email: claims.email, name: claims.name, emailVerified: true },
+        data: claims,
+      } as unknown as Awaited<ReturnType<NonNullable<GoogleOptions['getUserInfo']>>>);
+    },
+  },
+};
 
 /** Sessão simulada: o corpo vem em JSON no cabeçalho. Só o login social não é exercitado. */
 const sessionFromHeader: SessionResolver = (headers) => {
@@ -48,7 +105,8 @@ const sessionFromHeader: SessionResolver = (headers) => {
  * Sobe o app real (`buildApp`) contra um **banco próprio** (clone do modelo já migrado) e um
  * índice de banco do Valkey. Use em `*.int.spec.ts`; feche com `close()` no `afterAll`.
  */
-export async function startTestApp(): Promise<TestApp> {
+export async function startTestApp(options: StartTestAppOptions = {}): Promise<TestApp> {
+  const real = options.auth === 'real';
   const databaseName = `test_${randomUUID().replaceAll('-', '')}`;
   const adminUrl = inject('pgAdminUrl');
   const admin = new Pool({ connectionString: adminUrl });
@@ -72,16 +130,44 @@ export async function startTestApp(): Promise<TestApp> {
     S3_BUCKET_NAME: 'bucket',
     S3_ACCESS_KEY_ID: 'a',
     S3_SECRET_ACCESS_KEY: 'b',
+    ...(real ? { GOOGLE_CLIENT_ID: 'test-client', GOOGLE_CLIENT_SECRET: 'test-secret' } : {}),
   });
   const { db, pool } = createDb(env.DATABASE_URL);
   const kv = createKv(env.VALKEY_URL);
-  const app = await buildApp({ env, db, kv, logger: false, resolveSession: sessionFromHeader });
+  const app = await buildApp({
+    env,
+    db,
+    kv,
+    logger: false,
+    ...(real ? { authOptions: realAuthOptions } : { resolveSession: sessionFromHeader }),
+  });
   await app.ready();
+
+  const authTest = real
+    ? ((await app.services.auth.$context) as unknown as { test: TestHelpers }).test
+    : (undefined as unknown as TestHelpers);
 
   return {
     app,
     db,
     kv,
+    authTest,
+    async signInWithIdToken(login) {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/auth/sign-in/social',
+        headers: { origin: env.CORS_ORIGINS[0] ?? '', 'content-type': 'application/json' },
+        payload: {
+          provider: 'google',
+          idToken: { token: JSON.stringify({ sub: login.providerId ?? login.email, ...login }) },
+        },
+      });
+      return {
+        statusCode: res.statusCode,
+        body: res.body ? safeJson(res.body) : null,
+        cookie: res.cookies.map((c) => `${c.name}=${c.value}`).join('; '),
+      };
+    },
     as: (user) => ({ [SESSION_HEADER]: JSON.stringify(user) }),
     async seedUser(user) {
       await db.insert(schema.users).values({

@@ -1,6 +1,6 @@
 # Spec: Better Auth de ponta a ponta (testes de integração)
 
-> Status: **rascunho, aguardando aprovação**. Segue `.agents/rules/testing-workflow.md` (TDD
+> Status: **aprovada**. Fase 0 concluída (resultado abaixo). Segue `.agents/rules/testing-workflow.md` (TDD
 > estrito) e `_template-feature.md`. Contexto: ADR 009 listou o Better Auth como a maior lacuna de
 > cobertura do server.
 
@@ -28,17 +28,22 @@ Três mecanismos, usados em camadas:
 
 | # | Mecanismo | Serve para | Fidelidade |
 | - | --------- | ---------- | ---------- |
-| A | **`testUtils` do Better Auth** (`ctx.test.createUser/saveUser/getAuthHeaders`), só numa instância de teste | sessão real (cookie assinado, linha em `sessions`) para provar o ciclo de vida da sessão e as rotas protegidas | alta para sessão; **não** passa pelo hook de allowlist |
+| A | **`testUtils` do Better Auth** (`ctx.test.createUser/saveUser/getAuthHeaders`), só numa instância de teste | sessão real (cookie assinado, linha em `sessions`) para provar o ciclo de vida da sessão e as rotas protegidas | alta; `saveUser` **passa** pelo hook de allowlist (confirmado na Fase 0), então o e-mail precisa estar convidado |
 | B | **Login por `idToken`** (`POST /api/auth/sign-in/social` com `idToken`) com `verifyIdToken`/`getUserInfo` do provedor substituídos no teste | cadastro **de verdade** (passa pelo hook de allowlist, cria conta, sessão e vínculo) | alta, sem rede |
 | C | **IdP OAuth falso** (servidor HTTP local) para o fluxo de redirect completo | só o que A e B não alcançam (state, callback, `?error=`) | máxima, custa mais |
 
 **Recomendação:** A + B nas fases 1 a 4; C só na Fase 5 e só se sobrar lacuna.
-**A confirmar na Fase 0** (spike curto, documentado aqui): que `testUtils` e `verifyIdToken`
-funcionam com nossa configuração (`pg`, plugins `admin`/`expo`/`electron`) na versão instalada.
+**Resultado do spike (Fase 0, Better Auth 1.7.29): A e B funcionam** com a nossa configuração
+(`pg`, plugins `admin`/`expo`/`electron`).
+- A: `ctx.test.createUser/saveUser/getAuthHeaders` dão cookie assinado e linha em `sessions`; o
+  resolvedor real aceita. O hook da allowlist **vale** em `saveUser`.
+- B: `POST /api/auth/sign-in/social` com `idToken` cadastra pela rota real. Para rodar sem rede,
+  o harness substitui `verifyIdToken` e `getUserInfo` do Google (o "token" é um JSON com a conta).
+- Nenhum plugin do projeto atrapalhou. O mecanismo C (IdP falso) segue só como reserva.
 
 **Costura mínima no código** (sem mudar comportamento): `createAuth(db, env, options?)` com
-`options.plugins` (só o harness passa `testUtils()`) e `options.socialOverrides` (só o harness
-passa). Em produção as duas ficam vazias. Nada de `if (NODE_ENV === 'test')` espalhado.
+`options.plugins` (só o harness passa `testUtils()`) e `options.googleOverrides` (só o harness
+passa); `buildApp` repassa por `authOptions`. Em produção as duas ficam vazias. Nada de `if (NODE_ENV === 'test')` espalhado.
 
 ## Comportamento (a spec)
 
@@ -121,7 +126,7 @@ Cada fase: teste primeiro e **visto falhando pelo motivo certo**, mínimo para p
 
 | Fase | Entrega | Testes escritos primeiro | Camada |
 | ---- | ------- | ------------------------ | ------ |
-| 0 | **Spike + costura**: `createAuth(db, env, options?)`; `startTestApp({ auth: 'real' })` com `testUtils`; provar A e B funcionando; registrar o resultado nesta spec | teste de fumaça: criar usuário e ler a sessão pelo resolvedor real (linhas 14 e 16, uma por mecanismo) | integração |
+| 0 ✅ | **Spike + costura**: `createAuth(db, env, options?)`; `startTestApp({ auth: 'real' })` com `testUtils`; provar A e B funcionando; registrar o resultado nesta spec | teste de fumaça: criar usuário e ler a sessão pelo resolvedor real (linhas 14 e 16, uma por mecanismo) | integração |
 | 1 | **Cadastro e allowlist**: linhas 1 a 8 | `auth-signup.int.spec.ts` | integração |
 | 2 | **Segurança do cadastro**: linhas 9 a 12 | `auth-security.int.spec.ts` | integração |
 | 3 | **Sessão e banimento**: linhas 13 a 21 | `auth-session.int.spec.ts` | integração |
