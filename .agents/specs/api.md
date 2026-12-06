@@ -205,8 +205,9 @@ Códigos de fechamento:
 
 | Código | Motivo                                    |
 | ------ | ----------------------------------------- |
-| 4401   | `UNAUTHORIZED`: sem sessão                |
-| 4403   | `ORIGIN_NOT_ALLOWED` ou `BANNED`          |
+| 4401   | `UNAUTHORIZED`: sem sessão no handshake   |
+| 4401   | `SESSION_REVOKED`: a sessão do socket foi encerrada (`DELETE /api/account/sessions`); o cliente vai ao login, sem reconectar |
+| 4403   | `ORIGIN_NOT_ALLOWED` ou `BANNED`. `BANNED` também é enviado, na hora, aos sockets abertos de quem um admin acabou de banir |
 
 O cliente pode enviar logo após o `open`: o server guarda as mensagens que chegam durante a
 validação da sessão e as processa em ordem quando ela termina.

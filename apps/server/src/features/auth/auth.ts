@@ -21,6 +21,8 @@ export const MOBILE_SCHEME = 'myrooms://';
 export interface CreateAuthOptions {
   /** Plugins extras (o harness passa `testUtils()` para criar sessões reais). */
   plugins?: BetterAuthPlugin[];
+  /** Avisado depois que um admin bane alguém com sucesso (o gateway fecha os sockets do banido). */
+  onUserBanned?: (userId: string) => void;
   /** Substitui a verificação do `idToken` do Google, para logar sem rede nem conta real. */
   googleOverrides?: Pick<GoogleOptions, 'verifyIdToken' | 'getUserInfo'>;
 }
@@ -112,6 +114,14 @@ export function createAuth(db: Db, env: Env, options: CreateAuthOptions = {}) {
       before: createAuthMiddleware((ctx) => {
         const body = withDesktopReturn(ctx.path, ctx.query, ctx.body, env.BETTER_AUTH_URL);
         return Promise.resolve(body ? { context: { ...ctx, body } } : undefined);
+      }),
+      after: createAuthMiddleware((ctx) => {
+        const banned = ctx.path === '/admin/ban-user' && !(ctx.context.returned instanceof Error);
+        const userId = (ctx.body as { userId?: unknown } | undefined)?.userId;
+        if (banned && typeof userId === 'string') {
+          options.onUserBanned?.(userId);
+        }
+        return Promise.resolve();
       }),
     },
     plugins: [

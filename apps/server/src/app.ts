@@ -24,7 +24,7 @@ import { errorHandlers } from './shared/http/index';
 import { getPresences, type Kv } from './shared/kv/index';
 import type { Logger } from './shared/logger';
 import { betterAuthSessionResolver, type SessionResolver } from './shared/middleware/index';
-import { ConnectionRegistry, wsGateway } from './shared/ws/index';
+import { ConnectionRegistry, WS_CLOSE, WS_REASON, wsGateway } from './shared/ws/index';
 
 export interface AppDeps {
   env: Env;
@@ -51,7 +51,11 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
     bodyLimit: 1024 * 1024,
   });
 
-  const auth = createAuth(db, env, authOptions);
+  const registry = new ConnectionRegistry();
+  const auth = createAuth(db, env, {
+    ...authOptions,
+    onUserBanned: (userId) => registry.closeUser(userId, WS_CLOSE.forbidden, WS_REASON.banned),
+  });
   const sessions = resolveSession ?? betterAuthSessionResolver(auth);
   const storage = createStorageService({
     endpoint: env.S3_ENDPOINT,
@@ -62,7 +66,6 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
     forcePathStyle: env.S3_FORCE_PATH_STYLE,
     expiresInSeconds: env.S3_PRESIGN_EXPIRES_SECONDS,
   });
-  const registry = new ConnectionRegistry();
   const friendsStore = drizzleFriendsStore(db);
 
   app.decorateRequest('session', null);
@@ -105,7 +108,11 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
   await app.register(accountRoutes, {
     prefix: '/api/account',
     resolveSession: sessions,
-    service: createAccountService({ store: drizzleAccountStore(db) }),
+    service: createAccountService({
+      store: drizzleAccountStore(db),
+      onRevoked: (userId, ids) =>
+        registry.closeSessions(userId, ids, WS_CLOSE.unauthorized, WS_REASON.sessionRevoked),
+    }),
   });
 
   await app.register(adminRoutes, {

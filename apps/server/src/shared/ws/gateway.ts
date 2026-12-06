@@ -20,6 +20,12 @@ export const WS_CLOSE = {
   forbidden: 4403,
 } as const;
 
+/** Motivos de fechamento que o cliente reconhece (`reason`). */
+export const WS_REASON = {
+  sessionRevoked: 'SESSION_REVOKED',
+  banned: 'BANNED',
+} as const;
+
 /**
  * Proteção contra Cross-Site WebSocket Hijacking: o handshake leva o cookie de sessão, então
  * uma página de outra origem poderia abrir o WS em nome do usuário. Navegadores sempre enviam
@@ -58,14 +64,14 @@ export const wsGateway: FastifyPluginAsync<WsGatewayOptions> = async (app, opts)
       return;
     }
     if (session.user.banned) {
-      socket.close(WS_CLOSE.forbidden, 'BANNED');
+      socket.close(WS_CLOSE.forbidden, WS_REASON.banned);
       return;
     }
     const userId = session.user.id;
     const send = (event: ServerWsEvent) => socket.send(JSON.stringify(event));
 
     const first = !opts.registry.isOnline(userId);
-    opts.registry.add(userId, socket);
+    opts.registry.add(userId, socket, session.session.id);
     // O `close` precisa estar ligado antes de qualquer `await`: fechar durante a entrada não pode
     // deixar a conexão no registro.
     socket.on('close', () => {
