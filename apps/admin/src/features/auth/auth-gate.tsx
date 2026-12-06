@@ -1,3 +1,4 @@
+import { resolveAuthStep } from '@myrooms/shared-types';
 import { AuthLayout, Intro, LoginPanel, RegisterPanel, TerminalLine } from '@myrooms/ui';
 import { type ReactNode, useState } from 'react';
 import { authClient } from '../../shared/api/index';
@@ -13,11 +14,18 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [view, setView] = useState<'login' | 'register'>('login');
   const { pending, error, signIn } = useSocialSignIn();
 
-  if (!introDone) {
+  const step = resolveAuthStep({
+    introDone,
+    user: session?.user ?? null,
+    unlocked: false,
+    requireAdmin: true,
+  });
+
+  if (step === 'intro') {
     return <Intro ready={!isPending} onDone={() => setIntroDone(true)} />;
   }
 
-  if (!session?.user) {
+  if (step === 'sign-in') {
     return (
       <AuthLayout key={view}>
         {view === 'login' ? (
@@ -40,7 +48,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     );
   }
 
-  if (session.user.role !== 'admin') {
+  if (step === 'forbidden') {
     return (
       <AuthLayout>
         <TerminalLine tone="danger" role="alert">

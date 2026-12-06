@@ -1,3 +1,4 @@
+import { resolveAuthStep } from '@myrooms/shared-types';
 import { AuthLayout, Intro, LoginPanel, RegisterPanel } from '@myrooms/ui';
 import { type ReactNode, useState } from 'react';
 import { useSession } from '../../shared/api/index';
@@ -20,11 +21,13 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [view, setView] = useState<'login' | 'register'>('login');
   const { pending, error, signIn } = useSocialSignIn();
 
-  if (!introDone) {
+  const step = resolveAuthStep({ introDone, user, unlocked: privateKey !== null });
+
+  if (step === 'intro') {
     return <Intro ready={!isPending} onDone={() => setIntroDone(true)} />;
   }
 
-  if (!user) {
+  if (step === 'sign-in') {
     return (
       <AuthLayout key={view}>
         {view === 'login' ? (
@@ -46,11 +49,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!user.publicKey) {
+  if (step === 'passphrase-setup') {
     return <PassphraseSetupScreen onDone={() => void refetch()} />;
   }
 
-  if (!privateKey) {
+  if (step === 'unlock') {
     return <UnlockScreen onSignOut={() => void signOut()} />;
   }
 

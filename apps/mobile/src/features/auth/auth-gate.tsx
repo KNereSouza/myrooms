@@ -1,4 +1,4 @@
-import { signInErrorMessage } from '@myrooms/shared-types';
+import { resolveAuthStep, signInErrorMessage } from '@myrooms/shared-types';
 import {
   AuthLayout,
   type AuthProvider,
@@ -43,11 +43,17 @@ export function AuthGate({ children }: { children: ReactNode }) {
     }
   };
 
-  if (!introDone) {
+  const step = resolveAuthStep({
+    introDone,
+    user: session?.user ?? null,
+    unlocked: privateKey !== null,
+  });
+
+  if (step === 'intro') {
     return <Intro ready={!isPending} onDone={() => setIntroDone(true)} />;
   }
 
-  if (!session?.user) {
+  if (step === 'sign-in') {
     return (
       <AuthLayout key={view}>
         {view === 'login' ? (
@@ -69,11 +75,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!session.user.publicKey) {
+  if (step === 'passphrase-setup') {
     return <PassphraseSetupScreen onDone={() => void refetch()} />;
   }
 
-  if (!privateKey) {
+  if (step === 'unlock') {
     return <UnlockScreen onSignOut={() => void signOut()} />;
   }
 
