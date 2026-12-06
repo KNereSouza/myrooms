@@ -22,6 +22,13 @@ describe('sendFriendRequestInputSchema', () => {
   });
 });
 
+describe('sendFriendRequestInputSchema (normalização)', () => {
+  it('apara espaços e põe em minúsculas', () => {
+    const r = sendFriendRequestInputSchema.parse({ addresseeEmail: '  Bia@Example.COM ' });
+    expect(r.addresseeEmail).toBe('bia@example.com');
+  });
+});
+
 describe('respondFriendRequestInputSchema', () => {
   it.each(['accept', 'reject', 'block'])('aceita %s', (action) => {
     expect(respondFriendRequestInputSchema.safeParse({ action }).success).toBe(true);

@@ -35,6 +35,14 @@ export { Chip, ChipGroup, type ChipGroupProps, type ChipProps } from './chip/chi
 export { CipherRain, type CipherRainProps } from './cipher-rain/cipher-rain';
 export { ConfirmDialog, type ConfirmDialogProps } from './dialog/confirm-dialog';
 export { Dialog, type DialogProps } from './dialog/dialog';
+export {
+  type FriendPresence,
+  type FriendRowData,
+  FriendsPanel,
+  type FriendsPanelProps,
+  type FriendWithPresence,
+  type OwnPresence,
+} from './friends/friends-panel';
 export { Heading, type HeadingProps } from './heading/heading';
 export { Input, type InputProps } from './input/input';
 export { TextArea, type TextAreaProps } from './input/text-area';

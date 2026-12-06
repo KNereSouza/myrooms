@@ -9,12 +9,18 @@ import {
   createAuth,
   desktopSignInRoutes,
 } from './features/auth/index';
+import {
+  createFriendsService,
+  createPresenceService,
+  drizzleFriendsStore,
+  friendsRoutes,
+} from './features/friends/index';
 import { createStorageService } from './features/storage/index';
 import { createUsersService, drizzleUsersStore, usersRoutes } from './features/users/index';
 import type { Db } from './shared/db/index';
 import type { Env } from './shared/env';
 import { errorHandlers } from './shared/http/index';
-import type { Kv } from './shared/kv/index';
+import { getPresences, type Kv } from './shared/kv/index';
 import type { Logger } from './shared/logger';
 import { betterAuthSessionResolver, type SessionResolver } from './shared/middleware/index';
 import { ConnectionRegistry, wsGateway } from './shared/ws/index';
@@ -56,6 +62,7 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
     expiresInSeconds: env.S3_PRESIGN_EXPIRES_SECONDS,
   });
   const registry = new ConnectionRegistry();
+  const friendsStore = drizzleFriendsStore(db);
 
   app.decorateRequest('session', null);
   app.decorate('services', { auth, storage, registry });
@@ -80,8 +87,12 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
   await app.register(desktopSignInRoutes);
   await app.register(wsGateway, {
     resolveSession: sessions,
-    kv,
     registry,
+    presence: createPresenceService({
+      kv,
+      store: friendsStore,
+      notify: (userId, event) => registry.sendToUser(userId, event),
+    }),
     allowedOrigins: env.CORS_ORIGINS,
   });
   await app.register(usersRoutes, {
@@ -96,7 +107,18 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
     service: createAdminService({ allowlist: drizzleAllowlistStore(db) }),
   });
 
-  // Próximas features (roadmap): friends, rooms, messages, storage, calls.
+  await app.register(friendsRoutes, {
+    prefix: '/api/friends',
+    resolveSession: sessions,
+    service: createFriendsService({
+      store: friendsStore,
+      notify: (userId, event) => registry.sendToUser(userId, event),
+      presenceOf: (userIds) => getPresences(kv, userIds),
+    }),
+    kv,
+  });
+
+  // Próximas features (roadmap): rooms, messages, storage, calls.
 
   return app;
 }

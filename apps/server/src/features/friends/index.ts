@@ -1,7 +1,4 @@
-/**
- * Feature `friends` — ainda não implementada (v0.1 scaffold).
- * Escopo: ver .agents/specs/v0.1-core.md.
- * Para implementar, siga .agents/skills/create-feature/SKILL.md.
- * Contrato público: tudo o que outras partes do app precisarem deve ser exportado SOMENTE por aqui.
- */
-export {};
+export { createFriendsService, type FriendsService, type Notify } from './friends-service';
+export { drizzleFriendsStore, type FriendsStore } from './friends-store';
+export { createPresenceService } from './presence-service';
+export { type FriendsRoutesOptions, friendsRoutes } from './routes';
