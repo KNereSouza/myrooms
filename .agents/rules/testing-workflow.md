@@ -2,37 +2,81 @@
 
 > Status: **obrigatória** · Aplicada por: lefthook `pre-push`, hook de agente `verify.sh`
 
-## O que testar (Vitest)
+## Método: TDD estrito, spec primeiro
 
-| Alvo                                             | Obrigatório? |
-| ------------------------------------------------ | ------------ |
-| `packages/crypto-core` (todo caminho de cifra/decifra, falhas, adulteração) | **Sim** — cobertura de ciclo completo |
+Sem exceção para código de produção:
+
+1. **Spec**: formalize o comportamento em `.agents/specs/` (`_template-feature.md`): tabela
+   dado/quando/então, contrato e **plano faseado**.
+2. **Vermelho**: escreva o teste da fase e **rode-o falhando pelo motivo certo** (não por erro de
+   import ou de sintaxe).
+3. **Verde**: o mínimo de código para passar.
+4. **Refatore** com os testes verdes.
+5. Feche a fase com `pnpm quality` e commit. Só então a próxima.
+
+Bug corrigido = primeiro um teste de regressão que falha. **Teste e documentação provam o
+comportamento**: toda rota, regra ou evento novo chega no mesmo PR com teste e com `api.md`/docs
+atualizados. Um PR sem teste para o que mudou não é aceito.
+
+## Formato honeycomb (server)
+
+A maior parte da confiança vem de **testes de integração**; unitários só para lógica pura; poucos
+(ou nenhum) testes de ponta a ponta.
+
+| Camada | Arquivo | O que prova | Infra |
+| ------ | ------- | ----------- | ----- |
+| **Integração** (maioria) | `*.int.spec.ts` | rota + serviço + Drizzle + migrations + Valkey juntos, contra o contrato do `api.md` | Postgres e Valkey reais (testcontainers) |
+| Unitário | `*.spec.ts` | regra pura, validação, cálculo, modelos de animação | nenhuma |
+| Visual (UI) | stories | aparência e a11y | Storybook |
+
+- **Docker precisa estar rodando** para `pnpm test`, o pre-push e o CI. Ciclo rápido sem Docker:
+  `pnpm --filter @myrooms/server test:unit`. Só integração: `test:int`.
+- Harness em `apps/server/src/testing/`: `global-setup.ts` sobe **um** Postgres e **um** Valkey por
+  execução (mesmas imagens do `infra/docker-compose.yml`) e aplica as migrations a um banco-modelo;
+  `startTestApp()` clona o modelo (banco isolado por arquivo, rodando em paralelo) e devolve
+  `{ app, db, kv, as(user), seedUser(user), listen(), close() }`.
+- A **sessão** é simulada (`t.as({ id, email, role })`), porque não há provedor de SSO em teste.
+  Todo o resto é real. Não substitua o banco por um store em memória em teste novo de server.
+- Cada teste de integração cria os próprios dados e **não depende de ordem** nem de outro arquivo.
+- WebSocket: `t.listen()` abre uma porta livre; conecte com `ws` e **espere o `open`** antes de enviar.
+- Testes de PBKDF2/cofre usam o custo real (o servidor recusa menos); o `crypto-core` pode receber
+  iterações menores por parâmetro, **nunca** reduza o default de produção.
+
+## O que testar
+
+| Alvo | Obrigatório? |
+| ---- | ------------ |
+| `packages/crypto-core` (todo caminho de cifra/decifra, falhas, adulteração) | **Sim**, ciclo completo |
 | `packages/shared-types` (refinements, regras de schema) | **Sim** |
+| **Toda rota e evento WS do server**, incluindo 401/403/404/409/400 | **Sim**, integração |
 | Regras de negócio do server (allowlist, amizades, pertencimento a sala, permissões) | **Sim** |
-| Serviços com I/O (S3, LiveKit tokens)            | Sim, com dependências falsas/injetadas |
-| Rotas HTTP                                       | Recomendado: `app.inject()` do Fastify |
-| Componentes de UI                                | Opcional na v0.1 |
+| Serviços com I/O externo sem container (LiveKit, S3 de nuvem) | Sim, com dependência injetada |
+| Modelos puros de UI (`text-motion`, `backdrops`, `resolveAuthStep`) | Sim, unitário |
+| Componentes de UI | Story com a11y; teste só se houver lógica |
 
 ## Convenções
 
-- Arquivos `*.spec.ts` / `*.spec.tsx` **ao lado** do código testado.
-- Teste comportamento, não implementação. Nomes descritivos em português: `it('bloqueia e-mail fora da allowlist')`.
-- Regras de negócio devem ser funções puras ou com dependências injetadas (ex.: `resolveAllowedRole(email, lookup)`), para testar sem banco.
-- Sem rede/banco reais em testes unitários. Testes de integração (futuros) usam a infra do `docker-compose` e ficam em `*.int.spec.ts`.
-- Testes de PBKDF2 podem reduzir iterações (parâmetro explícito) — **nunca** reduza o default de produção.
-- Sem `test.only`/`describe.only` commitados.
+- Arquivos `*.spec.ts` / `*.int.spec.ts` / `*.spec.tsx` **ao lado** do código testado.
+- Teste comportamento observável (status, corpo, linha no banco, evento), não implementação. Nomes
+  em português: `it('bloqueia e-mail fora da allowlist')`.
+- Sem `test.only`/`describe.only` commitados. Sem `sleep` fixo: use `expect.poll` ou eventos.
+- Regras de negócio continuam funções puras ou com dependências injetadas, para o unitário.
 
-## Testes de rota (server)
+## Cobertura (catraca)
 
-Use `buildApp({ ..., logger: false, resolveSession: fake })` + `app.inject()` (ver `apps/server/src/app.spec.ts`).
-O pool do Postgres e o cliente Valkey são preguiçosos: rotas que validam a entrada ou recusam
-por autorização são testáveis sem banco. Regras que tocam o banco ficam no `service`, testadas com
-um store em memória (ver `users-service.spec.ts`).
+`pnpm test:coverage` roda tudo (unitário + integração) e **falha abaixo do piso** de cada pacote:
 
-## Cobertura
+| Pacote | Piso (linhas / branches) | Observação |
+| ------ | ------------------------ | ---------- |
+| `crypto-core` | 90 / 80 | base do E2EE |
+| `server` | 85 / 68 | lacuna conhecida: Better Auth de ponta a ponta (`auth.ts`, `auth/routes.ts`) |
+| `design-tokens` | 95 / 88 | |
+| `shared-types` | 80 / 85 | |
 
-`packages/crypto-core` exige **≥ 90%** de linhas, funções e statements (≥ 80% de branches):
-`pnpm test:coverage`, no CI. Outros pacotes entram com threshold quando estabilizarem.
+- O piso **só sobe**. Subiu a cobertura, suba o piso no `vitest.config.ts` do pacote no mesmo PR.
+  Baixar exige justificativa no PR.
+- Meta do server na v0.1: ≥ 90% de linhas, e **100% das rotas** com teste de integração.
+- O CI publica o resumo por pacote na página da execução e o `lcov` como artefato.
 
 ## Portões de qualidade (onde cada verificação roda)
 
@@ -43,7 +87,8 @@ um store em memória (ver `users-service.spec.ts`).
 | mensagem de commit             | Conventional Commits (`tipo(escopo): descrição`)             | lefthook `commit-msg` |
 | `git push`                     | typecheck + lint + test + arquitetura + código morto          | lefthook `pre-push` |
 | **Fim de tarefa do agente**    | o mesmo do push                                               | `.agents/hooks/verify.sh` |
-| PR / push na `main`            | tudo acima + cobertura                                        | `.github/workflows/ci.yml` |
+| **PR / push na `main`**        | job `quality` (lint, typecheck, arch, knip) + job `tests` (unitário + integração com Docker + piso de cobertura) | `.github/workflows/ci.yml` |
+| **Merge na `main`**            | só com os jobs `quality` e `tests` verdes (branch protegida)  | regra do GitHub |
 
 - **Arquitetura** (`pnpm arch`, dependency-cruiser): ciclos, `packages → apps`, app → outro app,
   feature → interno de outra feature, `shared → interno de feature`, main ↔ renderer do Electron
