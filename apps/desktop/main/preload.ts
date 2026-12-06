@@ -3,11 +3,31 @@ import { DESKTOP_AUTH } from '@myrooms/shared-types';
 import { contextBridge, ipcRenderer } from 'electron';
 import { IPC, type MyroomsBridge } from './bridge-types';
 
+/** Assina um canal do main; devolve o cancelamento. */
+function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
+  const listener = (_event: unknown, payload: T) => cb(payload);
+  ipcRenderer.on(channel, listener);
+  return () => ipcRenderer.removeListener(channel, listener);
+}
+
 const bridge: MyroomsBridge = {
   platform: process.platform,
   users: {
     me: () => ipcRenderer.invoke(IPC.usersMe),
     uploadKeys: (keys) => ipcRenderer.invoke(IPC.usersUploadKeys, keys),
+  },
+  friends: {
+    list: () => ipcRenderer.invoke(IPC.friendsList),
+    request: (email) => ipcRenderer.invoke(IPC.friendsRequest, email),
+    respond: (id, action) => ipcRenderer.invoke(IPC.friendsRespond, id, action),
+    remove: (id) => ipcRenderer.invoke(IPC.friendsRemove, id),
+  },
+  realtime: {
+    start: () => ipcRenderer.invoke(IPC.realtimeStart),
+    stop: () => ipcRenderer.invoke(IPC.realtimeStop),
+    setPresence: (status) => ipcRenderer.invoke(IPC.realtimeSetPresence, status),
+    onEvent: (cb) => subscribe(IPC.realtimeEvent, cb),
+    onConnection: (cb) => subscribe(IPC.realtimeConnection, cb),
   },
   media: {
     getSources: (options) => ipcRenderer.invoke(IPC.getSources, options),

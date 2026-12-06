@@ -1,6 +1,6 @@
 # Spec: Amigos e presença (Fase 1 do roadmap)
 
-> Status: **rascunho** (aguardando aprovação). Regra: `.agents/rules/testing-workflow.md` (TDD
+> Status: **implementada** (falta só a verificação à mão, último critério de aceite). Regra: `.agents/rules/testing-workflow.md` (TDD
 > estrito, honeycomb). Roadmap: `v0.1-roadmap.md`, Fase 1.
 
 ## Objetivo
@@ -102,8 +102,8 @@ Resposta: `{ friends, incoming, outgoing, blocked }`, cada item `{ id, user: Pub
 - **Eventos WS** (`api.md`): `friendship.update` (já existe no schema) e **novo** `friendship.removed
   { friendshipId }`. `presence.set` do cliente passa a aceitar só `online | away`. `presence.update`
   (já existe) é reaproveitado.
-- **Schemas Zod** em `packages/shared-types`: `friendshipViewSchema`, `friendsListSchema`,
-  `friendPresenceSchema`; `respondFriendRequestInputSchema` e `sendFriendRequestInputSchema` já
+- **Schemas Zod** em `packages/shared-types`: `friendshipViewSchema`, `friendViewSchema`,
+  `friendsListSchema`, `settablePresenceSchema`; `respondFriendRequestInputSchema` e `sendFriendRequestInputSchema` já
   existem.
 - **Banco:** nova migration com índice único do par sem direção em `friendships`
   (`least(requester_id, addressee_id), greatest(...)`). Sem outras tabelas.
@@ -147,11 +147,26 @@ confirmar que a linha 16 fica vermelha).
 - Presença com várias instâncias do server.
 - Convidar por link para quem ainda não tem conta (o cadastro segue só por convite do admin).
 
+## Onde estão os testes
+
+| Linhas | Arquivo |
+| ------ | ------- |
+| 1, 2, 4 a 14 | `apps/server/src/features/friends/friend-requests.int.spec.ts` |
+| 11 (índice do par) | `friendships-schema.int.spec.ts` |
+| 3, 10, 15, 18, 19, 21 a 23 (eventos e silêncios) | `friend-events.int.spec.ts` |
+| 15 a 26 | `friend-responses.int.spec.ts` |
+| 27, 28, 30 | `friends-list.int.spec.ts` |
+| 29, 31 a 41 | `presence.int.spec.ts` (e `shared/ws/gateway-failures.spec.ts` para a falha do Valkey) |
+| Clientes | `packages/shared-types` (`friends-state`, `friends-messages`), `packages/client-core` (`realtime`, `friends-api`, `friends-store`, `api-call`, `web-socket-adapter`) |
+
+Mutação provada em cada fase de server (quebrar a regra e ver o teste falhar); o resumo está no PR de
+cada passo e os achados na ADR 009.
+
 ## Critérios de aceite
 
-- [ ] Todas as linhas da tabela de comportamento têm teste.
-- [ ] Cobertura do server não caiu abaixo do piso (e o piso sobe se a cobertura subir).
-- [ ] `api.md` atualizado (rotas, eventos, limite de taxa).
-- [ ] Roadmap: itens da Fase 1 marcados no PR que os entrega.
+- [x] Todas as linhas da tabela de comportamento têm teste (mapa acima).
+- [x] Cobertura do server não caiu abaixo do piso (e o piso subiu: 96/96/93/91).
+- [x] `api.md` atualizado (rotas, eventos, presença, limite de taxa).
+- [x] Roadmap: itens da Fase 1 marcados no PR que os entrega.
 - [ ] Verificado à mão: dois usuários (desktop e celular, um aparelho por vez) se adicionam e veem a
-      presença mudar em tempo real.
+      presença mudar em tempo real. **Pendente:** ninguém rodou o app com dois usuários reais ainda.

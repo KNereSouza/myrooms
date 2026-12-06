@@ -1,0 +1,2 @@
+DROP INDEX "friendships_pair_uq";--> statement-breakpoint
+CREATE UNIQUE INDEX "friendships_pair_uq" ON "friendships" USING btree (least("requester_id", "addressee_id"),greatest("requester_id", "addressee_id"));

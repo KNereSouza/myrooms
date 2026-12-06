@@ -4,6 +4,8 @@ import { app, BrowserWindow } from 'electron';
 import { authClient } from './auth';
 import { registerCaptureIpc } from './capture';
 import { mainEnv } from './env';
+import { registerFriendsIpc } from './friends-ipc';
+import { registerRealtimeIpc } from './realtime-ipc';
 import { applySecurityPolicy } from './security';
 import { registerUsersIpc } from './users-ipc';
 
@@ -63,6 +65,8 @@ void app.whenReady().then(() => {
   applySecurityPolicy();
   registerCaptureIpc();
   registerUsersIpc();
+  registerFriendsIpc();
+  registerRealtimeIpc();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

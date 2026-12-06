@@ -38,7 +38,11 @@ export const friendships = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    uniqueIndex('friendships_pair_uq').on(t.requesterId, t.addresseeId),
+    // Um par de usuários tem uma linha só, em qualquer direção (pedidos cruzados e simultâneos).
+    uniqueIndex('friendships_pair_uq').on(
+      sql`least(${t.requesterId}, ${t.addresseeId})`,
+      sql`greatest(${t.requesterId}, ${t.addresseeId})`,
+    ),
     index('friendships_addressee_idx').on(t.addresseeId),
     check('friendships_not_self', sql`${t.requesterId} <> ${t.addresseeId}`),
   ],
