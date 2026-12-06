@@ -37,6 +37,7 @@ A maior parte da confiança vem de **testes de integração**; unitários só pa
   `{ app, db, kv, as(user), seedUser(user), listen(), close() }`.
 - A **sessão** é simulada (`t.as({ id, email, role })`), porque não há provedor de SSO em teste.
   Todo o resto é real. Não substitua o banco por um store em memória em teste novo de server.
+- **Armadilha:** o Better Auth desliga a checagem de origem/CSRF quando detecta ambiente de teste. Por isso `createAuth` fixa `advanced.disableOriginCheck: false`; não remova. Ao testar uma proteção de uma biblioteca, confira que ela não muda de comportamento sob `NODE_ENV=test` e **prove o teste por mutação** (quebre a regra de propósito e veja-o falhar).
 - Cada teste de integração cria os próprios dados e **não depende de ordem** nem de outro arquivo.
 - WebSocket: `t.listen()` abre uma porta livre; conecte com `ws` e **espere o `open`** antes de enviar.
 - Testes de PBKDF2/cofre usam o custo real (o servidor recusa menos); o `crypto-core` pode receber

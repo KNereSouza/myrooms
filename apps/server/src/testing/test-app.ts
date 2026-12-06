@@ -37,6 +37,8 @@ export interface IdTokenLogin {
   claims?: Record<string, unknown>;
   /** Campos extras no corpo do `sign-in/social` (um cliente hostil). */
   body?: Record<string, unknown>;
+  /** Cabeçalhos da requisição (ex.: `origin`, `cookie`); sobrescrevem o padrão. */
+  headers?: Record<string, string>;
 }
 
 export interface IdTokenLoginResult {
@@ -160,7 +162,11 @@ export async function startTestApp(options: StartTestAppOptions = {}): Promise<T
       const res = await app.inject({
         method: 'POST',
         url: '/api/auth/sign-in/social',
-        headers: { origin: env.CORS_ORIGINS[0] ?? '', 'content-type': 'application/json' },
+        headers: {
+          origin: env.CORS_ORIGINS[0] ?? '',
+          'content-type': 'application/json',
+          ...login.headers,
+        },
         payload: {
           ...login.body,
           provider: 'google',

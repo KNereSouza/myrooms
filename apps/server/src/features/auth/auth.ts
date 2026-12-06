@@ -136,6 +136,9 @@ export function createAuth(db: Db, env: Env, options: CreateAuthOptions = {}) {
       // Atrás de proxy confiável, o IP real vem do cabeçalho; senão, do socket.
       ipAddress: env.TRUST_PROXY ? { ipAddressHeaders: ['x-forwarded-for'] } : {},
       defaultCookieAttributes: { sameSite: 'lax', httpOnly: true },
+      // Explícito: por padrão o Better Auth desliga a checagem de origem/CSRF em ambiente de teste,
+      // o que esconderia regressões. Em produção já era `false`.
+      disableOriginCheck: false,
     },
   });
 }

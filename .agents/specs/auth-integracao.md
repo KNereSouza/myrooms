@@ -68,7 +68,7 @@ Cada linha vira pelo menos um teste de integração (`auth.int.spec.ts`, salvo i
 | - | ---- | ------ | ----- |
 | 9 | corpo/claims tentando definir `role: 'admin'` ou `publicKey` | cadastro | ignorado (`input: false`); role vem só da allowlist, chaves só de `POST /api/users/me/keys` |
 | 10 | usuário com cofre gravado | `GET /api/auth/get-session` | **não** devolve `encryptedPrivateKey`, `keySalt` nem `keyParams` (`returned: false`); devolve `publicKey` |
-| 11 | requisição `POST` com `Origin` fora de `trustedOrigins` | `sign-in/social` | recusada (`403`), sem efeito |
+| 11 | `callbackURL` fora de `trustedOrigins`; ou `Origin` estranha **com cookie de sessão** | `sign-in/social` / `sign-out` | `403`, sem sessão nova e sem derrubar a existente. *Sem cookie o Better Auth não valida a `Origin`; no navegador quem barra é o CORS (preflight de origem estranha não é autorizado). Descoberto na Fase 2: o Better Auth **desliga** a checagem de origem em ambiente de teste, então `createAuth` agora fixa `disableOriginCheck: false`* |
 | 12 | `Origin` do mobile (`myrooms://`) e do desktop (`<scheme>:/`) | `sign-in/social` | aceita |
 
 ### Sessão (mecanismo A, com B onde couber)
@@ -128,7 +128,7 @@ Cada fase: teste primeiro e **visto falhando pelo motivo certo**, mínimo para p
 | ---- | ------- | ------------------------ | ------ |
 | 0 ✅ | **Spike + costura**: `createAuth(db, env, options?)`; `startTestApp({ auth: 'real' })` com `testUtils`; provar A e B funcionando; registrar o resultado nesta spec | teste de fumaça: criar usuário e ler a sessão pelo resolvedor real (linhas 14 e 16, uma por mecanismo) | integração |
 | 1 | **Cadastro e allowlist**: linhas 1 a 8 | `auth-signup.int.spec.ts` | integração |
-| 2 | **Segurança do cadastro**: linhas 9 a 12 | `auth-security.int.spec.ts` | integração |
+| 2 ✅ | **Segurança do cadastro**: linhas 9 a 12 (PRs 2a, 2b e 2c) | `auth-security.int.spec.ts` | integração |
 | 3 | **Sessão e banimento**: linhas 13 a 21 | `auth-session.int.spec.ts` | integração |
 | 4 | **Adaptador HTTP** (22 a 25) e **desktop/mobile** (26 a 28) | `auth-routes.int.spec.ts`, `auth-desktop.int.spec.ts` | integração |
 | 5 | **Limite de taxa** (29 e 30); fluxo com IdP falso (C) **só se** sobrar lacuna de `?error=`/state | `auth-rate-limit.int.spec.ts` | integração |
