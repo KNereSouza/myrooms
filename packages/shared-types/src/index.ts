@@ -2,6 +2,7 @@ export * from './allowlist';
 export * from './auth-messages';
 export * from './calls';
 export * from './common';
+export * from './desktop-auth';
 export * from './friends';
 export * from './messages';
 export * from './rooms';

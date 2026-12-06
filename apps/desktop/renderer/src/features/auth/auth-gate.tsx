@@ -1,6 +1,6 @@
 import { AuthLayout, Intro, LoginPanel, RegisterPanel } from '@myrooms/ui';
 import { type ReactNode, useState } from 'react';
-import { authClient } from '../../shared/api/index';
+import { useSession } from '../../shared/api/index';
 import { useCryptoSession } from '../../shared/store/index';
 import { PassphraseSetupScreen } from './passphrase-setup-screen';
 import { UnlockScreen } from './unlock-screen';
@@ -13,7 +13,7 @@ import { useSocialSignIn } from './use-social-sign-in';
  * nunca é persistida: reabrir o app pede a frase-senha de novo.
  */
 export function AuthGate({ children }: { children: ReactNode }) {
-  const { data: session, isPending, refetch } = authClient.useSession();
+  const { user, isPending, refetch } = useSession();
   const privateKey = useCryptoSession((s) => s.privateKey);
   const signOut = useSignOut();
   const [introDone, setIntroDone] = useState(false);
@@ -24,7 +24,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     return <Intro ready={!isPending} onDone={() => setIntroDone(true)} />;
   }
 
-  if (!session?.user) {
+  if (!user) {
     return (
       <AuthLayout key={view}>
         {view === 'login' ? (
@@ -46,7 +46,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!session.user.publicKey) {
+  if (!user.publicKey) {
     return <PassphraseSetupScreen onDone={() => void refetch()} />;
   }
 

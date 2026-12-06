@@ -1,9 +1,11 @@
 import { join } from 'node:path';
 import { colors } from '@myrooms/design-tokens';
 import { app, BrowserWindow } from 'electron';
+import { authClient } from './auth';
 import { registerCaptureIpc } from './capture';
 import { mainEnv } from './env';
 import { applySecurityPolicy } from './security';
+import { registerUsersIpc } from './users-ipc';
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -25,6 +27,22 @@ function createWindow(): void {
 
   win.once('ready-to-show', () => win.show());
 
+  // Diagnóstico: um renderer quebrado vira tela preta sem pista nenhuma. Erros e avisos do console,
+  // falha de carregamento e queda do processo vão para o log do main (stderr).
+  win.webContents.on('console-message', (event) => {
+    if (event.level === 'error' || event.level === 'warning') {
+      console.error(
+        `[renderer ${event.level}] ${event.message} (${event.sourceId}:${event.lineNumber})`,
+      );
+    }
+  });
+  win.webContents.on('did-fail-load', (_event, code, description, url) => {
+    console.error(`[renderer] falha ao carregar ${url}: ${code} ${description}`);
+  });
+  win.webContents.on('render-process-gone', (_event, details) => {
+    console.error(`[renderer] processo encerrado: ${details.reason}`);
+  });
+
   const devUrl = mainEnv.ELECTRON_RENDERER_URL;
   if (devUrl) {
     void win.loadURL(devUrl);
@@ -33,6 +51,10 @@ function createWindow(): void {
   }
 }
 
+// SSO pelo navegador do sistema: registra o scheme `dev.myrooms.desktop://` e as pontes de auth.
+// Precisa rodar antes do `ready` (o scheme é registrado como privilegiado).
+authClient.setupMain();
+
 void app.whenReady().then(() => {
   // Empacotado, o ícone vem do bundle (electron-builder). Em dev, aplica o mesmo no Dock.
   if (process.platform === 'darwin' && !app.isPackaged) {
@@ -40,6 +62,7 @@ void app.whenReady().then(() => {
   }
   applySecurityPolicy();
   registerCaptureIpc();
+  registerUsersIpc();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

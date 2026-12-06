@@ -1,15 +1,7 @@
-import type { MyroomsBridge } from '../../main/bridge-types';
+import type { AuthBridges, MyroomsBridge } from '../../main/bridge-types';
 
 declare global {
-  interface Window {
+  interface Window extends AuthBridges {
     readonly myrooms: MyroomsBridge;
-  }
-
-  interface ImportMetaEnv {
-    readonly VITE_API_URL?: string;
-  }
-
-  interface ImportMeta {
-    readonly env: ImportMetaEnv;
   }
 }
