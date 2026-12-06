@@ -26,5 +26,19 @@ export const friendsRoutes: FastifyPluginCallback<FriendsRoutesOptions> = (app, 
     return reply.status(accepted ? 200 : 201).send(friendship);
   });
 
+  app.patch<{ Params: { id: string } }>('/:id', async (request, reply) => {
+    const result = await opts.service.respond(
+      sessionUserId(request),
+      request.params.id,
+      request.body,
+    );
+    return result ? reply.send(result) : reply.status(204).send();
+  });
+
+  app.delete<{ Params: { id: string } }>('/:id', async (request, reply) => {
+    await opts.service.remove(sessionUserId(request), request.params.id);
+    return reply.status(204).send();
+  });
+
   done();
 };

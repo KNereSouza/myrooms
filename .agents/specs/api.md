@@ -20,9 +20,11 @@ Base local: `http://localhost:3000`. Tudo responde JSON (`content-type: applicat
 | POST   | `/api/admin/allowlist` | sessão + admin      | `createAllowedEmailInputSchema` → `201 AllowedEmail`     | `features/admin`   |
 | DELETE | `/api/admin/allowlist/:id` | sessão + admin  | `204`                                                    | `features/admin`   |
 | POST   | `/api/friends/requests` | sessão             | `sendFriendRequestInputSchema` → `201 Friendship` (`pending`) ou `200` (`accepted`, se o outro já tinha pedido) | `features/friends` |
+| PATCH  | `/api/friends/:id`     | sessão              | `respondFriendRequestInputSchema` → `200 Friendship` (`accept`, `block`) ou `204` (`reject`) | `features/friends` |
+| DELETE | `/api/friends/:id`     | sessão              | `204`: desfaz amizade, cancela pedido enviado ou desbloqueia | `features/friends` |
 | GET    | `/ws`                  | sessão + `Origin`   | WebSocket (ver abaixo)                                   | `shared/ws`        |
 
-Rotas planejadas para a v0.1 (ainda não existem): o resto de `/api/friends/*` (responder, desfazer, listar), `/api/rooms/*`, `/api/messages/*`, `/api/storage/presign`, `/api/calls/token`,
+Rotas planejadas para a v0.1 (ainda não existem): `GET /api/friends` (listar), `/api/rooms/*`, `/api/messages/*`, `/api/storage/presign`, `/api/calls/token`,
 `/api/calls/webhook`. Ver `v0.1-core.md`.
 
 ### `POST /api/friends/requests`
@@ -37,6 +39,22 @@ Corpo `{ "addresseeEmail": "bia@example.com" }` (aparado e em minúsculas). Spec
 | `404 USER_NOT_FOUND` | e-mail sem conta **ou** quem bloqueou você (a rota não revela qual) |
 | `409 USER_BLOCKED` / `ALREADY_REQUESTED` / `ALREADY_FRIENDS` | você bloqueou o usuário / pedido pendente / já são amigos |
 | `429 RATE_LIMITED` | mais de 10 pedidos por minuto por usuário (contador no Valkey) |
+
+### `PATCH` e `DELETE /api/friends/:id`
+
+`:id` é o id da amizade (UUID; outro formato responde `400`). **Terceiros e o usuário bloqueado recebem
+`404 NOT_FOUND`**: a rota não revela que a linha existe nem que houve bloqueio.
+
+| Chamada | Quem | Resultado |
+| ------- | ---- | --------- |
+| `PATCH {action:'accept'}` | destinatário de um pedido pendente | `200 accepted` |
+| `PATCH {action:'reject'}` | destinatário de um pedido pendente | `204`, linha apagada, quem pediu não é avisado |
+| `PATCH {action:'block'}` | qualquer parte, pedido pendente ou amizade | `200 blocked`, o bloqueador vira `requesterId`; repetir é idempotente |
+| `DELETE` | qualquer parte (no bloqueio, só o bloqueador) | `204`, linha apagada |
+
+Erros: `403 FORBIDDEN` (quem pediu tentando aceitar/recusar o próprio pedido), `409 NOT_PENDING`
+(aceitar/recusar o que não está pendente), `404 NOT_FOUND`, `400 VALIDATION_ERROR`. Os eventos WS
+dessas mudanças chegam no passo 6 da spec.
 
 ### Better Auth (`/api/auth/*`)
 

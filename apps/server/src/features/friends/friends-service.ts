@@ -1,4 +1,9 @@
-import { type Friendship, sendFriendRequestInputSchema } from '@myrooms/shared-types';
+import {
+  type Friendship,
+  respondFriendRequestInputSchema,
+  sendFriendRequestInputSchema,
+  uuidSchema,
+} from '@myrooms/shared-types';
 import { HttpError } from '../../shared/http/index';
 import type { FriendsStore } from './friends-store';
 
@@ -45,6 +50,36 @@ async function resolveTarget(store: FriendsStore, actorId: string, input: unknow
   return target;
 }
 
+const notVisible = () => new HttpError(404, 'NOT_FOUND', 'amizade não encontrada');
+
+/**
+ * Acha a linha para quem age. Terceiros e o usuário bloqueado recebem o mesmo 404: a rota não
+ * revela que a linha existe nem que houve bloqueio.
+ */
+async function visibleRow(store: FriendsStore, actorId: string, rawId: string) {
+  const id = uuidSchema.safeParse(rawId);
+  if (!id.success) {
+    throw new HttpError(400, 'VALIDATION_ERROR', 'id inválido');
+  }
+  const row = await store.findById(id.data);
+  const isParty = row && (row.requesterId === actorId || row.addresseeId === actorId);
+  const hiddenByBlock = row?.status === 'blocked' && row.requesterId !== actorId;
+  if (!row || !isParty || hiddenByBlock) {
+    throw notVisible();
+  }
+  return row;
+}
+
+/** Aceitar e recusar valem só para pedido pendente e só para o destinatário. */
+function assertAddresseeOfPending(actorId: string, row: Friendship): void {
+  if (row.status !== 'pending') {
+    throw new HttpError(409, 'NOT_PENDING', 'o pedido não está pendente');
+  }
+  if (row.addresseeId !== actorId) {
+    throw new HttpError(403, 'FORBIDDEN', 'só quem recebeu o pedido pode responder');
+  }
+}
+
 /**
  * Regras de amizade (spec `amigos-presenca.md`). Pedir amizade a quem não existe e a quem
  * bloqueou você responde igual, para a rota não revelar contas nem bloqueios.
@@ -74,6 +109,38 @@ export function createFriendsService(deps: { store: FriendsStore }) {
         }
       }
       throw new HttpError(409, 'CONFLICT', 'tente novamente');
+    },
+
+    /** `accept` e `block` devolvem a linha; `reject` apaga e devolve `null`. */
+    async respond(actorId: string, rawId: string, input: unknown): Promise<Friendship | null> {
+      const parsed = respondFriendRequestInputSchema.safeParse(input);
+      if (!parsed.success) {
+        throw new HttpError(400, 'VALIDATION_ERROR', 'entrada inválida', parsed.error.issues);
+      }
+      const row = await visibleRow(store, actorId, rawId);
+      switch (parsed.data.action) {
+        case 'accept': {
+          assertAddresseeOfPending(actorId, row);
+          return store.accept(row.id) ?? Promise.reject(notVisible());
+        }
+        case 'reject': {
+          assertAddresseeOfPending(actorId, row);
+          if (!(await store.removePending(row.id))) {
+            throw new HttpError(409, 'NOT_PENDING', 'o pedido não está pendente');
+          }
+          return null;
+        }
+        case 'block': {
+          const otherId = row.requesterId === actorId ? row.addresseeId : row.requesterId;
+          return store.block(row.id, actorId, otherId);
+        }
+      }
+    },
+
+    /** Desfaz amizade, cancela pedido enviado ou desbloqueia (o bloqueado nem enxerga a linha). */
+    async remove(actorId: string, rawId: string): Promise<void> {
+      const row = await visibleRow(store, actorId, rawId);
+      await store.remove(row.id);
     },
   };
 }

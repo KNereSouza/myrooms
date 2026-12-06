@@ -16,6 +16,13 @@ export interface FriendsStore {
   insertPending(requesterId: string, addresseeId: string): Promise<Friendship | null>;
   /** Marca como aceita só se ainda estiver pendente. `null` se mudou no meio. */
   accept(id: string): Promise<Friendship | null>;
+  findById(id: string): Promise<Friendship | null>;
+  /** Apaga a linha só se ainda estiver pendente (recusa). `false` se mudou no meio. */
+  removePending(id: string): Promise<boolean>;
+  /** Apaga a linha em qualquer status (desfazer, cancelar, desbloquear). */
+  remove(id: string): Promise<void>;
+  /** Vira `blocked` com o bloqueador em `requesterId` (reescreve a direção se preciso). */
+  block(id: string, blockerId: string, blockedId: string): Promise<Friendship | null>;
 }
 
 type Row = typeof schema.friendships.$inferSelect;
@@ -62,6 +69,28 @@ export function drizzleFriendsStore(db: Db): FriendsStore {
         .update(f)
         .set({ status: 'accepted' })
         .where(and(eq(f.id, id), eq(f.status, 'pending')))
+        .returning();
+      return row ? toFriendship(row) : null;
+    },
+    async findById(id) {
+      const [row] = await db.select().from(f).where(eq(f.id, id)).limit(1);
+      return row ? toFriendship(row) : null;
+    },
+    async removePending(id) {
+      const rows = await db
+        .delete(f)
+        .where(and(eq(f.id, id), eq(f.status, 'pending')))
+        .returning({ id: f.id });
+      return rows.length > 0;
+    },
+    async remove(id) {
+      await db.delete(f).where(eq(f.id, id));
+    },
+    async block(id, blockerId, blockedId) {
+      const [row] = await db
+        .update(f)
+        .set({ status: 'blocked', requesterId: blockerId, addresseeId: blockedId })
+        .where(eq(f.id, id))
         .returning();
       return row ? toFriendship(row) : null;
     },
