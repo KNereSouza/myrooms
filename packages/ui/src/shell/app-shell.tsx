@@ -40,32 +40,20 @@ export function AppShell({
           <nav aria-label={navLabel} className="flex flex-col gap-1">
             {nav}
           </nav>
-          {onCollapsedChange ? (
-            <div>
-              <Button
-                variant="link"
-                size="sm"
-                brackets={false}
-                aria-label="esconder a barra lateral"
-                onClick={() => onCollapsedChange(true)}
-              >
-                « ocultar
-              </Button>
-            </div>
-          ) : null}
           {footer ? <div className="mt-auto flex flex-col gap-3">{footer}</div> : null}
         </aside>
       )}
       <main className="relative min-w-0 flex-1 p-6">
-        {collapsed && onCollapsedChange ? (
+        {onCollapsedChange ? (
           <Button
             variant="link"
             size="sm"
-            aria-label="mostrar a barra lateral"
+            brackets={false}
+            aria-expanded={!collapsed}
             className="mb-4"
-            onClick={() => onCollapsedChange(false)}
+            onClick={() => onCollapsedChange(!collapsed)}
           >
-            menu
+            {collapsed ? 'mostrar menu' : 'ocultar menu'}
           </Button>
         ) : null}
         {children}
