@@ -70,9 +70,9 @@ A maior parte da confiança vem de **testes de integração**; unitários só pa
 | Pacote | Piso (linhas / branches) | Observação |
 | ------ | ------------------------ | ---------- |
 | `crypto-core` | 90 / 80 | base do E2EE |
-| `server` | 92 / 78 | lacuna conhecida: sessão/banimento, desktop e limite de taxa (spec `auth-integracao`) |
+| `server` | 96 / 91 | piso por métrica no `vitest.config.ts` (linhas e statements 96, funções 93, branches 91) |
 | `design-tokens` | 95 / 88 | |
-| `shared-types` | 80 / 85 | |
+| `shared-types` | 89 / 95 | inclui o estado puro de amigos e presença dos clientes |
 
 - O piso **só sobe**. Subiu a cobertura, suba o piso no `vitest.config.ts` do pacote no mesmo PR.
   Baixar exige justificativa no PR.
