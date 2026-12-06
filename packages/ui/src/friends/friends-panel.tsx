@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { AsciiAvatar } from '../ascii-avatar/ascii-avatar';
 import { Button } from '../button/button';
 import { Card } from '../card/card';
-import { ChipGroup } from '../chip/chip';
 import { ConfirmDialog } from '../dialog/confirm-dialog';
 import { Heading } from '../heading/heading';
 import { Loading } from '../loading/loading';
@@ -33,10 +32,6 @@ export interface FriendsPanelProps {
   loaded: boolean;
   /** Falha ao carregar a lista. */
   error?: string | null | undefined;
-  /** Conexão em tempo real aberta (sem ela a presença pode estar velha). */
-  connected: boolean;
-  ownPresence: OwnPresence;
-  onOwnPresenceChange: (status: OwnPresence) => void;
   friends: FriendWithPresence[];
   incoming: FriendRowData[];
   outgoing: FriendRowData[];
@@ -55,11 +50,6 @@ const PRESENCE_LABEL: Record<FriendPresence, string> = {
   away: 'ausente',
   offline: 'offline',
 };
-
-const OWN_OPTIONS = [
-  { value: 'online', label: 'online' },
-  { value: 'away', label: 'ausente' },
-] as const;
 
 /** Estado da pessoa: sempre com rótulo em texto; só `online` usa a cor `ok`. */
 function PresenceLabel({ presence }: { presence: FriendPresence }) {
@@ -249,22 +239,9 @@ export function FriendsPanel(props: FriendsPanelProps) {
 
   return (
     <section aria-label="amigos" className="flex w-full max-w-2xl flex-col gap-8">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-2">
-          <Heading level={1} prefix={null}>
-            amigos
-          </Heading>
-          <TerminalLine tone={props.connected ? 'ok' : 'muted'}>
-            {props.connected ? 'conectado' : 'sem conexão em tempo real. tentando de novo...'}
-          </TerminalLine>
-        </div>
-        <ChipGroup
-          label="o seu status"
-          options={OWN_OPTIONS}
-          value={props.ownPresence}
-          onChange={props.onOwnPresenceChange}
-        />
-      </header>
+      <Heading level={1} prefix={null}>
+        amigos
+      </Heading>
 
       <FriendRequestForm onRequest={props.onRequest} />
 

@@ -67,6 +67,20 @@ export interface MyroomsBridge {
     /** `DELETE /api/friends/:id`: desfaz, cancela o pedido ou desbloqueia. */
     remove(id: string): Promise<ApiResult<null>>;
   };
+  account: {
+    /** `GET /api/account/sessions`: sessões ativas (a atual primeiro). Nunca traz token. */
+    listSessions(): Promise<ApiResult<import('@myrooms/shared-types').AccountSession[] | null>>;
+    /** `DELETE /api/account/sessions/:id` (409 se for a atual, 404 se não for sua). */
+    revokeSession(id: string): Promise<ApiResult<null>>;
+    /** `DELETE /api/account/sessions`: encerra todas as outras. */
+    revokeOthers(): Promise<ApiResult<import('@myrooms/shared-types').RevokeOthersResult | null>>;
+    /** `PUT /api/users/me/vault`: grava o cofre recifrado com a nova frase-senha. */
+    changeVault(input: import('@myrooms/shared-types').ChangeVaultInput): Promise<ApiResult<null>>;
+  };
+  system: {
+    /** Segundos desde a última atividade do usuário **no sistema** (teclado/mouse, em qualquer app). */
+    idleSeconds(): Promise<number>;
+  };
   /** Conexão em tempo real (`/ws`), mantida pelo main com o cookie da sessão. */
   realtime: {
     start(): Promise<void>;
@@ -74,6 +88,8 @@ export interface MyroomsBridge {
     setPresence(status: import('@myrooms/shared-types').SettablePresence): Promise<void>;
     onEvent(cb: (event: import('@myrooms/shared-types').ServerWsEvent) => void): () => void;
     onConnection(cb: (up: boolean) => void): () => void;
+    /** O servidor encerrou de vez: sessão encerrada em outro aparelho ou conta banida. */
+    onEnded(cb: (reason: 'session' | 'banned') => void): () => void;
   };
   media: {
     /** Lista telas/janelas via `desktopCapturer.getSources` (processo main). */
@@ -100,4 +116,10 @@ export const IPC = {
   realtimeSetPresence: 'realtime:set-presence',
   realtimeEvent: 'realtime:event',
   realtimeConnection: 'realtime:connection',
+  realtimeEnded: 'realtime:ended',
+  accountSessions: 'account:sessions',
+  accountRevokeSession: 'account:revoke-session',
+  accountRevokeOthers: 'account:revoke-others',
+  accountChangeVault: 'account:change-vault',
+  systemIdleSeconds: 'system:idle-seconds',
 } as const;

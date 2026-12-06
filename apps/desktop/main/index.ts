@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { colors } from '@myrooms/design-tokens';
 import { app, BrowserWindow } from 'electron';
+import { registerAccountIpc } from './account-ipc';
 import { authClient } from './auth';
 import { registerCaptureIpc } from './capture';
 import { mainEnv } from './env';
@@ -66,6 +67,7 @@ void app.whenReady().then(() => {
   registerCaptureIpc();
   registerUsersIpc();
   registerFriendsIpc();
+  registerAccountIpc();
   registerRealtimeIpc();
   createWindow();
   app.on('activate', () => {

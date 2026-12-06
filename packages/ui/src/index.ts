@@ -4,6 +4,10 @@
  */
 export { AccountCard, type AccountCardProps } from './account/account-card';
 export {
+  ChangePassphraseForm,
+  type ChangePassphraseFormProps,
+} from './account/change-passphrase-form';
+export {
   type AllowlistEntry,
   AllowlistScreen,
   type AllowlistScreenProps,
