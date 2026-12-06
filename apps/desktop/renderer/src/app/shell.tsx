@@ -1,5 +1,5 @@
 import { badgeLabel } from '@myrooms/client-core';
-import { AppShell, Backdrop, NavItem, ProfileOverview } from '@myrooms/ui';
+import { AppShell, Backdrop, NavItem, ProfileOverview, Wordmark } from '@myrooms/ui';
 import { useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { useStore } from 'zustand';
@@ -36,7 +36,7 @@ export function Shell() {
     <>
       <Backdrop variant="dots" position="fixed" />
       <AppShell
-        brand={<span className="font-mono text-sm font-bold lowercase text-fg">myrooms</span>}
+        brand={<Wordmark mode="loop" size="xs" byline={false} />}
         collapsed={collapsed}
         onCollapsedChange={setCollapsed}
         nav={ITEMS.map((item) => {
