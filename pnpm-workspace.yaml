@@ -4,6 +4,10 @@ packages:
 allowBuilds:
   esbuild: true
   lefthook: true
+  # Dependências do testcontainers: aceleradores nativos opcionais (há fallback em JS).
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
 permissions:
   "@swc/core":
     build: false
