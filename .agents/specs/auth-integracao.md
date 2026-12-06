@@ -99,8 +99,8 @@ Cada linha vira pelo menos um teste de integração (`auth.int.spec.ts`, salvo i
 | # | Dado | Quando | Então |
 | - | ---- | ------ | ----- |
 | 26 | `?client_id=electron` em `sign-in/social` | requisição | `callbackURL` e `errorCallbackURL` viram `/auth/desktop` (hook `withDesktopReturn`); sem `client_id`, intocados |
-| 27 | código de uso único válido + PKCE | `POST /api/auth/electron/token` | devolve sessão; o **segundo uso do mesmo código** é recusado |
-| 28 | `Origin` do plugin Expo | `get-session` com cabeçalho de autorização do mobile | sessão reconhecida (a confirmar o formato na Fase 0) |
+| 27 | código de uso único válido + PKCE | `POST /api/auth/electron/token` | devolve sessão, usuário e cookie válidos; o **segundo uso** do código, `state` diferente, código vencido, sessão de origem encerrada e código inventado são recusados; **verifier errado** é recusado (400) e **queima o código** (a tentativa seguinte, mesmo certa, dá 404) |
+| 28 | requisição do app mobile (sem `Origin`, com `expo-origin`) | `sign-out` com cookie | `expo-origin: myrooms://` é aceito (o plugin Expo copia para `Origin`); um `expo-origin` estranho recebe `403`. O repasse do cookie no redirect do callback (`?cookie=`) depende do IdP falso (Fase 5) |
 
 ### Limite de taxa (Fase 5)
 
@@ -130,7 +130,7 @@ Cada fase: teste primeiro e **visto falhando pelo motivo certo**, mínimo para p
 | 1 | **Cadastro e allowlist**: linhas 1 a 8 | `auth-signup.int.spec.ts` | integração |
 | 2 ✅ | **Segurança do cadastro**: linhas 9 a 12 (PRs 2a, 2b e 2c) | `auth-security.int.spec.ts` | integração |
 | 3 ✅ | **Sessão e banimento**: linhas 13 a 21 (PRs 3a e 3b) | `auth-session.int.spec.ts` | integração |
-| 4 | **Adaptador HTTP** (22 a 25) e **desktop/mobile** (26 a 28) | `auth-routes.int.spec.ts`, `auth-desktop.int.spec.ts` | integração |
+| 4 ✅ | **Adaptador HTTP** (22 a 25) e **desktop/mobile** (26 a 28), PRs 4a e 4b | `auth-routes.int.spec.ts`, `auth-desktop.int.spec.ts` | integração |
 | 5 | **Limite de taxa** (29 e 30); fluxo com IdP falso (C) **só se** sobrar lacuna de `?error=`/state | `auth-rate-limit.int.spec.ts` | integração |
 | 6 | **Fechamento**: subir o piso do server (de 85/68 para 90/75), `testing-workflow.md` e ADR 009 atualizados, spec marcada como implementada | piso de cobertura | CI |
 

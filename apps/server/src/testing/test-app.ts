@@ -37,6 +37,8 @@ export interface IdTokenLogin {
   claims?: Record<string, unknown>;
   /** Campos extras no corpo do `sign-in/social` (um cliente hostil). */
   body?: Record<string, unknown>;
+  /** Query string do `sign-in/social` (ex.: `?client_id=electron&state=…`). */
+  query?: string;
   /** Cabeçalhos da requisição (ex.: `origin`, `cookie`); sobrescrevem o padrão. */
   headers?: Record<string, string>;
 }
@@ -161,7 +163,7 @@ export async function startTestApp(options: StartTestAppOptions = {}): Promise<T
     async signInWithIdToken(login) {
       const res = await app.inject({
         method: 'POST',
-        url: '/api/auth/sign-in/social',
+        url: `/api/auth/sign-in/social${login.query ?? ''}`,
         headers: {
           origin: env.CORS_ORIGINS[0] ?? '',
           'content-type': 'application/json',
