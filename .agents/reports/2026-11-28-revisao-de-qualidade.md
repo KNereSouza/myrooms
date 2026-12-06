@@ -53,8 +53,11 @@ Conventional Commits e CI.
 ## Pendências (não bloqueiam; próximas tarefas)
 
 1. **Aviso de render concorrente no `AuthGate` do mobile (Android):** React se recupera, mas a causa
-   não foi isolada; investigar com build de desenvolvimento (stack completo no Metro).
-2. **Splash do iOS** sem o ícone/cor da marca após prebuild sem `--clean`.
+   não foi isolada. Reproduzido em 2026-12-05: aparece uma vez, na primeira renderização, com o stack
+   só em `AuthGate` (build minificado esconde o erro original). Suspeita, não confirmada: o store de
+   sessão do Better Auth atualizando durante o render enquanto o `SecureStore` carrega. Para isolar:
+   build de desenvolvimento com Metro (stack completo).
+2. ~~**Splash do iOS**~~ resolvida: era prebuild sem `--clean`; verificada no simulador.
 3. **SSO no desktop empacotado:** hoje redireciona a própria janela (funciona em dev). Empacotado,
    o certo é abrir o navegador do sistema e voltar por deep link (`myrooms://`).
 4. **`use-social-sign-in` duplicado** entre desktop e admin (web). Pequeno; extrair se crescer.
@@ -63,7 +66,7 @@ Conventional Commits e CI.
 6. **Cobertura** só tem threshold no `crypto-core`; estender ao server quando as features entrarem.
 7. **dependency-cruiser com parser SWC (obsoleto):** trocar para `parser: 'tsc'` quando o
    TypeScript 7.1 for estável (hoje só beta) e remover `@swc/core`.
-8. **Sem testes nos apps `mobile` e `admin`:** a lógica de auth deles (porta de entrada, envio de
+8. ~~**Sem testes nos apps `mobile` e `admin`:**~~ resolvida (`resolveAuthStep` em shared-types): a lógica de auth deles (porta de entrada, envio de
    chaves) não tem teste. Extrair o que é lógica pura e testar com Vitest.
 
 ## Ajuste pós-revisão
