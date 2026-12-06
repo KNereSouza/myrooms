@@ -5,8 +5,9 @@ set -uo pipefail
 msg_file="${1:?uso: commit-msg.sh <arquivo-da-mensagem>}"
 subject="$(head -n1 "$msg_file")"
 
-# Merge/revert/fixup gerados pelo git passam.
-[[ "$subject" =~ ^(Merge|Revert|fixup!|squash!) ]] && exit 0
+# Commits de merge e de revert gerados pelo git passam. (fixup!/squash! não: o projeto não usa
+# rebase, então esses commits nunca seriam absorvidos.)
+[[ "$subject" =~ ^(Merge|Revert) ]] && exit 0
 
 types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
 if ! [[ "$subject" =~ ^($types)(\([a-z0-9-]+\))?!?:\ .+ ]]; then

@@ -136,7 +136,8 @@ Git hooks: `pre-commit` → Biome nos arquivos staged + segredos; `commit-msg` �
 ## Roadmap e contribuição
 
 O caminho até a v0.1 está em [`.agents/specs/v0.1-roadmap.md`](.agents/specs/v0.1-roadmap.md). Cada fase
-é entregue em branch `fase-<n>/<assunto>` com PR para `main` (squash, CI verde).
+é entregue em branch `fase-<n>/<assunto>` com PR para `main` (**merge commit**, CI verde). O histórico é
+imutável: sem rebase, cherry-pick, amend ou push forçado — branches são atualizadas com `git merge`.
 
 ## Trabalhando com agentes de código
 
