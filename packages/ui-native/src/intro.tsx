@@ -62,7 +62,7 @@ export function Intro({ onDone, ready = true }: IntroProps) {
     >
       <CipherRain gutter={SCREEN_GUTTER} />
       <Wordmark mode="reveal" size="lg" />
-      {elapsed && !ready ? <Loading label="conectando..." /> : null}
+      {elapsed && !ready ? <Loading label="conectando" /> : null}
     </Pressable>
   );
 }

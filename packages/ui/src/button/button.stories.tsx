@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Backdrop } from '../backdrop/backdrop';
 import { Button } from './button';
 
 const meta = {
@@ -33,6 +34,18 @@ export const ActionRow: Story = {
       <Button size="sm" tone="danger">
         excluir
       </Button>
+    </div>
+  ),
+};
+
+/** O fundo do botão é `bg` translúcido com blur: o padrão atrás aparece suavizado. */
+export const OverBackdrop: Story = {
+  render: () => (
+    <div className="relative flex min-h-48 items-center justify-center overflow-hidden p-8">
+      <Backdrop variant="dots" />
+      <div className="relative">
+        <Button>entrar na sala</Button>
+      </div>
     </div>
   ),
 };

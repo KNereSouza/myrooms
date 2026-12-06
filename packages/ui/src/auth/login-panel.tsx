@@ -60,7 +60,7 @@ export function LoginPanel({
 }: LoginPanelProps) {
   return (
     <section className={cx('flex flex-col gap-6', className)} {...rest}>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3">
         <Heading level={1}>entrar</Heading>
         <TerminalLine>acesso só por convite</TerminalLine>
       </div>

@@ -1,0 +1,155 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { View } from 'react-native';
+import { fn } from 'storybook/test';
+import { AccountCard } from './account-card';
+import { AuthLayout, LoginPanel, PassphraseSetupForm, RegisterPanel, UnlockForm } from './auth';
+import { Backdrop } from './backdrop';
+import { Heading } from './heading';
+import { Intro } from './intro';
+import { TerminalLine } from './terminal-line';
+import { SCREEN_GUTTER, spacing } from './theme';
+
+const meta = {
+  title: 'Telas',
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+// Substitutos das regras do @myrooms/crypto-core (o design system não conhece o domínio).
+const validate = (passphrase: string, confirmation: string) => {
+  if (passphrase.length < 12) {
+    return 'a frase-senha precisa de pelo menos 12 caracteres';
+  }
+  if (passphrase !== confirmation) {
+    return 'as frases-senha não conferem';
+  }
+  return null;
+};
+const SAMPLES = [
+  'cadeira-nuvem-tropa-ferro-lince-poeira',
+  'abacate-zumbido-acervo-lince-tropa-aclive',
+];
+let sample = 0;
+const generate = () => SAMPLES[sample++ % SAMPLES.length] ?? '';
+const setupProps = {
+  onSubmit: fn(),
+  validate,
+  generate,
+  copy: fn(() => Promise.resolve()),
+  minLength: 12,
+};
+const STATUS = 'mobile scaffold // screen share 1080p60';
+
+export const IntroScreen: Story = {
+  name: 'Intro',
+  render: () => <Intro onDone={fn()} />,
+};
+
+export const IntroConnecting: Story = {
+  name: 'Intro (aguardando a sessão)',
+  render: () => <Intro onDone={fn()} ready={false} />,
+};
+
+export const Login: Story = {
+  render: () => (
+    <AuthLayout>
+      <LoginPanel onProvider={fn()} onCreateAccount={fn()} />
+    </AuthLayout>
+  ),
+};
+
+export const LoginPending: Story = {
+  render: () => (
+    <AuthLayout>
+      <LoginPanel onProvider={fn()} onCreateAccount={fn()} pending="google" />
+    </AuthLayout>
+  ),
+};
+
+export const LoginNotInvited: Story = {
+  render: () => (
+    <AuthLayout>
+      <LoginPanel
+        onProvider={fn()}
+        onCreateAccount={fn()}
+        error="este e-mail não foi convidado. peça acesso a um admin."
+      />
+    </AuthLayout>
+  ),
+};
+
+export const Register: Story = {
+  render: () => (
+    <AuthLayout>
+      <RegisterPanel onProvider={fn()} onBack={fn()} />
+    </AuthLayout>
+  ),
+};
+
+export const PassphraseSetup: Story = {
+  render: () => (
+    <AuthLayout>
+      <PassphraseSetupForm {...setupProps} />
+    </AuthLayout>
+  ),
+};
+
+export const PassphraseSetupGenerating: Story = {
+  render: () => (
+    <AuthLayout>
+      <PassphraseSetupForm {...setupProps} pending />
+    </AuthLayout>
+  ),
+};
+
+export const PassphraseSetupFailed: Story = {
+  render: () => (
+    <AuthLayout>
+      <PassphraseSetupForm
+        {...setupProps}
+        error="não foi possível salvar suas chaves. tente de novo."
+      />
+    </AuthLayout>
+  ),
+};
+
+export const Unlock: Story = {
+  render: () => (
+    <AuthLayout>
+      <UnlockForm onSubmit={fn()} onSignOut={fn()} />
+    </AuthLayout>
+  ),
+};
+
+export const UnlockWrongPassphrase: Story = {
+  render: () => (
+    <AuthLayout>
+      <UnlockForm onSubmit={fn()} onSignOut={fn()} error="frase-senha incorreta." />
+    </AuthLayout>
+  ),
+};
+
+/** Home do mobile (scaffold da Fase 0): título, linha de status e o cartão da conta. */
+export const Home: Story = {
+  render: () => (
+    <View
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: spacing[8],
+        paddingHorizontal: SCREEN_GUTTER,
+      }}
+    >
+      <Backdrop variant="dots" />
+      <View style={{ alignItems: 'center', gap: spacing[2] }}>
+        <Heading level={1} prefix={null}>
+          myrooms
+        </Heading>
+        <TerminalLine>{STATUS}</TerminalLine>
+      </View>
+      <AccountCard name="Ana Souza" email="ana@exemplo.com" onSignOut={fn()} />
+    </View>
+  ),
+};

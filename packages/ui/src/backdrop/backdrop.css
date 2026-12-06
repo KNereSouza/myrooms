@@ -7,6 +7,35 @@
   animation: mr-spark var(--mr-spark-ms) ease-in-out var(--mr-spark-delay) infinite;
 }
 
+/* Letra que aparece por cima do ponto durante o brilho. */
+.mr-glyph {
+  position: relative;
+  display: inline-block;
+}
+
+.mr-glyph::after {
+  content: attr(data-glyph);
+  position: absolute;
+  inset: 0;
+  color: var(--mr-muted);
+  background: var(--mr-bg);
+  opacity: 0;
+  animation: mr-glyph var(--mr-spark-ms) ease-in-out var(--mr-spark-delay) infinite;
+}
+
+@keyframes mr-glyph {
+  0%,
+  88%,
+  96%,
+  100% {
+    opacity: 0;
+  }
+  91%,
+  93% {
+    opacity: 1;
+  }
+}
+
 @keyframes mr-spark {
   0%,
   86%,
@@ -33,6 +62,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mr-spark,
+  .mr-glyph::after,
   .mr-scanline {
     animation: none;
   }

@@ -11,6 +11,8 @@ export {
   dotRows,
   type FieldSpark,
   gridRows,
+  type PatternSpark,
+  patternSparks,
 } from './backdrops';
 export {
   ASCII_ROWS,
@@ -28,4 +30,12 @@ export {
   wordmarkMotion,
 } from './brand';
 export { contrastRatio } from './contrast';
+export {
+  LOADING_LABEL,
+  type LoadingFrame,
+  loadingFrame,
+  loadingMotion,
+  typedText,
+  typewriterMotion,
+} from './text-motion';
 export * from './tokens';

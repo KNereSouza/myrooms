@@ -30,11 +30,11 @@ export function RegisterPanel({
 }: RegisterPanelProps) {
   return (
     <section className={cx('flex flex-col gap-6', className)} {...rest}>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3">
         <Heading level={1}>criar conta</Heading>
-        <TerminalLine tone="fg">{`passo 1/${totalSteps} -- entre com o e-mail convidado`}</TerminalLine>
+        <TerminalLine tone="fg">{`passo 1/${totalSteps}: entre com o e-mail convidado`}</TerminalLine>
       </div>
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-3">
         <TerminalLine>
           o myrooms é por convite: só e-mails liberados por um admin entram.
         </TerminalLine>

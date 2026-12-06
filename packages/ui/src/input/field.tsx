@@ -12,7 +12,7 @@ export interface FieldChromeProps {
 /** Rótulo + controle + dica/erro. Interno: usado por `Input` e `TextArea`. */
 export function FieldChrome({ id, label, hint, error, children }: FieldChromeProps) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       {label ? (
         <label htmlFor={id} className="text-xs lowercase text-muted">
           {label}

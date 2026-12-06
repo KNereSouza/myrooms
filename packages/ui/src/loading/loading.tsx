@@ -1,22 +1,30 @@
-import type { HTMLAttributes } from 'react';
+import { LOADING_LABEL, loadingFrame, loadingMotion } from '@myrooms/design-tokens';
+import { type HTMLAttributes, useEffect, useState } from 'react';
 import { cx } from '../lib/cx';
-
-/** Cursor `_` piscando (530 ms). Decorativo. */
-export function Cursor({ className }: { className?: string | undefined }) {
-  return (
-    <span aria-hidden="true" className={cx('animate-blink', className)}>
-      _
-    </span>
-  );
-}
+import { useReducedMotion } from '../lib/use-reduced-motion';
 
 export interface LoadingProps extends HTMLAttributes<HTMLParagraphElement> {
-  /** Texto opcional depois do prompt (`> conectando..._`). Sem texto: `> _`. */
+  /** Texto sem os pontos (`conectando`): eles são animados. Padrão: `carregando`. */
   label?: string | undefined;
 }
 
-/** Estado de carregamento da marca: `> _`. Sem spinner, sem skeleton. */
-export function Loading({ label, className, ...rest }: LoadingProps) {
+/**
+ * Estado de carregamento da marca: `> carregando...`. Os pontos repetem e, de tempos em tempos, o
+ * texto cifra e decifra. Sem spinner, sem skeleton. Com reduzir movimento, fica `carregando...`.
+ */
+export function Loading({ label = LOADING_LABEL, className, ...rest }: LoadingProps) {
+  const reduced = useReducedMotion();
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    if (reduced) {
+      return;
+    }
+    const id = setInterval(() => setTick((t) => t + 1), loadingMotion.tickMs);
+    return () => clearInterval(id);
+  }, [reduced]);
+
+  const frame = reduced ? { text: label, dots: '...' } : loadingFrame(label, tick);
   return (
     <p
       role="status"
@@ -24,9 +32,12 @@ export function Loading({ label, className, ...rest }: LoadingProps) {
       className={cx('font-mono text-sm text-muted', className)}
       {...rest}
     >
-      <span aria-hidden="true">&gt; </span>
-      {label ?? <span className="sr-only">carregando</span>}
-      <Cursor />
+      <span className="sr-only">{`${label}...`}</span>
+      <span aria-hidden="true">
+        {'> '}
+        {frame.text}
+        <span className="inline-block w-[3ch] text-left">{frame.dots}</span>
+      </span>
     </p>
   );
 }

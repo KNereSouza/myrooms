@@ -40,9 +40,9 @@ export function UnlockForm({
 
   return (
     <form className={cx('flex flex-col gap-6', className)} onSubmit={submit} noValidate {...rest}>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3">
         <Heading level={1}>desbloquear</Heading>
-        <TerminalLine tone="fg">cofre trancado -- digite sua frase-senha</TerminalLine>
+        <TerminalLine tone="fg">cofre trancado: digite sua frase-senha</TerminalLine>
       </div>
       <TerminalLine>a frase-senha abre suas chaves neste aparelho. ela não é enviada.</TerminalLine>
       <fieldset disabled={pending} className="m-0 flex flex-col gap-4 border-0 p-0">
@@ -56,13 +56,13 @@ export function UnlockForm({
         />
       </fieldset>
       {pending ? (
-        <Loading label="abrindo cofre..." />
+        <Loading label="abrindo cofre" />
       ) : (
         <Button type="submit" className="w-full" disabled={passphrase.length === 0}>
           desbloquear
         </Button>
       )}
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-3">
         <TerminalLine>esqueceu? sem a frase-senha o cofre não abre, nem por nós.</TerminalLine>
         <div>
           <Button type="button" variant="link" onClick={onSignOut} disabled={pending}>

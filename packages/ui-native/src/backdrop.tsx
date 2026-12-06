@@ -4,13 +4,15 @@ import {
   backdropMotion,
   cipherField,
   dotRows,
-  type FieldSpark,
   gridRows,
+  type PatternSpark,
+  patternSparks,
 } from '@myrooms/design-tokens';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useMemo, useRef } from 'react';
+import { Animated, Easing, Text, useWindowDimensions, View } from 'react-native';
 import { CipherRain } from './cipher-rain';
 import { FONT, fontSize, SCREEN_GUTTER, usePalette } from './theme';
+import { useReducedMotion } from './use-reduced-motion';
 
 /** Largura e altura de um caractere `xs` da Space Mono (aprox.), para posicionar o padrão. */
 const CHAR_W = fontSize.xs * 0.62;
@@ -23,14 +25,6 @@ export interface BackdropProps {
   /** Largura (pt) das faixas laterais de `field` e `rain`. Padrão: a margem das telas. */
   gutter?: number | undefined;
   seed?: number | undefined;
-}
-
-function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(true);
-  useEffect(() => {
-    void AccessibilityInfo.isReduceMotionEnabled().then(setReduced);
-  }, []);
-  return reduced;
 }
 
 function useLoop(durationMs: number, delayMs: number, enabled: boolean) {
@@ -57,31 +51,73 @@ function useLoop(durationMs: number, delayMs: number, enabled: boolean) {
   return value;
 }
 
-/** Padrão centralizado e cortado nas bordas (pontos, grade). */
-function Pattern({ rows, color }: { rows: string[]; color: string }) {
+/** Padrão centralizado e cortado nas bordas (pontos, grade), com brilhos esparsos. */
+function Pattern({
+  rows,
+  color,
+  sparks,
+  animate,
+}: {
+  rows: string[];
+  color: string;
+  sparks: PatternSpark[];
+  animate: boolean;
+}) {
   const width = BACKDROP_COLS * CHAR_W;
   return (
     <View style={{ position: 'absolute', top: 0, left: '50%', marginLeft: -width / 2, width }}>
       <Text style={{ color, fontFamily: FONT.regular, fontSize: fontSize.xs, lineHeight: LINE_H }}>
         {rows.join('\n')}
       </Text>
+      {animate
+        ? sparks.map((s) => (
+            <Spark
+              key={`${s.row}:${s.col}`}
+              place={{ top: s.row * LINE_H, left: s.col * CHAR_W, delayMs: s.delayMs }}
+              ch={s.glyph ?? rows[s.row]?.[s.col] ?? ''}
+              animate={animate}
+              cover={s.glyph !== null}
+            />
+          ))
+        : null}
     </View>
   );
 }
 
-/** Caractere que acende (`muted`) por cima do campo, com opacidade animada no thread nativo. */
-function Spark({ spark, ch, animate }: { spark: FieldSpark; ch: string; animate: boolean }) {
+interface SparkPlace {
+  top: number;
+  left?: number;
+  right?: number;
+  delayMs: number;
+}
+
+/**
+ * Caractere que acende (`muted`) por cima do padrão, com opacidade animada no thread nativo. Com
+ * `cover`, a letra aparece cobrindo o ponto que está embaixo.
+ */
+function Spark({
+  place,
+  ch,
+  animate,
+  cover = false,
+}: {
+  place: SparkPlace;
+  ch: string;
+  animate: boolean;
+  cover?: boolean;
+}) {
   const palette = usePalette();
-  const t = useLoop(backdropMotion.sparkMs, spark.delayMs, animate);
+  const t = useLoop(backdropMotion.sparkMs, place.delayMs, animate);
   const opacity = t.interpolate({ inputRange: [0, 0.86, 0.93, 1], outputRange: [0, 0, 1, 0] });
+  const { delayMs: _delay, ...position } = place;
   return (
     <Animated.Text
       style={{
         position: 'absolute',
-        top: spark.row * LINE_H,
-        [spark.side]: spark.col * CHAR_W,
+        ...position,
         opacity,
         color: palette.muted,
+        backgroundColor: cover ? palette.bg : undefined,
         fontFamily: FONT.regular,
         fontSize: fontSize.xs,
         lineHeight: LINE_H,
@@ -116,7 +152,7 @@ function Field({ gutter, seed, animate }: { gutter: number; seed: number; animat
         return (
           <Spark
             key={`${s.side}:${s.row}:${s.col}`}
-            spark={{ ...s, col }}
+            place={{ top: s.row * LINE_H, [s.side]: col * CHAR_W, delayMs: s.delayMs }}
             ch={lines[s.row]?.[s.col] ?? ''}
             animate={animate}
           />
@@ -127,14 +163,22 @@ function Field({ gutter, seed, animate }: { gutter: number; seed: number; animat
 }
 
 /** Pontos + uma linha que varre a tela devagar, de cima para baixo. */
-function Scan({ animate }: { animate: boolean }) {
+function Scan({
+  rows,
+  sparks,
+  animate,
+}: {
+  rows: string[];
+  sparks: PatternSpark[];
+  animate: boolean;
+}) {
   const palette = usePalette();
   const { height } = useWindowDimensions();
   const t = useLoop(backdropMotion.scanMs, 0, animate);
   const translateY = t.interpolate({ inputRange: [0, 1], outputRange: [-LINE_H, height] });
   return (
     <>
-      <Pattern rows={dotRows()} color={palette.border} />
+      <Pattern rows={rows} color={palette.border} sparks={sparks} animate={animate} />
       {animate ? (
         <Animated.Text
           numberOfLines={1}
@@ -164,6 +208,10 @@ function Scan({ animate }: { animate: boolean }) {
 export function Backdrop({ variant, gutter = SCREEN_GUTTER, seed = 11 }: BackdropProps) {
   const palette = usePalette();
   const reduced = useReducedMotion();
+  const dots = useMemo(() => dotRows(), []);
+  const grid = useMemo(() => gridRows(), []);
+  const dotSparks = useMemo(() => patternSparks(dots, seed), [dots, seed]);
+  const gridSparks = useMemo(() => patternSparks(grid, seed), [grid, seed]);
   if (variant === 'none') {
     return null;
   }
@@ -174,10 +222,14 @@ export function Backdrop({ variant, gutter = SCREEN_GUTTER, seed = 11 }: Backdro
       importantForAccessibility="no-hide-descendants"
       style={[FILL, { overflow: 'hidden' }]}
     >
-      {variant === 'dots' ? <Pattern rows={dotRows()} color={palette.border} /> : null}
-      {variant === 'grid' ? <Pattern rows={gridRows()} color={palette.border} /> : null}
+      {variant === 'dots' ? (
+        <Pattern rows={dots} color={palette.border} sparks={dotSparks} animate={!reduced} />
+      ) : null}
+      {variant === 'grid' ? (
+        <Pattern rows={grid} color={palette.border} sparks={gridSparks} animate={!reduced} />
+      ) : null}
       {variant === 'field' ? <Field gutter={gutter} seed={seed} animate={!reduced} /> : null}
-      {variant === 'scan' ? <Scan animate={!reduced} /> : null}
+      {variant === 'scan' ? <Scan rows={dots} sparks={dotSparks} animate={!reduced} /> : null}
       {variant === 'rain' ? <CipherRain gutter={gutter} seed={seed} /> : null}
     </View>
   );

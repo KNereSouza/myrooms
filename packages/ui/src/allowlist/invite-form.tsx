@@ -1,22 +1,26 @@
-import type { Role } from '@myrooms/shared-types';
-import { Button, ChipGroup, Input, TerminalLine } from '@myrooms/ui';
 import { type FormEvent, useState } from 'react';
+import { Button } from '../button/button';
+import { ChipGroup } from '../chip/chip';
+import { Input } from '../input/input';
+import { TerminalLine } from '../terminal-line/terminal-line';
+
+export type AllowlistRole = 'user' | 'admin';
 
 const ROLE_OPTIONS = [
   { value: 'user', label: 'user' },
   { value: 'admin', label: 'admin' },
 ] as const;
 
-interface InviteFormProps {
+export interface InviteFormProps {
   busy: boolean;
   /** Retorna `null` em caso de sucesso, ou a mensagem de erro. */
-  onInvite: (input: { email: string; role: Role }) => Promise<string | null>;
+  onInvite: (input: { email: string; role: AllowlistRole }) => Promise<string | null>;
 }
 
 /** Formulário de convite: e-mail + papel. Limpa o campo e confirma em `ok` ao convidar. */
 export function InviteForm({ busy, onInvite }: InviteFormProps) {
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState<Role>('user');
+  const [role, setRole] = useState<AllowlistRole>('user');
   const [error, setError] = useState<string | null>(null);
   const [invited, setInvited] = useState<string | null>(null);
 

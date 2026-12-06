@@ -12,6 +12,9 @@ const config: StorybookConfig = {
     '@storybook/addon-mcp',
   ],
   core: { disableTelemetry: true },
+  // Storybook do mobile (`packages/ui-native`), exibido na mesma barra lateral. Precisa estar rodando
+  // (`pnpm dev` sobe os dois).
+  refs: { mobile: { title: 'Mobile', url: 'http://localhost:6007' } },
   viteFinal: (cfg) => ({
     ...cfg,
     plugins: [...(cfg.plugins ?? []), tailwindcss()],

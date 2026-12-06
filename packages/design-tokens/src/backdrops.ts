@@ -10,16 +10,22 @@ export type BackdropVariant = (typeof BACKDROP_VARIANTS)[number];
 
 /** Para que serve cada variante. Documentação viva (Storybook e regra do design system). */
 export const backdropUsage: Record<BackdropVariant, string> = {
-  none: 'Fundo sólido. Telas densas de dados.',
-  dots: 'Pontos espaçados, estático. Padrão das telas de trabalho (painéis, listas).',
-  grid: 'Grade de cruzes, estática, ar de prancheta. Configurações e telas vazias.',
+  none: 'Preto total, sem animação. Telas densas de dados.',
+  dots: 'Pontos espaçados; alguns acendem e, de vez em quando, um vira letra. Padrão das telas de trabalho (painéis, listas).',
+  grid: 'Grade de cruzes, com alguns pontos que acendem. Ar de prancheta: configurações e telas vazias.',
   field: 'Ciphertext estático nas bordas, com alguns caracteres acendendo. Salas e chat.',
   scan: 'Pontos + uma linha de varredura lenta. Esperas: conectando, chamando.',
   rain: 'Chuva de ciphertext nas laterais. Só telas de entrada e acesso (intro, login).',
 };
 
-/** Variantes animadas (desligam a animação com reduced-motion). */
-export const ANIMATED_BACKDROPS: ReadonlySet<BackdropVariant> = new Set(['field', 'scan', 'rain']);
+/** Variantes animadas (desligam a animação com reduced-motion). Só `none` é estática. */
+export const ANIMATED_BACKDROPS: ReadonlySet<BackdropVariant> = new Set([
+  'dots',
+  'grid',
+  'field',
+  'scan',
+  'rain',
+]);
 
 /** Tamanho do padrão em caracteres. Grande o bastante para cobrir telas largas; o resto é cortado. */
 export const BACKDROP_COLS = 240;
@@ -104,6 +110,48 @@ export function cipherField(
     }
   }
   return { left, right, sparks };
+}
+
+export interface PatternSpark {
+  row: number;
+  col: number;
+  /** Atraso (ms) do brilho, para não acenderem juntos. */
+  delayMs: number;
+  /** Letra que aparece no lugar do ponto durante o brilho (`null`: só acende). */
+  glyph: string | null;
+}
+
+/**
+ * Sorteia `count` células de um padrão (pontos, grade) que acendem de vez em quando. Cerca de
+ * `glyphShare` delas viram uma letra de ciphertext durante o brilho. Determinístico pela semente.
+ */
+export function patternSparks(
+  rows: readonly string[],
+  seed = 11,
+  count = 36,
+  glyphShare = 0.3,
+): PatternSpark[] {
+  const cells: Array<{ row: number; col: number }> = [];
+  rows.forEach((line, row) => {
+    [...line].forEach((ch, col) => {
+      if (ch !== ' ') {
+        cells.push({ row, col });
+      }
+    });
+  });
+  const random = seededRandom(seed);
+  const sparks: PatternSpark[] = [];
+  for (let i = 0; i < count && cells.length > 0; i++) {
+    const [cell] = cells.splice(Math.floor(random() * cells.length), 1);
+    if (cell) {
+      sparks.push({
+        ...cell,
+        delayMs: Math.round(random() * backdropMotion.sparkMs),
+        glyph: random() < glyphShare ? randomCipherChar(random) : null,
+      });
+    }
+  }
+  return sparks;
 }
 
 /** Tempos das variantes animadas (ms). */

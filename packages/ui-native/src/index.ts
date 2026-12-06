@@ -2,6 +2,8 @@
  * @myrooms/ui-native — componentes React Native do design system (ADR 005).
  * Mesmos tokens e mesma voz do `@myrooms/ui` (web).
  */
+
+export { AccountCard, type AccountCardProps } from './account-card';
 export {
   AuthLayout,
   LoginPanel,
@@ -20,7 +22,7 @@ export { CipherRain, type CipherRainProps } from './cipher-rain';
 export { Heading, type HeadingProps } from './heading';
 export { Input, type InputProps } from './input';
 export { Intro, type IntroProps } from './intro';
-export { Cursor, Loading } from './loading';
+export { Loading } from './loading';
 export { MonoText, type MonoTextProps } from './mono-text';
 export { TerminalLine, type TerminalLineProps } from './terminal-line';
 export { FONT, type Palette, SCREEN_GUTTER, spacing, usePalette } from './theme';

@@ -40,8 +40,9 @@ const PADDING: Record<ButtonSize, string> = {
 };
 
 /**
- * Botão de colchetes: `[verbo]`. Sem ícone, preenchimento, raio ou escala.
- * Idle `muted` sobre borda `border`; hover/foco trocam texto e borda para `fg`.
+ * Botão de colchetes: `[verbo]`. Sem ícone, raio ou escala. O fundo é `bg` translúcido com blur do que
+ * está atrás (`bordered`), para dar solidez. Idle `muted` sobre borda `border`; hover/foco trocam
+ * texto e borda para `fg`.
  */
 export function Button({
   children,
@@ -59,7 +60,7 @@ export function Button({
       className={cx(
         'inline-flex cursor-pointer items-center justify-center whitespace-nowrap font-mono lowercase transition-colors outline-none',
         'disabled:cursor-default disabled:opacity-30 disabled:pointer-events-none',
-        variant === 'bordered' && cx('border', PADDING[size]),
+        variant === 'bordered' && cx('border bg-bg/60 backdrop-blur-md', PADDING[size]),
         variant === 'link' && 'focus-visible:underline underline-offset-4',
         SIZE[size],
         TONE[variant][tone],
