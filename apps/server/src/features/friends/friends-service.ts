@@ -1,5 +1,6 @@
 import {
   type Friendship,
+  type FriendsList,
   respondFriendRequestInputSchema,
   sendFriendRequestInputSchema,
   uuidSchema,
@@ -109,6 +110,26 @@ export function createFriendsService(deps: { store: FriendsStore }) {
         }
       }
       throw new HttpError(409, 'CONFLICT', 'tente novamente');
+    },
+
+    /**
+     * As quatro listas de quem pergunta. Quem foi bloqueado não vê a linha. A presença dos
+     * amigos entra no passo 7; até lá todos vêm como `offline`.
+     */
+    async list(actorId: string): Promise<FriendsList> {
+      const out: FriendsList = { friends: [], incoming: [], outgoing: [], blocked: [] };
+      for (const { friendship, other } of await store.listFor(actorId)) {
+        const view = { id: friendship.id, user: other, createdAt: friendship.createdAt };
+        const mine = friendship.requesterId === actorId;
+        if (friendship.status === 'accepted') {
+          out.friends.push({ ...view, presence: 'offline' });
+        } else if (friendship.status === 'pending') {
+          (mine ? out.outgoing : out.incoming).push(view);
+        } else if (mine) {
+          out.blocked.push(view);
+        }
+      }
+      return out;
     },
 
     /** `accept` e `block` devolvem a linha; `reject` apaga e devolve `null`. */

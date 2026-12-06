@@ -19,13 +19,22 @@ Base local: `http://localhost:3000`. Tudo responde JSON (`content-type: applicat
 | GET    | `/api/admin/allowlist` | sessão + admin      | `200 AllowedEmail[]` (mais recentes primeiro)            | `features/admin`   |
 | POST   | `/api/admin/allowlist` | sessão + admin      | `createAllowedEmailInputSchema` → `201 AllowedEmail`     | `features/admin`   |
 | DELETE | `/api/admin/allowlist/:id` | sessão + admin  | `204`                                                    | `features/admin`   |
+| GET    | `/api/friends`         | sessão              | `200 FriendsList`: `{ friends, incoming, outgoing, blocked }` | `features/friends` |
 | POST   | `/api/friends/requests` | sessão             | `sendFriendRequestInputSchema` → `201 Friendship` (`pending`) ou `200` (`accepted`, se o outro já tinha pedido) | `features/friends` |
 | PATCH  | `/api/friends/:id`     | sessão              | `respondFriendRequestInputSchema` → `200 Friendship` (`accept`, `block`) ou `204` (`reject`) | `features/friends` |
 | DELETE | `/api/friends/:id`     | sessão              | `204`: desfaz amizade, cancela pedido enviado ou desbloqueia | `features/friends` |
 | GET    | `/ws`                  | sessão + `Origin`   | WebSocket (ver abaixo)                                   | `shared/ws`        |
 
-Rotas planejadas para a v0.1 (ainda não existem): `GET /api/friends` (listar), `/api/rooms/*`, `/api/messages/*`, `/api/storage/presign`, `/api/calls/token`,
+Rotas planejadas para a v0.1 (ainda não existem): `/api/rooms/*`, `/api/messages/*`, `/api/storage/presign`, `/api/calls/token`,
 `/api/calls/webhook`. Ver `v0.1-core.md`.
+
+### `GET /api/friends`
+
+`200 { friends, incoming, outgoing, blocked }`, mais novos primeiro. Cada item é `{ id, user, createdAt }`
+(`id` é o da amizade, usado no `PATCH`/`DELETE`); `friends` traz também `presence`
+(`online | away | offline`; por enquanto sempre `offline`, a presença entra no passo 7 da spec).
+`user` tem só `id`, `name`, `image` e `publicKey`: **nunca e-mail nem cofre**. Quem foi bloqueado não
+vê a linha em nenhuma lista; `blocked` lista só quem **você** bloqueou.
 
 ### `POST /api/friends/requests`
 
