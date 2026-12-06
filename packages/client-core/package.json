@@ -1,0 +1,28 @@
+{
+  "name": "@myrooms/client-core",
+  "version": "0.1.0",
+  "description": "Lógica de cliente compartilhada entre desktop e mobile: chamadas à API, tempo real e stores",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@myrooms/shared-types": "workspace:*",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@myrooms/config": "workspace:*",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
