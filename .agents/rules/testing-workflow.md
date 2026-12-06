@@ -39,7 +39,7 @@ A maior parte da confiança vem de **testes de integração**; unitários só pa
   Todo o resto é real. Não substitua o banco por um store em memória em teste novo de server.
 - **Armadilha:** o Better Auth desliga a checagem de origem/CSRF quando detecta ambiente de teste. Por isso `createAuth` fixa `advanced.disableOriginCheck: false`; não remova. Ao testar uma proteção de uma biblioteca, confira que ela não muda de comportamento sob `NODE_ENV=test` e **prove o teste por mutação** (quebre a regra de propósito e veja-o falhar).
 - Cada teste de integração cria os próprios dados e **não depende de ordem** nem de outro arquivo.
-- WebSocket: `t.listen()` abre uma porta livre; conecte com `ws` e **espere o `open`** antes de enviar.
+- WebSocket: `t.listen()` abre uma porta livre; use `openSocket()` (`src/testing/ws-client.ts`), que já espera o registro no servidor. **`settle()`** (ping/pong) é a barreira: o servidor responde em ordem, então depois dele tudo o que foi enviado antes chegou, e dá para afirmar que **não** veio evento sem `sleep`.
 - Testes de PBKDF2/cofre usam o custo real (o servidor recusa menos); o `crypto-core` pode receber
   iterações menores por parâmetro, **nunca** reduza o default de produção.
 
@@ -49,6 +49,7 @@ A maior parte da confiança vem de **testes de integração**; unitários só pa
 | ---- | ------------ |
 | `packages/crypto-core` (todo caminho de cifra/decifra, falhas, adulteração) | **Sim**, ciclo completo |
 | `packages/shared-types` (refinements, regras de schema) | **Sim** |
+| `packages/client-core` (reconexão, chamadas de API, stores) | **Sim**, com socket, `fetch` e timers injetados |
 | **Toda rota e evento WS do server**, incluindo 401/403/404/409/400 | **Sim**, integração |
 | Regras de negócio do server (allowlist, amizades, pertencimento a sala, permissões) | **Sim** |
 | Serviços com I/O externo sem container (LiveKit, S3 de nuvem) | Sim, com dependência injetada |
@@ -70,13 +71,14 @@ A maior parte da confiança vem de **testes de integração**; unitários só pa
 | Pacote | Piso (linhas / branches) | Observação |
 | ------ | ------------------------ | ---------- |
 | `crypto-core` | 90 / 80 | base do E2EE |
-| `server` | 92 / 78 | lacuna conhecida: sessão/banimento, desktop e limite de taxa (spec `auth-integracao`) |
+| `server` | 96 / 91 | piso por métrica no `vitest.config.ts` (linhas e statements 96, funções 93, branches 91) |
 | `design-tokens` | 95 / 88 | |
-| `shared-types` | 80 / 85 | |
+| `client-core` | 98 / 96 | tempo real, API e store de amigos (compartilhados pelo desktop e pelo mobile) |
+| `shared-types` | 89 / 95 | inclui o estado puro de amigos e presença dos clientes |
 
 - O piso **só sobe**. Subiu a cobertura, suba o piso no `vitest.config.ts` do pacote no mesmo PR.
   Baixar exige justificativa no PR.
-- Meta do server na v0.1: ≥ 90% de linhas (**atingida: 95,3%**) e **100% das rotas** com teste de integração (as rotas atuais e todo o Better Auth estão cobertas).
+- Meta do server na v0.1: ≥ 90% de linhas (**atingida: 96,2%**) e **100% das rotas** com teste de integração (as rotas atuais e todo o Better Auth estão cobertas).
 - **Teste de integração prova pelo menos uma coisa que o unitário não prova:** nesta série ele achou 5 bugs/lacunas reais (ADR 009, "Resultados"). Antes de dar um comportamento como coberto, quebre a regra de propósito e veja o teste falhar (mutação).
 - O CI publica o resumo por pacote na página da execução e o `lcov` como artefato.
 
