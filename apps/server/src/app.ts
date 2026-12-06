@@ -5,7 +5,7 @@ import Fastify from 'fastify';
 import { adminRoutes, createAdminService, drizzleAllowlistStore } from './features/admin/index';
 import { authRoutes, createAuth } from './features/auth/index';
 import { createStorageService } from './features/storage/index';
-import { createUsersService, drizzleKeysStore, usersRoutes } from './features/users/index';
+import { createUsersService, drizzleUsersStore, usersRoutes } from './features/users/index';
 import type { Db } from './shared/db/index';
 import type { Env } from './shared/env';
 import { errorHandlers } from './shared/http/index';
@@ -79,7 +79,7 @@ export async function buildApp({ env, db, kv, logger, resolveSession }: AppDeps)
   await app.register(usersRoutes, {
     prefix: '/api/users',
     resolveSession: sessions,
-    service: createUsersService({ keys: drizzleKeysStore(db) }),
+    service: createUsersService({ users: drizzleUsersStore(db) }),
   });
 
   await app.register(adminRoutes, {

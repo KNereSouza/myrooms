@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 interface CryptoSessionState {
-  /** Chave privada ECDH desbloqueada pelo PIN — apenas em memória, nunca persistida. */
+  /** Chave privada ECDH desbloqueada pela frase-senha — apenas em memória, nunca persistida. */
   privateKey: CryptoKey | null;
   setPrivateKey(key: CryptoKey | null): void;
 }

@@ -2,8 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
 import { AuthLayout } from './auth-layout';
 import { LoginPanel } from './login-panel';
-import { PinSetupForm } from './pin-setup-form';
+import { PassphraseSetupForm } from './passphrase-setup-form';
 import { RegisterPanel } from './register-panel';
+import { UnlockForm } from './unlock-form';
 
 const meta = {
   title: 'Autenticação/Telas',
@@ -14,15 +15,24 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const validate = (pin: string, confirmation: string) => {
-  if (pin.length < 6) {
-    return 'o pin precisa de pelo menos 6 caracteres';
+// Substitutos das regras do @myrooms/crypto-core (o design system não conhece o domínio).
+const validate = (passphrase: string, confirmation: string) => {
+  if (passphrase.length < 12) {
+    return 'a frase-senha precisa de pelo menos 12 caracteres';
   }
-  if (pin !== confirmation) {
-    return 'os pins não conferem';
+  if (passphrase !== confirmation) {
+    return 'as frases-senha não conferem';
   }
   return null;
 };
+const SAMPLES = [
+  'cadeira-nuvem-tropa-ferro-lince-poeira',
+  'abacate-zumbido-acervo-lince-tropa-aclive',
+];
+let sample = 0;
+const generate = () => SAMPLES[sample++ % SAMPLES.length] ?? '';
+const copy = fn(() => Promise.resolve());
+const setupProps = { onSubmit: fn(), validate, generate, copy, minLength: 12 };
 
 export const Login: Story = {
   render: () => (
@@ -60,7 +70,7 @@ export const Register: Story = {
   ),
 };
 
-/** Admin: só SSO, sem PIN (o painel não guarda chaves). */
+/** Admin: só SSO, sem frase-senha (o painel não guarda chaves). */
 export const RegisterAdmin: Story = {
   render: () => (
     <AuthLayout>
@@ -69,30 +79,45 @@ export const RegisterAdmin: Story = {
   ),
 };
 
-export const PinSetup: Story = {
+export const PassphraseSetup: Story = {
   render: () => (
     <AuthLayout>
-      <PinSetupForm onSubmit={fn()} validate={validate} />
+      <PassphraseSetupForm {...setupProps} />
     </AuthLayout>
   ),
 };
 
-export const PinSetupGenerating: Story = {
+export const PassphraseSetupGenerating: Story = {
   render: () => (
     <AuthLayout>
-      <PinSetupForm onSubmit={fn()} validate={validate} pending />
+      <PassphraseSetupForm {...setupProps} pending />
     </AuthLayout>
   ),
 };
 
-export const PinSetupFailed: Story = {
+export const PassphraseSetupFailed: Story = {
   render: () => (
     <AuthLayout>
-      <PinSetupForm
-        onSubmit={fn()}
-        validate={validate}
+      <PassphraseSetupForm
+        {...setupProps}
         error="não foi possível salvar suas chaves. tente de novo."
       />
+    </AuthLayout>
+  ),
+};
+
+export const Unlock: Story = {
+  render: () => (
+    <AuthLayout>
+      <UnlockForm onSubmit={fn()} onSignOut={fn()} />
+    </AuthLayout>
+  ),
+};
+
+export const UnlockWrongPassphrase: Story = {
+  render: () => (
+    <AuthLayout>
+      <UnlockForm onSubmit={fn()} onSignOut={fn()} error="frase-senha incorreta." />
     </AuthLayout>
   ),
 };

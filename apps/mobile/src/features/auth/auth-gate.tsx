@@ -8,11 +8,19 @@ import {
 } from '@myrooms/ui-native';
 import { type ReactNode, useState } from 'react';
 import { authClient } from '../../shared/api/index';
-import { PinSetupScreen } from './pin-setup-screen';
+import { useCryptoSession } from '../../shared/store/index';
+import { PassphraseSetupScreen } from './passphrase-setup-screen';
+import { UnlockScreen } from './unlock-screen';
+import { useSignOut } from './use-sign-out';
 
-/** Intro → login/registro (SSO) → PIN mestre (se ainda não há chaves) → `children`. */
+/**
+ * Intro → login/registro (SSO) → frase-senha (sem cofre) ou desbloqueio (cofre existe, chave privada
+ * fora da memória) → `children`.
+ */
 export function AuthGate({ children }: { children: ReactNode }) {
   const { data: session, isPending, refetch } = authClient.useSession();
+  const privateKey = useCryptoSession((s) => s.privateKey);
+  const signOut = useSignOut();
   const [introDone, setIntroDone] = useState(false);
   const [view, setView] = useState<'login' | 'register'>('login');
   const [pending, setPending] = useState<AuthProvider | null>(null);
@@ -62,7 +70,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
 
   if (!session.user.publicKey) {
-    return <PinSetupScreen onDone={() => void refetch()} />;
+    return <PassphraseSetupScreen onDone={() => void refetch()} />;
+  }
+
+  if (!privateKey) {
+    return <UnlockScreen onSignOut={() => void signOut()} />;
   }
 
   return children;

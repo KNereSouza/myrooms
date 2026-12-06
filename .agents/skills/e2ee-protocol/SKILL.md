@@ -1,6 +1,6 @@
 ---
 name: e2ee-protocol
-description: Especificação do protocolo de criptografia ponta a ponta do myrooms (PIN mestre com PBKDF2-SHA256 310.000 iterações, identidade ECDH P-256, RoomKey AES-256-GCM com IV de 12 bytes selada por ECIES, anexos cifrados e E2EE de mídia no LiveKit) e como usar @myrooms/crypto-core. Use sempre que tocar em chaves, mensagens, anexos, salas ou chamadas.
+description: Especificação do protocolo de criptografia ponta a ponta do myrooms (frase-senha com PBKDF2-SHA256 600.000 iterações e parâmetros versionados, identidade ECDH P-256, RoomKey AES-256-GCM com IV de 12 bytes selada por ECIES, anexos cifrados e E2EE de mídia no LiveKit) e como usar @myrooms/crypto-core. Use sempre que tocar em chaves, mensagens, anexos, salas ou chamadas.
 ---
 
 # Skill: protocolo E2EE (v1)
@@ -12,7 +12,7 @@ Constantes: `packages/crypto-core/src/constants.ts`. Decisão: `.agents/ADR/002-
 
 | Uso                         | Algoritmo                                   | Parâmetros                               |
 | --------------------------- | ------------------------------------------- | ---------------------------------------- |
-| PIN mestre → KEK            | **PBKDF2-HMAC-SHA256**                      | **310.000 iterações**, salt aleatório 16 bytes, saída AES-256-GCM não extraível |
+| Frase-senha → KEK           | **PBKDF2-HMAC-SHA256**                      | **600.000 iterações** (gravadas em `key_params`), salt aleatório 16 bytes, saída AES-256-GCM não extraível |
 | Identidade do usuário       | **ECDH P-256**                              | pública SPKI/Base64; privada PKCS#8      |
 | Cifra simétrica             | **AES-256-GCM**                             | **IV aleatório de 12 bytes** por operação, tag 128 bits |
 | Selagem da RoomKey          | ECIES: ECDH P-256 efêmero + HKDF-SHA256 + AES-256-GCM | info `myrooms/v1/room-key-wrap`, salt = pública efêmera |
@@ -21,8 +21,8 @@ Constantes: `packages/crypto-core/src/constants.ts`. Decisão: `.agents/ADR/002-
 ## Hierarquia de chaves
 
 ```text
-PIN mestre (só na cabeça do usuário)
-  └─ PBKDF2(PIN, key_salt, 310k) ──► KEK  (memória, não extraível)
+Frase-senha (só com o usuário; 12+ caracteres ou 6 palavras geradas)
+  └─ PBKDF2(frase, key_salt, key_params) ──► KEK  (memória, não extraível)
         └─ AES-GCM ──► encrypted_private_key   (banco: users)
                          └─ chave privada ECDH P-256 (memória após desbloqueio)
                                └─ abre ──► encrypted_room_key (banco: room_members, 1 por membro)
@@ -40,6 +40,7 @@ PIN mestre (só na cabeça do usuário)
 | ---------------------------- | ----------------------------------------------------------------- |
 | `users.public_key`           | SPKI DER da chave pública P-256                                    |
 | `users.key_salt`             | 16 bytes aleatórios                                                |
+| `users.key_params`           | texto `pbkdf2-sha256$600000` (nulo = cofre antigo, 310.000)        |
 | `users.encrypted_private_key`| `iv(12) ‖ AES-GCM(KEK, pkcs8) ‖ tag(16)`                           |
 | `room_members.encrypted_room_key` | `version(1)=0x01 ‖ ephemeralPubRaw(65) ‖ iv(12) ‖ ct+tag` (AAD = byte de versão) |
 | `messages.iv` / `messages.ciphertext` | IV de 12 bytes / `AES-GCM(RoomKey, utf8(json))` com tag |
@@ -49,21 +50,17 @@ PIN mestre (só na cabeça do usuário)
 ### Onboarding (primeiro dispositivo)
 ```ts
 import * as c from '@myrooms/crypto-core';
-const salt = c.generateSalt();
-const kek = await c.deriveKeyFromPin(pin, salt);
-const identity = await c.generateIdentityKeyPair();
-await api.uploadKeys({
-  publicKey: await c.exportPublicKey(identity.publicKey),
-  encryptedPrivateKey: await c.encryptPrivateKey(identity.privateKey, kek),
-  keySalt: c.toBase64(salt),
-});
+// Força da frase: c.validatePassphrasePair(frase, confirmação) — única regra só do cliente (ADR 007).
+// Gerador: c.generatePassphrase() → 6 palavras, 66 bits.
+const bundle = await c.createIdentityBundle(passphrase); // salt + KEK + identidade + cofre
+await api.uploadKeys(bundle.upload); // { publicKey, encryptedPrivateKey, keySalt, keyParams }
+// O servidor confere com c.validateKeyUpload (P-256, salt, custo ≥ 600.000, tamanho do cofre).
 ```
 
 ### Novo dispositivo (sincronia Desktop ⇄ Mobile)
 ```ts
-const me = await api.me();                       // encryptedPrivateKey + keySalt
-const kek = await c.deriveKeyFromPin(pin, c.fromBase64(me.keySalt));
-const privateKey = await c.decryptPrivateKey(me.encryptedPrivateKey, kek); // falha = PIN errado
+const me = await api.fetchMe();                  // GET /api/users/me: cofre + keyParams
+const privateKey = await c.unlockIdentity(passphrase, me); // falha = frase-senha errada
 ```
 
 ### Criar sala / adicionar membro
@@ -95,7 +92,7 @@ Use `ExternalE2EEKeyProvider` + worker E2EE do `livekit-client`; material de cha
 ## Invariantes (verificar em review)
 
 1. IV **nunca** reutilizado com a mesma chave (sempre `randomBytes(12)` — já feito pelo crypto-core).
-2. Iterações PBKDF2 em produção **= 310.000** (só testes passam valor menor explicitamente).
+2. Cofres novos com PBKDF2 **≥ 600.000** iterações, gravadas em `key_params` e conferidas no servidor (só testes passam valor menor explicitamente, e nunca para o servidor).
 3. Chaves privadas/RoomKeys/KEK nunca persistidas em claro, nunca logadas, nunca enviadas ao servidor.
 4. Falha de decifragem = dado adulterado ou chave errada → mostrar erro, **nunca** fallback para plaintext.
 5. Zere buffers sensíveis (`.fill(0)`) após uso quando você os exportar.

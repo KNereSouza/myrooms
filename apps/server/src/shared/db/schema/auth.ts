@@ -26,10 +26,12 @@ export const users = pgTable('users', {
   // E2EE — ver .agents/skills/e2ee-protocol/SKILL.md
   /** Chave pública ECDH P-256 (SPKI, Base64). */
   publicKey: text(),
-  /** Chave privada PKCS#8 cifrada com KEK derivada do PIN (Base64 de iv||ct). */
+  /** Cofre: chave privada PKCS#8 cifrada com a KEK derivada da frase-senha (Base64 de iv||ct). */
   encryptedPrivateKey: text(),
   /** Salt PBKDF2 (Base64). */
   keySalt: text(),
+  /** Parâmetros do KDF (`pbkdf2-sha256$600000`). Nulo = cofre antigo, 310.000 iterações. */
+  keyParams: text(),
   ...timestamps,
 });
 

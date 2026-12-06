@@ -24,10 +24,27 @@ export function keysErrorMessage(status: number | null): string {
     return 'o servidor ainda não aceita chaves. atualize o servidor.';
   }
   if (status === 409) {
-    return 'esta conta já tem chaves. desbloqueie com o seu pin.';
+    return 'esta conta já tem chaves. desbloqueie com a sua frase-senha.';
+  }
+  if (status === 400) {
+    return 'o servidor recusou as chaves geradas. atualize o app.';
   }
   if (status === 401 || status === 403) {
     return 'sua sessão expirou. entre de novo.';
   }
   return 'não foi possível salvar suas chaves. tente de novo.';
+}
+
+/**
+ * Mensagem para a falha ao desbloquear o cofre. `wrong-passphrase` = a tag do AES-GCM não conferiu;
+ * número = status HTTP ao buscar o cofre (`GET /api/users/me`); `null` = rede ou desconhecido.
+ */
+export function unlockErrorMessage(cause: 'wrong-passphrase' | number | null): string {
+  if (cause === 'wrong-passphrase') {
+    return 'frase-senha incorreta.';
+  }
+  if (cause === 401 || cause === 403) {
+    return 'sua sessão expirou. entre de novo.';
+  }
+  return 'não foi possível buscar seu cofre. tente de novo.';
 }

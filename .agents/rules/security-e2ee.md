@@ -11,7 +11,7 @@ quando, tamanho), mas **nunca**:
 - nome, tipo ou conteúdo de anexos (`attachment_meta_encrypted` cifrado; chave S3 opaca `rooms/<roomId>/<uuid>`);
 - `RoomKey` em claro — só envelopes selados por membro (`room_members.encrypted_room_key`);
 - chave privada do usuário em claro — só `encrypted_private_key` (cifrada com KEK derivada do PIN);
-- o PIN mestre ou a KEK — **nunca saem do dispositivo**, nem em logs, nem em telemetria.
+- a frase-senha ou a KEK — **nunca saem do dispositivo**, nem em logs, nem em telemetria.
 
 Consequências práticas:
 - Proibido adicionar endpoint que receba/retorne plaintext de conteúdo.

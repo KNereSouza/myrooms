@@ -64,6 +64,7 @@ export function createAuth(db: Db, env: Env) {
         publicKey: { type: 'string', required: false, input: false },
         encryptedPrivateKey: { type: 'string', required: false, input: false, returned: false },
         keySalt: { type: 'string', required: false, input: false, returned: false },
+        keyParams: { type: 'string', required: false, input: false, returned: false },
       },
     },
     databaseHooks: {

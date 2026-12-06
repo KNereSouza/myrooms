@@ -11,9 +11,10 @@ export {
   ProviderButtons,
   type ProviderButtonsProps,
 } from './auth/login-panel';
-export { PinSetupForm, type PinSetupFormProps } from './auth/pin-setup-form';
+export { PassphraseSetupForm, type PassphraseSetupFormProps } from './auth/passphrase-setup-form';
 export { AUTH_PROVIDERS, type AuthProvider } from './auth/providers';
 export { RegisterPanel, type RegisterPanelProps } from './auth/register-panel';
+export { UnlockForm, type UnlockFormProps } from './auth/unlock-form';
 export { Backdrop, type BackdropProps } from './backdrop/backdrop';
 export {
   Button,

@@ -78,8 +78,20 @@ describe('http', () => {
   });
 });
 
+describe('GET /api/users/me', () => {
+  it('exige sessão (401)', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/users/me' });
+    expect(res.statusCode).toBe(401);
+  });
+});
+
 describe('POST /api/users/me/keys', () => {
-  const keys = { publicKey: 'cHVi', encryptedPrivateKey: 'cHJpdg==', keySalt: 'c2FsdA==' };
+  const keys = {
+    publicKey: 'cHVi',
+    encryptedPrivateKey: 'cHJpdg==',
+    keySalt: 'c2FsdA==',
+    keyParams: 'pbkdf2-sha256$600000',
+  };
 
   it('exige sessão (401)', async () => {
     const res = await app.inject({ method: 'POST', url: '/api/users/me/keys', payload: keys });
@@ -106,6 +118,17 @@ describe('POST /api/users/me/keys', () => {
     });
     expect(res.statusCode).toBe(400);
     expect(res.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+
+  it('confere as regras do protocolo antes de tocar no banco (400 INVALID_KEYS)', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/users/me/keys',
+      headers: { 'x-test-user': 'u1' },
+      payload: keys,
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ error: { code: 'INVALID_KEYS' } });
   });
 });
 

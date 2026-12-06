@@ -1,21 +1,40 @@
 import { SpaceMono_400Regular, SpaceMono_700Bold } from '@expo-google-fonts/space-mono';
 import { SCREEN_SHARE_1080P60 } from '@myrooms/media-core';
-import { Backdrop, FONT, Heading, TerminalLine, usePalette } from '@myrooms/ui-native';
+import {
+  Backdrop,
+  FONT,
+  Heading,
+  SCREEN_GUTTER,
+  spacing,
+  TerminalLine,
+  usePalette,
+} from '@myrooms/ui-native';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme, View } from 'react-native';
-import { AuthGate } from './features/auth/index';
+import { AccountCard, AuthGate } from './features/auth/index';
 
 function Home() {
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+    <View
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: spacing[8],
+        paddingHorizontal: SCREEN_GUTTER,
+      }}
+    >
       <Backdrop variant="dots" />
-      <Heading level={1} prefix={null}>
-        myrooms
-      </Heading>
-      <TerminalLine>
-        {`mobile scaffold // screen share ${SCREEN_SHARE_1080P60.height}p${SCREEN_SHARE_1080P60.maxFramerate}`}
-      </TerminalLine>
+      <View style={{ alignItems: 'center', gap: spacing[2] }}>
+        <Heading level={1} prefix={null}>
+          myrooms
+        </Heading>
+        <TerminalLine>
+          {`mobile scaffold // screen share ${SCREEN_SHARE_1080P60.height}p${SCREEN_SHARE_1080P60.maxFramerate}`}
+        </TerminalLine>
+      </View>
+      <AccountCard />
     </View>
   );
 }

@@ -6,10 +6,12 @@ export {
   AuthLayout,
   LoginPanel,
   type LoginPanelProps,
-  PinSetupForm,
-  type PinSetupFormProps,
+  PassphraseSetupForm,
+  type PassphraseSetupFormProps,
   RegisterPanel,
   type RegisterPanelProps,
+  UnlockForm,
+  type UnlockFormProps,
 } from './auth';
 export { AUTH_PROVIDERS, type AuthProvider } from './auth-providers';
 export { Backdrop, type BackdropProps } from './backdrop';
@@ -21,7 +23,7 @@ export { Intro, type IntroProps } from './intro';
 export { Cursor, Loading } from './loading';
 export { MonoText, type MonoTextProps } from './mono-text';
 export { TerminalLine, type TerminalLineProps } from './terminal-line';
-export { FONT, type Palette, SCREEN_GUTTER, usePalette } from './theme';
+export { FONT, type Palette, SCREEN_GUTTER, spacing, usePalette } from './theme';
 export {
   Wordmark,
   type WordmarkMode,
