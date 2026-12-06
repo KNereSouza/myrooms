@@ -33,6 +33,10 @@ export interface IdTokenLogin {
   name: string;
   /** Id da conta no provedor. Padrão: derivado do e-mail. */
   providerId?: string;
+  /** Claims extras no idToken (um provedor hostil), para testar que são ignorados. */
+  claims?: Record<string, unknown>;
+  /** Campos extras no corpo do `sign-in/social` (um cliente hostil). */
+  body?: Record<string, unknown>;
 }
 
 export interface IdTokenLoginResult {
@@ -158,8 +162,16 @@ export async function startTestApp(options: StartTestAppOptions = {}): Promise<T
         url: '/api/auth/sign-in/social',
         headers: { origin: env.CORS_ORIGINS[0] ?? '', 'content-type': 'application/json' },
         payload: {
+          ...login.body,
           provider: 'google',
-          idToken: { token: JSON.stringify({ sub: login.providerId ?? login.email, ...login }) },
+          idToken: {
+            token: JSON.stringify({
+              ...login.claims,
+              sub: login.providerId ?? login.email,
+              email: login.email,
+              name: login.name,
+            }),
+          },
         },
       });
       return {
