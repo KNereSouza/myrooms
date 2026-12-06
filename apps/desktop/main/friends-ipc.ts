@@ -1,56 +1,39 @@
-import {
-  friendshipSchema,
-  friendsListSchema,
-  respondFriendRequestInputSchema,
-  sendFriendRequestInputSchema,
-  uuidSchema,
-} from '@myrooms/shared-types';
+import { createFriendsApi } from '@myrooms/client-core';
+import type { RespondFriendRequestInput } from '@myrooms/shared-types';
 import { ipcMain } from 'electron';
-import { apiCall } from './api-call';
 import { authClient } from './auth';
 import { IPC } from './bridge-types';
 import { mainEnv } from './env';
 import { assertTrustedSender } from './security';
 
-const call = <T>(path: string, init: RequestInit, schema: Parameters<typeof apiCall<T>>[3]) =>
-  apiCall(
-    fetch,
-    `${mainEnv.VITE_API_URL}/api/friends${path}`,
-    {
-      ...init,
-      headers: {
-        ...(init.body ? { 'content-type': 'application/json' } : {}),
-        cookie: authClient.getCookie(),
-      },
-    },
-    schema,
-  );
-
 /**
- * IPC de `/api/friends/*`. O cookie fica no main; entradas e saídas passam pelos mesmos schemas do
- * servidor (`@myrooms/shared-types`). A regra mora no servidor: aqui só se repassa.
+ * IPC de `/api/friends/*`. O cookie fica no main; a validação de entrada e saída e a chamada HTTP
+ * são do `@myrooms/client-core` (as mesmas do mobile). A regra mora no servidor.
  */
 export function registerFriendsIpc(): void {
+  const api = createFriendsApi({
+    fetch,
+    baseUrl: mainEnv.VITE_API_URL,
+    getCookie: () => authClient.getCookie(),
+  });
+
   ipcMain.handle(IPC.friendsList, (event) => {
     assertTrustedSender(event);
-    return call('', { method: 'GET' }, friendsListSchema);
+    return api.list();
   });
-
-  ipcMain.handle(IPC.friendsRequest, (event, raw: unknown) => {
+  ipcMain.handle(IPC.friendsRequest, (event, email: string) => {
     assertTrustedSender(event);
-    const body = sendFriendRequestInputSchema.parse({ addresseeEmail: raw });
-    return call('/requests', { method: 'POST', body: JSON.stringify(body) }, friendshipSchema);
+    return api.request(email);
   });
-
-  ipcMain.handle(IPC.friendsRespond, (event, rawId: unknown, rawAction: unknown) => {
+  ipcMain.handle(
+    IPC.friendsRespond,
+    (event, id: string, action: RespondFriendRequestInput['action']) => {
+      assertTrustedSender(event);
+      return api.respond(id, action);
+    },
+  );
+  ipcMain.handle(IPC.friendsRemove, (event, id: string) => {
     assertTrustedSender(event);
-    const id = uuidSchema.parse(rawId);
-    const body = respondFriendRequestInputSchema.parse({ action: rawAction });
-    return call(`/${id}`, { method: 'PATCH', body: JSON.stringify(body) }, friendshipSchema);
-  });
-
-  ipcMain.handle(IPC.friendsRemove, (event, rawId: unknown) => {
-    assertTrustedSender(event);
-    return call(`/${uuidSchema.parse(rawId)}`, { method: 'DELETE' }, null);
+    return api.remove(id);
   });
 }

@@ -1,6 +1,6 @@
 import { apiErrorSchema } from '@myrooms/shared-types';
 import type { z } from 'zod';
-import type { ApiResult } from './bridge-types';
+import type { ApiResult } from './api-result';
 
 /**
  * Uma chamada à API feita pelo main (que guarda o cookie de sessão). Valida a resposta com o schema

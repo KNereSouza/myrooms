@@ -1,3 +1,5 @@
+import type { ApiResult } from '@myrooms/client-core';
+
 /** Contrato do IPC bridge exposto em `window.myrooms` pelo preload. */
 export interface CaptureSource {
   id: string;
@@ -12,10 +14,7 @@ export interface GetSourcesOptions {
   thumbnailSize?: { width: number; height: number };
 }
 
-/** Resultado de uma chamada à API feita pelo main: `status` nulo = sem rede; `code` = código do erro da API. */
-export type ApiResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; status: number | null; code?: string };
+export type { ApiResult };
 
 /** Usuário da sessão, como o main entrega ao renderer (ver `SessionUser` em `auth.ts`). */
 export interface SessionUser {
