@@ -51,7 +51,12 @@ describe('15. cookie adulterado', () => {
   it('é tratado como sem sessão (get-session null e /api/users/me 401)', async () => {
     await invite('rai@example.com');
     const login = await t.signInWithIdToken({ email: 'rai@example.com', name: 'Rai' });
-    const tampered = login.cookie.replace(/(session_token=[^;]{10})[^;]/, '$1X');
+    // Troca o 11º caractere do token por outro **sempre diferente** (um `X` fixo falhava 1 vez em 64,
+    // quando o caractere sorteado já era `X`).
+    const tampered = login.cookie.replace(
+      /(session_token=[^;]{10})([^;])/,
+      (_all, head, ch) => `${head}${ch === 'X' ? 'Y' : 'X'}`,
+    );
     expect(tampered).not.toBe(login.cookie);
 
     expect((await getSession(tampered)).json()).toBeNull();
