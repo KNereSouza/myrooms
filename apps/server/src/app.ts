@@ -100,7 +100,10 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
   await app.register(friendsRoutes, {
     prefix: '/api/friends',
     resolveSession: sessions,
-    service: createFriendsService({ store: drizzleFriendsStore(db) }),
+    service: createFriendsService({
+      store: drizzleFriendsStore(db),
+      notify: (userId, event) => registry.sendToUser(userId, event),
+    }),
     kv,
   });
 

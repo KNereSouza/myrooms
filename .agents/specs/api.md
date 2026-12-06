@@ -187,5 +187,19 @@ validação da sessão e as processa em ordem quando ela termina.
 
 Mensagens são JSON validados por `clientWsEventSchema` (cliente → server) e
 `serverWsEventSchema` (server → cliente). Implementados: `ping` → `pong` (renova a presença no
-Valkey). Os demais eventos respondem `{ type: 'error', code: 'NOT_IMPLEMENTED' }` até as features
+Valkey). Eventos do servidor já emitidos pelas features (veja abaixo). Os demais eventos do cliente respondem `{ type: 'error', code: 'NOT_IMPLEMENTED' }` até as features
 existirem. Payload máximo: 512 KiB.
+
+### Eventos de amizade (servidor → cliente)
+
+Enviados a **todos os aparelhos conectados** do usuário certo; quem está offline não recebe (a
+`GET /api/friends` traz o estado ao reconectar).
+
+| Evento | Quando | Quem recebe |
+| ------ | ------ | ----------- |
+| `friendship.update { friendship }` | pedido criado (`pending`) | o destinatário |
+| `friendship.update { friendship }` | pedidos cruzados viram `accepted` | os dois |
+| `friendship.update { friendship }` | o destinatário aceita | quem pediu |
+| `friendship.removed { friendshipId }` | amizade desfeita, pedido cancelado por quem enviou, ou **bloqueio** | o outro lado (o bloqueado só vê a amizade sumir) |
+
+Não geram evento: recusar, apagar um pedido recebido e desbloquear.

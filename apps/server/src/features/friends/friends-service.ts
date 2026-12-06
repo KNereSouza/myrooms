@@ -2,6 +2,7 @@ import {
   type Friendship,
   type FriendsList,
   respondFriendRequestInputSchema,
+  type ServerWsEvent,
   sendFriendRequestInputSchema,
   uuidSchema,
 } from '@myrooms/shared-types';
@@ -13,6 +14,9 @@ export interface RequestResult {
   /** `true` quando o pedido virou amizade na hora (o outro já tinha pedido). */
   accepted: boolean;
 }
+
+/** Entrega um evento a todos os aparelhos conectados de um usuário (offline: perde, e a lista corrige). */
+export type Notify = (userId: string, event: ServerWsEvent) => void;
 
 const notFound = () => new HttpError(404, 'USER_NOT_FOUND', 'usuário não encontrado');
 
@@ -85,8 +89,40 @@ function assertAddresseeOfPending(actorId: string, row: Friendship): void {
  * Regras de amizade (spec `amigos-presenca.md`). Pedir amizade a quem não existe e a quem
  * bloqueou você responde igual, para a rota não revelar contas nem bloqueios.
  */
-export function createFriendsService(deps: { store: FriendsStore }) {
-  const { store } = deps;
+export function createFriendsService(deps: { store: FriendsStore; notify: Notify }) {
+  const { store, notify } = deps;
+  const sendUpdate = (userId: string, friendship: Friendship) =>
+    notify(userId, { type: 'friendship.update', friendship });
+  const sendRemoved = (userId: string, friendshipId: string) =>
+    notify(userId, { type: 'friendship.removed', friendshipId });
+
+  const acceptRow = async (actorId: string, row: Friendship) => {
+    assertAddresseeOfPending(actorId, row);
+    const accepted = await store.accept(row.id);
+    if (!accepted) {
+      throw notVisible();
+    }
+    sendUpdate(row.requesterId, accepted);
+    return accepted;
+  };
+
+  const rejectRow = async (actorId: string, row: Friendship) => {
+    assertAddresseeOfPending(actorId, row);
+    if (!(await store.removePending(row.id))) {
+      throw new HttpError(409, 'NOT_PENDING', 'o pedido não está pendente');
+    }
+    return null;
+  };
+
+  const blockRow = async (actorId: string, row: Friendship) => {
+    const otherId = row.requesterId === actorId ? row.addresseeId : row.requesterId;
+    const blocked = await store.block(row.id, actorId, otherId);
+    if (blocked) {
+      // O bloqueado só vê a amizade sumir; nunca é dito que foi bloqueio.
+      sendRemoved(otherId, row.id);
+    }
+    return blocked;
+  };
 
   return {
     async request(actorId: string, input: unknown): Promise<RequestResult> {
@@ -98,6 +134,7 @@ export function createFriendsService(deps: { store: FriendsStore }) {
         if (!existing) {
           const created = await store.insertPending(actorId, target.id);
           if (created) {
+            sendUpdate(target.id, created);
             return { friendship: created, accepted: false };
           }
           continue;
@@ -106,6 +143,8 @@ export function createFriendsService(deps: { store: FriendsStore }) {
         // O outro já tinha pedido: os pedidos se cruzam e viram amizade.
         const accepted = await store.accept(existing.id);
         if (accepted) {
+          sendUpdate(actorId, accepted);
+          sendUpdate(target.id, accepted);
           return { friendship: accepted, accepted: true };
         }
       }
@@ -140,21 +179,12 @@ export function createFriendsService(deps: { store: FriendsStore }) {
       }
       const row = await visibleRow(store, actorId, rawId);
       switch (parsed.data.action) {
-        case 'accept': {
-          assertAddresseeOfPending(actorId, row);
-          return store.accept(row.id) ?? Promise.reject(notVisible());
-        }
-        case 'reject': {
-          assertAddresseeOfPending(actorId, row);
-          if (!(await store.removePending(row.id))) {
-            throw new HttpError(409, 'NOT_PENDING', 'o pedido não está pendente');
-          }
-          return null;
-        }
-        case 'block': {
-          const otherId = row.requesterId === actorId ? row.addresseeId : row.requesterId;
-          return store.block(row.id, actorId, otherId);
-        }
+        case 'accept':
+          return acceptRow(actorId, row);
+        case 'reject':
+          return rejectRow(actorId, row);
+        case 'block':
+          return blockRow(actorId, row);
       }
     },
 
@@ -162,6 +192,12 @@ export function createFriendsService(deps: { store: FriendsStore }) {
     async remove(actorId: string, rawId: string): Promise<void> {
       const row = await visibleRow(store, actorId, rawId);
       await store.remove(row.id);
+      // Avisa o outro lado ao desfazer ou cancelar. Apagar pedido recebido (como recusar) e
+      // desbloquear não avisam ninguém.
+      const iRequested = row.requesterId === actorId;
+      if (row.status === 'accepted' || (row.status === 'pending' && iRequested)) {
+        sendRemoved(iRequested ? row.addresseeId : row.requesterId, row.id);
+      }
     },
   };
 }
