@@ -90,7 +90,7 @@ Cada linha vira pelo menos um teste de integração (`auth.int.spec.ts`, salvo i
 | # | Dado | Quando | Então |
 | - | ---- | ------ | ----- |
 | 22 | resposta do Better Auth com mais de um `Set-Cookie` | qualquer rota de auth | todos os cookies chegam ao cliente (nenhum perdido) |
-| 23 | resposta do Better Auth com corpo vazio / redirect `302` | callback | status, `location` e corpo preservados |
+| 23 | resposta do Better Auth com corpo vazio / redirect `302` | callback | status, `location` preservados e corpo **realmente vazio** (o adaptador devolvia o texto `"null"`; corrigido na Fase 4a) |
 | 24 | método `PUT`/`DELETE` em `/api/auth/*` | requisição | `404` (só `GET` e `POST` montados) |
 | 25 | corpo JSON grande demais (> 1 MiB) | `sign-in/social` | `413` (limite do app) |
 
