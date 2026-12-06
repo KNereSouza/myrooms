@@ -1,0 +1,155 @@
+# Spec: Better Auth de ponta a ponta (testes de integração)
+
+> Status: **rascunho, aguardando aprovação**. Segue `.agents/rules/testing-workflow.md` (TDD
+> estrito) e `_template-feature.md`. Contexto: ADR 009 listou o Better Auth como a maior lacuna de
+> cobertura do server.
+
+## Objetivo
+
+Provar, contra Postgres real e o Better Auth real, as regras que protegem o acesso: **só e-mail
+convidado cria conta**, a sessão nasce, vale e morre como o contrato diz, e ninguém escala
+privilégio pelo cadastro. Hoje as rotas protegidas são testadas com uma sessão simulada, e
+`auth.ts` e `auth/routes.ts` têm 33% e 20% de cobertura.
+
+Não muda comportamento de produção. Qualquer divergência que os testes revelarem vira bug
+corrigido no mesmo ciclo (como o do WebSocket no ADR 009), com o teste vermelho antes.
+
+## Estado atual (o que existe e será caracterizado)
+
+- `createAuth(db, env)` monta: SSO Google/GitHub, plugin `admin`, `expo`, `electron`, hook
+  `databaseHooks.user.create.before` (allowlist), hook `before` (retorno do desktop), limitador
+  próprio e campos E2EE com `input: false` / `returned: false`.
+- `authRoutes` converte Fastify ⇄ Fetch para `GET|POST /api/auth/*`.
+- `betterAuthSessionResolver` lê a sessão do cookie para as rotas protegidas.
+
+## Como testar sem Google/GitHub (decisão técnica)
+
+Três mecanismos, usados em camadas:
+
+| # | Mecanismo | Serve para | Fidelidade |
+| - | --------- | ---------- | ---------- |
+| A | **`testUtils` do Better Auth** (`ctx.test.createUser/saveUser/getAuthHeaders`), só numa instância de teste | sessão real (cookie assinado, linha em `sessions`) para provar o ciclo de vida da sessão e as rotas protegidas | alta para sessão; **não** passa pelo hook de allowlist |
+| B | **Login por `idToken`** (`POST /api/auth/sign-in/social` com `idToken`) com `verifyIdToken`/`getUserInfo` do provedor substituídos no teste | cadastro **de verdade** (passa pelo hook de allowlist, cria conta, sessão e vínculo) | alta, sem rede |
+| C | **IdP OAuth falso** (servidor HTTP local) para o fluxo de redirect completo | só o que A e B não alcançam (state, callback, `?error=`) | máxima, custa mais |
+
+**Recomendação:** A + B nas fases 1 a 4; C só na Fase 5 e só se sobrar lacuna.
+**A confirmar na Fase 0** (spike curto, documentado aqui): que `testUtils` e `verifyIdToken`
+funcionam com nossa configuração (`pg`, plugins `admin`/`expo`/`electron`) na versão instalada.
+
+**Costura mínima no código** (sem mudar comportamento): `createAuth(db, env, options?)` com
+`options.plugins` (só o harness passa `testUtils()`) e `options.socialOverrides` (só o harness
+passa). Em produção as duas ficam vazias. Nada de `if (NODE_ENV === 'test')` espalhado.
+
+## Comportamento (a spec)
+
+Cada linha vira pelo menos um teste de integração (`auth.int.spec.ts`, salvo indicação).
+
+### Cadastro e allowlist (mecanismo B)
+
+| # | Dado | Quando | Então |
+| - | ---- | ------ | ----- |
+| 1 | e-mail em `allowed_emails` com role `user` | login social (idToken) | cria usuário com role `user`, cria conta vinculada e devolve cookie de sessão |
+| 2 | e-mail em `allowed_emails` com role `admin` | primeiro login | usuário nasce com role `admin` |
+| 3 | e-mail com maiúsculas/espaços no IdP | login | casa com a allowlist normalizada (`Ana@X.com ` = `ana@x.com`) |
+| 4 | e-mail **fora** da allowlist | login | recusado (`403`/`unable_to_create_user`), **nenhuma** linha em `users`, `accounts` ou `sessions` |
+| 5 | conta existente e e-mail **removido** da allowlist depois | novo login | continua entrando (a allowlist só controla a criação, `api.md`) |
+| 6 | conta existente | novo login com role diferente na allowlist | role da conta **não muda** (o role vem da allowlist só na criação) |
+| 7 | conta criada por Google | login com GitHub, mesmo e-mail | vincula à mesma conta (`trustedProviders`); mesmo `user.id` |
+| 8 | `INITIAL_ADMIN_EMAIL` semeado | primeiro login desse e-mail | usuário nasce `admin` (integra `seedInitialAdmin` + login) |
+
+### Segurança do cadastro
+
+| # | Dado | Quando | Então |
+| - | ---- | ------ | ----- |
+| 9 | corpo/claims tentando definir `role: 'admin'` ou `publicKey` | cadastro | ignorado (`input: false`); role vem só da allowlist, chaves só de `POST /api/users/me/keys` |
+| 10 | usuário com cofre gravado | `GET /api/auth/get-session` | **não** devolve `encryptedPrivateKey`, `keySalt` nem `keyParams` (`returned: false`); devolve `publicKey` |
+| 11 | requisição `POST` com `Origin` fora de `trustedOrigins` | `sign-in/social` | recusada (`403`), sem efeito |
+| 12 | `Origin` do mobile (`myrooms://`) e do desktop (`<scheme>:/`) | `sign-in/social` | aceita |
+
+### Sessão (mecanismo A, com B onde couber)
+
+| # | Dado | Quando | Então |
+| - | ---- | ------ | ----- |
+| 13 | sem cookie | `GET /api/auth/get-session` | `200` com `null` |
+| 14 | cookie válido | `get-session` | sessão com `user` (id, email, role) |
+| 15 | cookie adulterado ou de outra instância (segredo diferente) | `get-session` e `GET /api/users/me` | `null` / `401` |
+| 16 | sessão válida | `GET /api/users/me` e `GET /api/admin/allowlist` com o **resolvedor real** | `200` / `200` para admin, `403` para `user` |
+| 17 | sessão válida | `POST /api/auth/sign-out` | `200`; a linha some de `sessions`; `get-session` e `/api/users/me` passam a `401`; o cookie é limpo |
+| 18 | sessão expirada (linha com `expires_at` no passado) | qualquer rota protegida | `401` |
+| 19 | usuário banido pelo admin (`/api/auth/admin/ban-user`) | rota protegida com sessão antiga | `403 BANNED` |
+| 20 | usuário banido | novo login | recusado pelo plugin admin |
+| 21 | usuário `user` | `POST /api/auth/admin/*` | `403` (só `admin`) |
+
+### Adaptador HTTP (`authRoutes`)
+
+| # | Dado | Quando | Então |
+| - | ---- | ------ | ----- |
+| 22 | resposta do Better Auth com mais de um `Set-Cookie` | qualquer rota de auth | todos os cookies chegam ao cliente (nenhum perdido) |
+| 23 | resposta do Better Auth com corpo vazio / redirect `302` | callback | status, `location` e corpo preservados |
+| 24 | método `PUT`/`DELETE` em `/api/auth/*` | requisição | `404` (só `GET` e `POST` montados) |
+| 25 | corpo JSON grande demais (> 1 MiB) | `sign-in/social` | `413` (limite do app) |
+
+### Desktop e mobile (Fase 4)
+
+| # | Dado | Quando | Então |
+| - | ---- | ------ | ----- |
+| 26 | `?client_id=electron` em `sign-in/social` | requisição | `callbackURL` e `errorCallbackURL` viram `/auth/desktop` (hook `withDesktopReturn`); sem `client_id`, intocados |
+| 27 | código de uso único válido + PKCE | `POST /api/auth/electron/token` | devolve sessão; o **segundo uso do mesmo código** é recusado |
+| 28 | `Origin` do plugin Expo | `get-session` com cabeçalho de autorização do mobile | sessão reconhecida (a confirmar o formato na Fase 0) |
+
+### Limite de taxa (Fase 5)
+
+| # | Dado | Quando | Então |
+| - | ---- | ------ | ----- |
+| 29 | limitador ligado | 11 chamadas a `sign-in/social` em 1 minuto | a 11ª responde `429` (`signInErrorMessage` já traduz) |
+| 30 | limitador ligado | `/health` e `/api/auth/*` | fora do limite global (`RATE_LIMIT_EXEMPT`) |
+
+## Contrato
+
+- Rotas: nenhuma nova. `api.md` ganha a nota "o role vem só da allowlist na criação da conta;
+  remover o e-mail não afeta contas existentes" se a linha 6 revelar que isso não estava escrito
+  com essa precisão.
+- Schemas compartilhados: nenhum.
+- Schema de banco: nenhuma migration prevista.
+- E2EE: nenhum impacto (a linha 10 **prova** que o cofre não vaza pela sessão).
+- Código de produção: só a costura `options` de `createAuth` (Fase 0).
+
+## Plano faseado (TDD)
+
+Cada fase: teste primeiro e **visto falhando pelo motivo certo**, mínimo para passar, refatora,
+`pnpm quality` verde, commit. PRs pequenos: uma ou duas fases por PR.
+
+| Fase | Entrega | Testes escritos primeiro | Camada |
+| ---- | ------- | ------------------------ | ------ |
+| 0 | **Spike + costura**: `createAuth(db, env, options?)`; `startTestApp({ auth: 'real' })` com `testUtils`; provar A e B funcionando; registrar o resultado nesta spec | teste de fumaça: criar usuário e ler a sessão pelo resolvedor real (linhas 14 e 16, uma por mecanismo) | integração |
+| 1 | **Cadastro e allowlist**: linhas 1 a 8 | `auth-signup.int.spec.ts` | integração |
+| 2 | **Segurança do cadastro**: linhas 9 a 12 | `auth-security.int.spec.ts` | integração |
+| 3 | **Sessão e banimento**: linhas 13 a 21 | `auth-session.int.spec.ts` | integração |
+| 4 | **Adaptador HTTP** (22 a 25) e **desktop/mobile** (26 a 28) | `auth-routes.int.spec.ts`, `auth-desktop.int.spec.ts` | integração |
+| 5 | **Limite de taxa** (29 e 30); fluxo com IdP falso (C) **só se** sobrar lacuna de `?error=`/state | `auth-rate-limit.int.spec.ts` | integração |
+| 6 | **Fechamento**: subir o piso do server (de 85/68 para 90/75), `testing-workflow.md` e ADR 009 atualizados, spec marcada como implementada | piso de cobertura | CI |
+
+## Fora de escopo
+
+- Login real com Google/GitHub (rede e contas de terceiros): verificação manual, como na Fase 0.
+- Frontend (telas de login/desbloqueio): já cobertas pelo Storybook e por `resolveAuthStep`.
+- Mudar o comportamento da allowlist ou das regras de role.
+- E2EE de mensagens e salas (fases futuras).
+
+## Riscos e decisões em aberto
+
+| # | Risco / decisão | Mitigação / recomendação |
+| - | --------------- | ------------------------ |
+| R1 | `testUtils` ou `verifyIdToken` podem não existir na versão instalada ou não cobrir `electron`/`expo` | Spike da Fase 0 antes de qualquer outra coisa; se falhar, mecanismo C vira o principal |
+| R2 | Testar internals do Better Auth acopla o teste à versão | Afirmar só comportamento HTTP e linhas no banco, nunca estruturas internas; um teste por contrato |
+| R3 | A costura `options` poderia vazar `testUtils` para produção | `options` só é preenchido por `testing/`; teste unitário garante que `index.ts` não passa `options` |
+| R4 | Linhas 6 e 19 dependem de como o Better Auth trata role e sessão de banido | Caracterizar primeiro; se divergir do desejado, **decidir antes** de corrigir (pode ser decisão de produto) |
+| D1 | Linha 6: o role deve acompanhar a allowlist em logins seguintes (promoção/rebaixamento)? | Recomendação: **não**; mudança de role é ação explícita do admin (plugin admin) |
+| D2 | Banir deve revogar todas as sessões na hora? | Recomendação: sim (linha 19 exige `403 BANNED` mesmo com sessão antiga) |
+
+## Critérios de aceite
+
+- [ ] Todas as linhas da tabela têm teste (as das fases 4 e 5 podem ser adiadas, com motivo registrado aqui).
+- [ ] `auth.ts` e `auth/routes.ts` com ≥ 90% de linhas; server ≥ 90% de linhas e ≥ 75% de branches, com o piso subido no `vitest.config.ts`.
+- [ ] Nenhuma mudança de comportamento de produção além das correções que os testes justificarem (cada uma com teste vermelho antes).
+- [ ] `api.md`, `testing-workflow.md` e ADR 009 atualizados; `pnpm quality` verde no CI.
