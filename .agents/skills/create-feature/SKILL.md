@@ -8,13 +8,22 @@ description: Cria uma nova feature no monorepo myrooms (server Fastify, desktop,
 Leia antes: `.agents/rules/architecture.md`, `.agents/rules/coding-standards.md` e, se envolver
 conteúdo do usuário, `.agents/rules/security-e2ee.md`.
 
+## Método: TDD estrito, em fases
+
+Antes de qualquer código: copie `.agents/specs/_template-feature.md` para `.agents/specs/<nome>.md`,
+preencha a tabela dado/quando/então e o **plano faseado**. Em **cada fase**: (1) escreva o teste de
+integração (`*.int.spec.ts`, ver `testing-workflow.md`) e **veja-o falhar** pelo motivo certo;
+(2) implemente o mínimo; (3) refatore; (4) `pnpm quality` e commit. Os itens 3 a 5 do checklist
+abaixo acontecem **dentro** desse ciclo, com o teste primeiro. Rota nova atualiza `api.md` no mesmo PR.
+
 ## Checklist
 
+- [ ] 0. Spec e plano faseado em `.agents/specs/<nome>.md`
 - [ ] 1. Contrato em `packages/shared-types` (schemas Zod de input/output + eventos WS novos)
 - [ ] 2. Schema de banco, se necessário → skill `add-db-migration`
 - [ ] 3. Server: `service` (regra de negócio, deps injetadas) + `routes` (plugin Fastify) + `index.ts`
 - [ ] 4. Registrar o plugin em `apps/server/src/app.ts`
-- [ ] 5. Testes `*.spec.ts` das regras de negócio
+- [ ] 5. Testes **escritos antes**: integração `*.int.spec.ts` de cada rota/evento (todos os status do contrato) e `*.spec.ts` das regras puras
 - [ ] 6. Cliente(s): pasta `features/<nome>/` com `index.ts`, store Zustand local e componentes
 - [ ] 7. `pnpm agents:verify` zerado
 
