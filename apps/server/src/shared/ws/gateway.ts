@@ -40,6 +40,11 @@ export const wsGateway: FastifyPluginAsync<WsGatewayOptions> = async (app, opts)
   await app.register(websocket, { options: { maxPayload: 512 * 1024 } });
 
   app.get('/ws', { websocket: true }, async (socket, request) => {
+    // O listener tem de existir já no handshake: os `await` abaixo deixariam frames cair no vazio.
+    const pending: Buffer[] = [];
+    let handler: ((raw: Buffer) => void) | null = null;
+    socket.on('message', (raw: Buffer) => (handler ? handler(raw) : pending.push(raw)));
+
     if (!isAllowedWsOrigin(request.headers.origin, opts.allowedOrigins)) {
       request.log.warn({ origin: request.headers.origin }, 'ws: origem recusada');
       socket.close(WS_CLOSE.forbidden, 'ORIGIN_NOT_ALLOWED');
@@ -60,7 +65,7 @@ export const wsGateway: FastifyPluginAsync<WsGatewayOptions> = async (app, opts)
     opts.registry.add(userId, socket);
     await setPresence(opts.kv, userId, 'online');
 
-    socket.on('message', (raw: Buffer) => {
+    const onMessage = (raw: Buffer) => {
       let json: unknown;
       try {
         json = JSON.parse(raw.toString('utf8'));
@@ -85,7 +90,12 @@ export const wsGateway: FastifyPluginAsync<WsGatewayOptions> = async (app, opts)
           // Features ainda não implementadas (rooms, messages, presence) — ver v0.1-core.md.
           send({ type: 'error', code: 'NOT_IMPLEMENTED', message: event.type });
       }
-    });
+    };
+    // Mensagens que chegaram durante a sessão/presença (o cliente pode enviar logo após o `open`).
+    for (const raw of pending.splice(0)) {
+      onMessage(raw);
+    }
+    handler = onMessage;
 
     socket.on('close', () => {
       if (opts.registry.remove(userId, socket)) {

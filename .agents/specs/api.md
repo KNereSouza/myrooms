@@ -137,6 +137,9 @@ Códigos de fechamento:
 | 4401   | `UNAUTHORIZED`: sem sessão                |
 | 4403   | `ORIGIN_NOT_ALLOWED` ou `BANNED`          |
 
+O cliente pode enviar logo após o `open`: o server guarda as mensagens que chegam durante a
+validação da sessão e as processa em ordem quando ela termina.
+
 Mensagens são JSON validados por `clientWsEventSchema` (cliente → server) e
 `serverWsEventSchema` (server → cliente). Implementados: `ping` → `pong` (renova a presença no
 Valkey). Os demais eventos respondem `{ type: 'error', code: 'NOT_IMPLEMENTED' }` até as features
