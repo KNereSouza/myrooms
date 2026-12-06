@@ -13,8 +13,8 @@ export default defineConfig({
       include: ['src/**/*.ts'],
       exclude: ['src/**/*.spec.ts', 'src/testing/**', 'src/index.ts', 'src/**/index.ts'],
       reporter: ['text', 'json-summary', 'lcov'],
-      // Catraca: só sobe. Medido no passo 6 da Fase 1 (friends): 95,7% linhas, 91,7% branches.
-      thresholds: { lines: 95, statements: 95, functions: 92, branches: 91 },
+      // Catraca: só sobe. Medido no passo 7 da Fase 1 (presença): 96,2% linhas, 92,0% branches.
+      thresholds: { lines: 96, statements: 96, functions: 93, branches: 91 },
     },
     projects: [
       {

@@ -1,0 +1,8 @@
+{
+  "extends": "@myrooms/config/tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM"],
+    "types": []
+  },
+  "include": ["src"]
+}

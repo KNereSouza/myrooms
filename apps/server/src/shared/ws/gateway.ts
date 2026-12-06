@@ -2,13 +2,13 @@ import websocket from '@fastify/websocket';
 import { clientWsEventSchema, type ServerWsEvent } from '@myrooms/shared-types';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyPluginAsync } from 'fastify';
-import { type Kv, setPresence } from '../kv/index';
 import type { SessionResolver } from '../middleware/index';
 import type { ConnectionRegistry } from './connection-registry';
+import type { PresenceHooks } from './presence-hooks';
 
 export interface WsGatewayOptions {
   resolveSession: SessionResolver;
-  kv: Kv;
+  presence: PresenceHooks;
   registry: ConnectionRegistry;
   /** Origens web aceitas no handshake (mesma lista do CORS). */
   allowedOrigins: readonly string[];
@@ -62,10 +62,19 @@ export const wsGateway: FastifyPluginAsync<WsGatewayOptions> = async (app, opts)
     const userId = session.user.id;
     const send = (event: ServerWsEvent) => socket.send(JSON.stringify(event));
 
+    const first = !opts.registry.isOnline(userId);
     opts.registry.add(userId, socket);
-    await setPresence(opts.kv, userId, 'online');
+    // O `close` precisa estar ligado antes de qualquer `await`: fechar durante a entrada não pode
+    // deixar a conexão no registro.
+    socket.on('close', () => {
+      const last = opts.registry.remove(userId, socket);
+      void opts.presence
+        .disconnected(userId, { last })
+        .catch((err: unknown) => request.log.warn({ err }, 'ws: falha ao encerrar presença'));
+    });
+    await opts.presence.connected(userId, { first, send });
 
-    const onMessage = (raw: Buffer) => {
+    const onMessage = async (raw: Buffer): Promise<void> => {
       let json: unknown;
       try {
         json = JSON.parse(raw.toString('utf8'));
@@ -81,28 +90,33 @@ export const wsGateway: FastifyPluginAsync<WsGatewayOptions> = async (app, opts)
       const event = parsed.data;
       switch (event.type) {
         case 'ping':
-          void setPresence(opts.kv, userId, 'online').catch((err: unknown) =>
-            request.log.warn({ err }, 'ws: falha ao renovar presença'),
-          );
+          await opts.presence
+            .heartbeat(userId)
+            .catch((err: unknown) => request.log.warn({ err }, 'ws: falha ao renovar presença'));
           send({ type: 'pong' });
+          return;
+        case 'presence.set':
+          await opts.presence
+            .set(userId, event.status)
+            .catch((err: unknown) => request.log.warn({ err }, 'ws: falha ao mudar presença'));
           return;
         default:
           // Features ainda não implementadas (rooms, messages, presence) — ver v0.1-core.md.
           send({ type: 'error', code: 'NOT_IMPLEMENTED', message: event.type });
       }
     };
+    // Uma mensagem por vez, na ordem em que chegaram: o `pong` só sai depois de tudo o que veio
+    // antes dele (o cliente conta com isso para saber que a mudança já valeu).
+    let queue: Promise<void> = Promise.resolve();
+    const enqueue = (raw: Buffer) => {
+      queue = queue
+        .then(() => onMessage(raw))
+        .catch((err: unknown) => request.log.error({ err }, 'ws: erro ao tratar mensagem'));
+    };
     // Mensagens que chegaram durante a sessão/presença (o cliente pode enviar logo após o `open`).
     for (const raw of pending.splice(0)) {
-      onMessage(raw);
+      enqueue(raw);
     }
-    handler = onMessage;
-
-    socket.on('close', () => {
-      if (opts.registry.remove(userId, socket)) {
-        void setPresence(opts.kv, userId, 'offline').catch((err: unknown) =>
-          request.log.warn({ err }, 'ws: falha ao marcar offline'),
-        );
-      }
-    });
+    handler = enqueue;
   });
 };

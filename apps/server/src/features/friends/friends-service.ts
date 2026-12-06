@@ -1,13 +1,14 @@
 import {
   type Friendship,
   type FriendsList,
+  type PresenceStatus,
   respondFriendRequestInputSchema,
   type ServerWsEvent,
   sendFriendRequestInputSchema,
   uuidSchema,
 } from '@myrooms/shared-types';
 import { HttpError } from '../../shared/http/index';
-import type { FriendsStore } from './friends-store';
+import type { FriendshipEntry, FriendsStore } from './friends-store';
 
 export interface RequestResult {
   friendship: Friendship;
@@ -55,6 +56,24 @@ async function resolveTarget(store: FriendsStore, actorId: string, input: unknow
   return target;
 }
 
+/** Põe a linha na lista certa; quem foi bloqueado não vê a linha. */
+function placeEntry(
+  out: FriendsList,
+  actorId: string,
+  { friendship, other }: FriendshipEntry,
+  presence: Map<string, PresenceStatus>,
+): void {
+  const view = { id: friendship.id, user: other, createdAt: friendship.createdAt };
+  const mine = friendship.requesterId === actorId;
+  if (friendship.status === 'accepted') {
+    out.friends.push({ ...view, presence: presence.get(other.id) ?? 'offline' });
+  } else if (friendship.status === 'pending') {
+    (mine ? out.outgoing : out.incoming).push(view);
+  } else if (mine) {
+    out.blocked.push(view);
+  }
+}
+
 const notVisible = () => new HttpError(404, 'NOT_FOUND', 'amizade não encontrada');
 
 /**
@@ -89,12 +108,31 @@ function assertAddresseeOfPending(actorId: string, row: Friendship): void {
  * Regras de amizade (spec `amigos-presenca.md`). Pedir amizade a quem não existe e a quem
  * bloqueou você responde igual, para a rota não revelar contas nem bloqueios.
  */
-export function createFriendsService(deps: { store: FriendsStore; notify: Notify }) {
-  const { store, notify } = deps;
+export function createFriendsService(deps: {
+  store: FriendsStore;
+  notify: Notify;
+  /** Presença atual de um grupo de usuários (Valkey). */
+  presenceOf: (userIds: string[]) => Promise<Map<string, PresenceStatus>>;
+}) {
+  const { store, notify, presenceOf } = deps;
   const sendUpdate = (userId: string, friendship: Friendship) =>
     notify(userId, { type: 'friendship.update', friendship });
   const sendRemoved = (userId: string, friendshipId: string) =>
     notify(userId, { type: 'friendship.removed', friendshipId });
+
+  /** Ao virar amigos, cada um já vê se o outro está online (sem esperar a próxima mudança). */
+  const exchangePresence = async (a: string, b: string) => {
+    const status = await presenceOf([a, b]);
+    for (const [from, to] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      const current = status.get(from);
+      if (current && current !== 'offline') {
+        notify(to, { type: 'presence.update', userId: from, status: current });
+      }
+    }
+  };
 
   const acceptRow = async (actorId: string, row: Friendship) => {
     assertAddresseeOfPending(actorId, row);
@@ -103,6 +141,7 @@ export function createFriendsService(deps: { store: FriendsStore; notify: Notify
       throw notVisible();
     }
     sendUpdate(row.requesterId, accepted);
+    await exchangePresence(row.requesterId, row.addresseeId);
     return accepted;
   };
 
@@ -145,6 +184,7 @@ export function createFriendsService(deps: { store: FriendsStore; notify: Notify
         if (accepted) {
           sendUpdate(actorId, accepted);
           sendUpdate(target.id, accepted);
+          await exchangePresence(actorId, target.id);
           return { friendship: accepted, accepted: true };
         }
       }
@@ -153,20 +193,17 @@ export function createFriendsService(deps: { store: FriendsStore; notify: Notify
 
     /**
      * As quatro listas de quem pergunta. Quem foi bloqueado não vê a linha. A presença dos
-     * amigos entra no passo 7; até lá todos vêm como `offline`.
+     * amigos vem do Valkey.
      */
     async list(actorId: string): Promise<FriendsList> {
       const out: FriendsList = { friends: [], incoming: [], outgoing: [], blocked: [] };
-      for (const { friendship, other } of await store.listFor(actorId)) {
-        const view = { id: friendship.id, user: other, createdAt: friendship.createdAt };
-        const mine = friendship.requesterId === actorId;
-        if (friendship.status === 'accepted') {
-          out.friends.push({ ...view, presence: 'offline' });
-        } else if (friendship.status === 'pending') {
-          (mine ? out.outgoing : out.incoming).push(view);
-        } else if (mine) {
-          out.blocked.push(view);
-        }
+      const entries = await store.listFor(actorId);
+      const friendIds = entries
+        .filter((e) => e.friendship.status === 'accepted')
+        .map((e) => e.other.id);
+      const presence = await presenceOf(friendIds);
+      for (const entry of entries) {
+        placeEntry(out, actorId, entry, presence);
       }
       return out;
     },
