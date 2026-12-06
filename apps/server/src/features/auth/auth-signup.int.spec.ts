@@ -84,7 +84,9 @@ describe('cadastro por convite', () => {
     };
 
     const login = await t.signInWithIdToken({ email: 'intruso@example.com', name: 'X' });
-    expect(login.statusCode).toBe(403);
+    // 401 (não 403): o erro de domínio sobe sem virar APIError (Fase 5b), para o redirect do OAuth
+    // voltar ao app com ?error=; no caminho idToken a recusa aparece como login não concluído.
+    expect(login.statusCode).toBe(401);
     expect(login.cookie).not.toMatch(/session_token=/);
 
     expect({
