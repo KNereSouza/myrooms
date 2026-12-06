@@ -12,7 +12,8 @@ export interface RealtimeSocket {
 }
 
 export interface RealtimeOptions {
-  connect: () => RealtimeSocket;
+  /** Abre o socket. Pode ser assíncrono (o cookie do mobile vem de uma Promise). */
+  connect: () => RealtimeSocket | Promise<RealtimeSocket>;
   onEvent: (event: ServerWsEvent) => void;
   /** `true` ao abrir, `false` ao cair ou parar. */
   onConnection: (up: boolean) => void;
@@ -38,6 +39,8 @@ export function createRealtime(opts: RealtimeOptions) {
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let pingTimer: ReturnType<typeof setInterval> | null = null;
   let choice: SettablePresence = 'online';
+  /** Identifica a tentativa em curso: `stop` e novas tentativas invalidam as anteriores. */
+  let generation = 0;
 
   const send = (event: object) => socket?.send(JSON.stringify(event));
 
@@ -72,8 +75,13 @@ export function createRealtime(opts: RealtimeOptions) {
     }
   };
 
-  const open = () => {
-    const current = opts.connect();
+  const scheduleRetry = () => {
+    const wait = Math.min(BACKOFF_BASE_MS * 2 ** attempt, BACKOFF_MAX_MS);
+    attempt++;
+    retryTimer = setTimeout(open, wait);
+  };
+
+  const attach = (current: RealtimeSocket) => {
     socket = current;
     current.on('open', () => {
       attempt = 0;
@@ -96,14 +104,40 @@ export function createRealtime(opts: RealtimeOptions) {
       if (code === CLOSE_BANNED) {
         running = false;
       }
-      if (!running) {
-        return;
+      if (running) {
+        scheduleRetry();
       }
-      const wait = Math.min(BACKOFF_BASE_MS * 2 ** attempt, BACKOFF_MAX_MS);
-      attempt++;
-      retryTimer = setTimeout(open, wait);
     });
   };
+
+  function open(): void {
+    const mine = ++generation;
+    let result: RealtimeSocket | Promise<RealtimeSocket>;
+    try {
+      result = opts.connect();
+    } catch {
+      scheduleRetry();
+      return;
+    }
+    if (!(result instanceof Promise)) {
+      attach(result);
+      return;
+    }
+    result.then(
+      (opened) => {
+        if (running && mine === generation) {
+          attach(opened);
+        } else {
+          opened.close(); // `stop` chegou antes do socket
+        }
+      },
+      () => {
+        if (running && mine === generation) {
+          scheduleRetry();
+        }
+      },
+    );
+  }
 
   return {
     start(): void {

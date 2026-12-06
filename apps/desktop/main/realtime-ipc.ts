@@ -1,11 +1,10 @@
+import { createRealtime, toWebSocketUrl } from '@myrooms/client-core';
 import { settablePresenceSchema } from '@myrooms/shared-types';
 import { BrowserWindow, ipcMain } from 'electron';
 import WebSocket from 'ws';
-import { toWebSocketUrl } from './api-call';
 import { authClient } from './auth';
 import { IPC } from './bridge-types';
 import { mainEnv } from './env';
-import { createRealtime } from './realtime';
 import { assertTrustedSender } from './security';
 
 const broadcast = (channel: string, payload: unknown) => {

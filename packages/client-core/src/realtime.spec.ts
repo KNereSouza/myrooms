@@ -292,3 +292,113 @@ describe('presença escolhida pelo usuário', () => {
     expect(last().sent).toEqual([]);
   });
 });
+
+describe('connect assíncrono (o cookie do mobile vem de uma Promise)', () => {
+  function setupAsync() {
+    const pendings: Array<(s: FakeSocket) => void> = [];
+    const rt = createRealtime({
+      connect: () =>
+        new Promise<RealtimeSocket>((resolve) => {
+          pendings.push((s) => {
+            sockets.push(s);
+            resolve(s);
+          });
+        }),
+      onEvent: (e) => events.push(e),
+      onConnection: (up) => statuses.push(up),
+    });
+    return { rt, pendings };
+  }
+  const flush = () => vi.advanceTimersByTimeAsync(0);
+
+  it('usa o socket quando a Promise resolve', async () => {
+    const { rt, pendings } = setupAsync();
+    rt.start();
+
+    pendings[0]?.(new FakeSocket());
+    await flush();
+    last().open();
+
+    expect(statuses).toEqual([true]);
+  });
+
+  it('stop antes de a Promise resolver: o socket que chegar é fechado e não conecta', async () => {
+    const { rt, pendings } = setupAsync();
+    rt.start();
+    rt.stop();
+
+    pendings[0]?.(new FakeSocket());
+    await flush();
+
+    expect(last().closed).toBe(true);
+    last().open();
+    expect(statuses).toEqual([]);
+    vi.advanceTimersByTime(120_000);
+    expect(pendings).toHaveLength(1);
+  });
+
+  it('start, stop e start com a primeira Promise ainda pendente: só o socket da segunda vale', async () => {
+    const { rt, pendings } = setupAsync();
+    rt.start();
+    rt.stop();
+    rt.start();
+    const stale = new FakeSocket();
+    const fresh = new FakeSocket();
+
+    pendings[0]?.(stale);
+    pendings[1]?.(fresh);
+    await flush();
+
+    expect(stale.closed).toBe(true);
+    expect(fresh.closed).toBe(false);
+    fresh.open();
+    expect(statuses).toEqual([true]);
+  });
+
+  it('start duas vezes enquanto espera não pede dois sockets', () => {
+    const { rt, pendings } = setupAsync();
+    rt.start();
+    rt.start();
+
+    expect(pendings).toHaveLength(1);
+  });
+
+  it('falha ao obter o socket (cookie indisponível) tenta de novo com espera', async () => {
+    let calls = 0;
+    const rt = createRealtime({
+      connect: () => {
+        calls++;
+        return Promise.reject(new Error('sem cookie'));
+      },
+      onEvent: () => undefined,
+      onConnection: () => undefined,
+    });
+    rt.start();
+    await flush();
+    expect(calls).toBe(1);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(calls).toBe(2);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(calls).toBe(3);
+  });
+
+  it('stop cancela a nova tentativa depois de uma falha', async () => {
+    let calls = 0;
+    const rt = createRealtime({
+      connect: () => {
+        calls++;
+        return Promise.reject(new Error('sem cookie'));
+      },
+      onEvent: () => undefined,
+      onConnection: () => undefined,
+    });
+    rt.start();
+    await flush();
+
+    rt.stop();
+    await vi.advanceTimersByTimeAsync(120_000);
+
+    expect(calls).toBe(1);
+  });
+});

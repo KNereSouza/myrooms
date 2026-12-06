@@ -11,30 +11,34 @@ import {
 } from '@myrooms/ui-native';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { useColorScheme, View } from 'react-native';
+import { ScrollView, useColorScheme, View } from 'react-native';
 import { AccountCard, AuthGate } from './features/auth/index';
+import { FriendsScreen } from './features/friends/index';
 
 function Home() {
   return (
-    <View
-      style={{
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: spacing[8],
-        paddingHorizontal: SCREEN_GUTTER,
-      }}
-    >
+    <View style={{ flex: 1 }}>
       <Backdrop variant="dots" />
-      <View style={{ alignItems: 'center', gap: spacing[2] }}>
-        <Heading level={1} prefix={null}>
-          myrooms
-        </Heading>
-        <TerminalLine>
-          {`mobile scaffold // screen share ${SCREEN_SHARE_1080P60.height}p${SCREEN_SHARE_1080P60.maxFramerate}`}
-        </TerminalLine>
-      </View>
-      <AccountCard />
+      <ScrollView
+        contentContainerStyle={{
+          alignItems: 'center',
+          gap: spacing[8],
+          paddingHorizontal: SCREEN_GUTTER,
+          paddingVertical: spacing[12],
+        }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={{ alignItems: 'center', gap: spacing[2] }}>
+          <Heading level={1} prefix={null}>
+            myrooms
+          </Heading>
+          <TerminalLine>
+            {`mobile scaffold // screen share ${SCREEN_SHARE_1080P60.height}p${SCREEN_SHARE_1080P60.maxFramerate}`}
+          </TerminalLine>
+        </View>
+        <FriendsScreen />
+        <AccountCard />
+      </ScrollView>
     </View>
   );
 }

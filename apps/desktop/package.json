@@ -17,6 +17,7 @@
   },
   "devDependencies": {
     "@better-auth/electron": "^1.7.29",
+    "@myrooms/client-core": "workspace:*",
     "@myrooms/config": "workspace:*",
     "@myrooms/crypto-core": "workspace:*",
     "@myrooms/design-tokens": "workspace:*",

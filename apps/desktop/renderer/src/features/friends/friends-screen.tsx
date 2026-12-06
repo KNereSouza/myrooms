@@ -1,8 +1,8 @@
+import { createFriendsStore } from '@myrooms/client-core';
 import { friendsView } from '@myrooms/shared-types';
 import { FriendsPanel, type OwnPresence } from '@myrooms/ui';
 import { useEffect, useState } from 'react';
 import { useStore } from 'zustand';
-import { createFriendsStore } from './friends-store';
 
 /**
  * Amigos e presença, ligados à API e ao tempo real. Ao montar abre a conexão (o main usa o cookie da

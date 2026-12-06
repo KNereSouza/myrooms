@@ -1,2 +1,1 @@
-/** Feature `friends` (mobile) — scaffold. Ver .agents/skills/create-feature/SKILL.md. */
-export {};
+export { FriendsScreen } from './friends-screen';

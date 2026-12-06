@@ -115,7 +115,7 @@ completo. Esta regra resume o que vale para o myrooms.
 Identidade: `Wordmark` (ASCII `my`/`rooms`; `reveal` = descriptografia + feixe, `loop`, `static`),
 `Intro` (tela de entrada), `Backdrop` (fundos) e `CipherRain` (a chuva, também usada pelo `Backdrop`).
 Autenticação: `AuthLayout`, `LoginPanel`, `RegisterPanel`, `PassphraseSetupForm`, `UnlockForm`,
-`ProviderButtons`. Telas: `AllowlistScreen` (admin), `AccountCard` e `FriendsPanel` (amigos, pedidos e presença; com `FriendRequestForm`).
+`ProviderButtons`. Telas: `AllowlistScreen` (admin), `AccountCard` e `FriendsPanel` (amigos, pedidos e presença; com `FriendRequestForm`; no mobile, `FriendsPanel` do `ui-native`, com confirmação na própria linha).
 O catálogo vivo é o Storybook. Via MCP, liste e consulte antes de criar algo novo.
 
 **Mobile (`@myrooms/ui-native`):** `Wordmark`, `Intro`, `Backdrop`, `CipherRain`, `Frosted`, `AuthLayout`, `LoginPanel`, `RegisterPanel`,

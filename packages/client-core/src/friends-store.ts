@@ -10,7 +10,7 @@ import {
   type ServerWsEvent,
 } from '@myrooms/shared-types';
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { ApiResult } from '../../../../main/bridge-types';
+import type { ApiResult } from './api-result';
 
 /** O que a store usa da ponte `window.myrooms.friends` (injetado para testar sem Electron). */
 export interface FriendsApi {
