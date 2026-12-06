@@ -1,5 +1,6 @@
 export * from './allowlist';
 export * from './auth-messages';
+export * from './auth-step';
 export * from './calls';
 export * from './common';
 export * from './desktop-auth';
