@@ -7,6 +7,11 @@ import { Backdrop } from './backdrop';
 import { FriendsPanel } from './friends-panel';
 import { Heading } from './heading';
 import { Intro } from './intro';
+import { MenuList } from './menu-list';
+import { PresenceChip } from './presence-chip';
+import { ScreenHeader } from './screen-header';
+import { SessionsList } from './sessions-list';
+import { TabBar } from './tab-bar';
 import { TerminalLine } from './terminal-line';
 import { SCREEN_GUTTER, spacing } from './theme';
 
@@ -193,6 +198,96 @@ export const AmigosSemConexao: Story = {
         connected={false}
         ownPresence="away"
         blocked={[{ id: 'b1', name: 'Gabi' }]}
+      />
+    </View>
+  ),
+};
+
+const sessionsArgs = {
+  loaded: true,
+  sessions: [
+    {
+      id: 's1',
+      current: true,
+      device: 'Safari · iPhone',
+      ip: '203.0.113.7',
+      lastSeen: 'agora',
+    },
+    {
+      id: 's2',
+      current: false,
+      device: 'myrooms desktop · macOS',
+      ip: 'este computador',
+      lastSeen: 'há 3 h',
+    },
+    { id: 's3', current: false, device: 'Chrome · Android', ip: 'desconhecido', lastSeen: 'ontem' },
+  ],
+  onRevoke: fn((): Promise<string | null> => Promise.resolve(null)),
+  onRevokeOthers: fn(() => Promise.resolve({ revoked: 2, error: null })),
+};
+
+const screen = { flex: 1, paddingHorizontal: SCREEN_GUTTER, paddingVertical: spacing[8] } as const;
+
+/** Sessões ativas; `encerrar` pede `tem certeza?` na própria linha. */
+export const Sessoes: Story = {
+  render: () => (
+    <View style={{ ...screen, gap: spacing[6] }}>
+      <ScreenHeader title="sessões" onBack={fn()} />
+      <SessionsList {...sessionsArgs} />
+    </View>
+  ),
+};
+
+export const SessoesCarregando: Story = {
+  render: () => (
+    <View style={{ ...screen, gap: spacing[6] }}>
+      <ScreenHeader title="sessões" onBack={fn()} />
+      <SessionsList {...sessionsArgs} loaded={false} sessions={[]} />
+    </View>
+  ),
+};
+
+export const SessoesSoEsta: Story = {
+  render: () => (
+    <View style={{ ...screen, gap: spacing[6] }}>
+      <ScreenHeader title="sessões" onBack={fn()} />
+      <SessionsList {...sessionsArgs} sessions={sessionsArgs.sessions.slice(0, 1)} />
+    </View>
+  ),
+};
+
+/** Conta: menu de seções e a presença com o aviso de conexão. */
+export const Conta: Story = {
+  render: () => (
+    <View style={{ ...screen, gap: spacing[6] }}>
+      <ScreenHeader title="conta" />
+      <PresenceChip value="away" onChange={fn()} connected={false} />
+      <MenuList
+        onSelect={fn()}
+        items={[
+          { id: 'perfil', label: 'perfil' },
+          { id: 'sessoes', label: 'sessões', hint: '3 aparelhos' },
+          { id: 'chave', label: 'chave' },
+          { id: 'preferencias', label: 'preferências' },
+          { id: 'sair', label: 'sair', danger: true },
+        ]}
+      />
+    </View>
+  ),
+};
+
+/** Abas do app: a ativa entre colchetes e o contador de pedidos em amigos. */
+export const Abas: Story = {
+  render: () => (
+    <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+      <TabBar
+        activeId="amigos"
+        onSelect={fn()}
+        tabs={[
+          { id: 'salas', label: 'salas' },
+          { id: 'amigos', label: 'amigos', badge: '2', badgeDescription: '2 pedidos' },
+          { id: 'conta', label: 'conta' },
+        ]}
       />
     </View>
   ),
