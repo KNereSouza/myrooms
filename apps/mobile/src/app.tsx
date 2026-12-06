@@ -1,31 +1,12 @@
 import { SpaceMono_400Regular, SpaceMono_700Bold } from '@expo-google-fonts/space-mono';
-import { Backdrop, FONT, SCREEN_GUTTER, spacing, usePalette, Wordmark } from '@myrooms/ui-native';
+import { FONT, usePalette } from '@myrooms/ui-native';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { ScrollView, useColorScheme, View } from 'react-native';
-import { AccountCard, AuthGate } from './features/auth/index';
-import { FriendsScreen } from './features/friends/index';
-
-function Home() {
-  return (
-    <View style={{ flex: 1 }}>
-      <Backdrop variant="dots" />
-      <ScrollView
-        contentContainerStyle={{
-          alignItems: 'center',
-          gap: spacing[8],
-          paddingHorizontal: SCREEN_GUTTER,
-          paddingVertical: spacing[12],
-        }}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Wordmark mode="loop" size="sm" />
-        <FriendsScreen />
-        <AccountCard />
-      </ScrollView>
-    </View>
-  );
-}
+import { useColorScheme, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AppServicesProvider } from './app/app-services-provider';
+import { AppNavigation } from './app/navigation';
+import { AuthGate } from './features/auth/index';
 
 /** Raiz do app mobile: carrega a Space Mono, aplica o tema e entrega à porta de entrada. */
 export function App() {
@@ -37,13 +18,17 @@ export function App() {
   });
 
   return (
-    <View style={{ flex: 1, backgroundColor: palette.bg }}>
-      {fontsLoaded ? (
-        <AuthGate>
-          <Home />
-        </AuthGate>
-      ) : null}
-      <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
-    </View>
+    <SafeAreaProvider>
+      <View style={{ flex: 1, backgroundColor: palette.bg }}>
+        {fontsLoaded ? (
+          <AuthGate>
+            <AppServicesProvider>
+              <AppNavigation />
+            </AppServicesProvider>
+          </AuthGate>
+        ) : null}
+        <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
+      </View>
+    </SafeAreaProvider>
   );
 }
