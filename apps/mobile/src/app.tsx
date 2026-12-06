@@ -1,14 +1,5 @@
 import { SpaceMono_400Regular, SpaceMono_700Bold } from '@expo-google-fonts/space-mono';
-import { SCREEN_SHARE_1080P60 } from '@myrooms/media-core';
-import {
-  Backdrop,
-  FONT,
-  Heading,
-  SCREEN_GUTTER,
-  spacing,
-  TerminalLine,
-  usePalette,
-} from '@myrooms/ui-native';
+import { Backdrop, FONT, SCREEN_GUTTER, spacing, usePalette, Wordmark } from '@myrooms/ui-native';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { ScrollView, useColorScheme, View } from 'react-native';
@@ -28,14 +19,7 @@ function Home() {
         }}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={{ alignItems: 'center', gap: spacing[2] }}>
-          <Heading level={1} prefix={null}>
-            myrooms
-          </Heading>
-          <TerminalLine>
-            {`mobile scaffold // screen share ${SCREEN_SHARE_1080P60.height}p${SCREEN_SHARE_1080P60.maxFramerate}`}
-          </TerminalLine>
-        </View>
+        <Wordmark mode="loop" size="sm" />
         <FriendsScreen />
         <AccountCard />
       </ScrollView>

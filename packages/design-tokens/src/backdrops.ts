@@ -31,6 +31,34 @@ export const ANIMATED_BACKDROPS: ReadonlySet<BackdropVariant> = new Set([
 export const BACKDROP_COLS = 240;
 export const BACKDROP_ROWS = 90;
 
+/** Passo (em células) do tamanho do padrão: um redimensionar não o refaz a cada pixel. */
+const GRID_STEP = 8;
+
+export interface BackdropGridInput {
+  /** Tamanho da área a cobrir, na unidade da plataforma (px no web, pt no nativo). */
+  width: number;
+  height: number;
+  /** Largura de um caractere e altura de uma linha, na mesma unidade. */
+  charWidth: number;
+  lineHeight: number;
+}
+
+/**
+ * Quantas colunas e linhas o padrão precisa para cobrir a área inteira. Arredonda para cima em
+ * múltiplos de 8. Medida inválida (0, negativa, NaN) volta ao tamanho padrão.
+ */
+export function backdropGridSize(input: BackdropGridInput): { cols: number; rows: number } {
+  const values = [input.width, input.height, input.charWidth, input.lineHeight];
+  if (!values.every((v) => Number.isFinite(v) && v > 0)) {
+    return { cols: BACKDROP_COLS, rows: BACKDROP_ROWS };
+  }
+  const roundUp = (n: number) => Math.ceil(n / GRID_STEP) * GRID_STEP;
+  return {
+    cols: roundUp(input.width / input.charWidth),
+    rows: roundUp(input.height / input.lineHeight),
+  };
+}
+
 /** Linhas de pontos: um `·` a cada `step` colunas, linhas alternadas deslocadas (quincôncio). */
 export function dotRows(cols = BACKDROP_COLS, rows = BACKDROP_ROWS, step = 6): string[] {
   return Array.from({ length: rows }, (_, r) => {

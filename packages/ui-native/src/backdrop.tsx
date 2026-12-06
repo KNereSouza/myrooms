@@ -1,6 +1,6 @@
 import {
-  BACKDROP_COLS,
   type BackdropVariant,
+  backdropGridSize,
   backdropMotion,
   cipherField,
   dotRows,
@@ -54,16 +54,18 @@ function useLoop(durationMs: number, delayMs: number, enabled: boolean) {
 /** Padrão centralizado e cortado nas bordas (pontos, grade), com brilhos esparsos. */
 function Pattern({
   rows,
+  cols,
   color,
   sparks,
   animate,
 }: {
   rows: string[];
+  cols: number;
   color: string;
   sparks: PatternSpark[];
   animate: boolean;
 }) {
-  const width = BACKDROP_COLS * CHAR_W;
+  const width = cols * CHAR_W;
   return (
     <View style={{ position: 'absolute', top: 0, left: '50%', marginLeft: -width / 2, width }}>
       <Text style={{ color, fontFamily: FONT.regular, fontSize: fontSize.xs, lineHeight: LINE_H }}>
@@ -165,10 +167,12 @@ function Field({ gutter, seed, animate }: { gutter: number; seed: number; animat
 /** Pontos + uma linha que varre a tela devagar, de cima para baixo. */
 function Scan({
   rows,
+  cols,
   sparks,
   animate,
 }: {
   rows: string[];
+  cols: number;
   sparks: PatternSpark[];
   animate: boolean;
 }) {
@@ -178,7 +182,7 @@ function Scan({
   const translateY = t.interpolate({ inputRange: [0, 1], outputRange: [-LINE_H, height] });
   return (
     <>
-      <Pattern rows={rows} color={palette.border} sparks={sparks} animate={animate} />
+      <Pattern rows={rows} cols={cols} color={palette.border} sparks={sparks} animate={animate} />
       {animate ? (
         <Animated.Text
           numberOfLines={1}
@@ -208,10 +212,18 @@ function Scan({
 export function Backdrop({ variant, gutter = SCREEN_GUTTER, seed = 11 }: BackdropProps) {
   const palette = usePalette();
   const reduced = useReducedMotion();
-  const dots = useMemo(() => dotRows(), []);
-  const grid = useMemo(() => gridRows(), []);
-  const dotSparks = useMemo(() => patternSparks(dots, seed), [dots, seed]);
-  const gridSparks = useMemo(() => patternSparks(grid, seed), [grid, seed]);
+  const { width, height } = useWindowDimensions();
+  const { cols, rows } = backdropGridSize({
+    width,
+    height,
+    charWidth: CHAR_W,
+    lineHeight: LINE_H,
+  });
+  const dots = useMemo(() => dotRows(cols, rows), [cols, rows]);
+  const grid = useMemo(() => gridRows(cols, rows), [cols, rows]);
+  // Sem letras: no celular um caractere solto sobre o ponto parece defeito (glyphShare 0).
+  const dotSparks = useMemo(() => patternSparks(dots, seed, 36, 0), [dots, seed]);
+  const gridSparks = useMemo(() => patternSparks(grid, seed, 36, 0), [grid, seed]);
   if (variant === 'none') {
     return null;
   }
@@ -223,13 +235,27 @@ export function Backdrop({ variant, gutter = SCREEN_GUTTER, seed = 11 }: Backdro
       style={[FILL, { overflow: 'hidden' }]}
     >
       {variant === 'dots' ? (
-        <Pattern rows={dots} color={palette.border} sparks={dotSparks} animate={!reduced} />
+        <Pattern
+          rows={dots}
+          cols={cols}
+          color={palette.border}
+          sparks={dotSparks}
+          animate={!reduced}
+        />
       ) : null}
       {variant === 'grid' ? (
-        <Pattern rows={grid} color={palette.border} sparks={gridSparks} animate={!reduced} />
+        <Pattern
+          rows={grid}
+          cols={cols}
+          color={palette.border}
+          sparks={gridSparks}
+          animate={!reduced}
+        />
       ) : null}
       {variant === 'field' ? <Field gutter={gutter} seed={seed} animate={!reduced} /> : null}
-      {variant === 'scan' ? <Scan rows={dots} sparks={dotSparks} animate={!reduced} /> : null}
+      {variant === 'scan' ? (
+        <Scan rows={dots} cols={cols} sparks={dotSparks} animate={!reduced} />
+      ) : null}
       {variant === 'rain' ? <CipherRain gutter={gutter} seed={seed} /> : null}
     </View>
   );

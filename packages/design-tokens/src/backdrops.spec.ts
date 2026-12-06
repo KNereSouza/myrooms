@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   ANIMATED_BACKDROPS,
   BACKDROP_COLS,
+  BACKDROP_ROWS,
   BACKDROP_VARIANTS,
+  backdropGridSize,
   cipherField,
   dotRows,
   gridRows,
@@ -62,5 +64,51 @@ describe('backdrops', () => {
   it('só o fundo preto (none) é estático', () => {
     const still = BACKDROP_VARIANTS.filter((v) => !ANIMATED_BACKDROPS.has(v));
     expect(still).toEqual(['none']);
+  });
+});
+
+describe('backdropGridSize (o padrão cobre a tela inteira, seja qual for o tamanho)', () => {
+  const metrics = { charWidth: 7, lineHeight: 15 };
+
+  it('cobre a largura e a altura medidas', () => {
+    const { cols, rows } = backdropGridSize({ width: 1000, height: 600, ...metrics });
+
+    expect(cols * metrics.charWidth).toBeGreaterThanOrEqual(1000);
+    expect(rows * metrics.lineHeight).toBeGreaterThanOrEqual(600);
+  });
+
+  it('janela maior que o padrão antigo (240 colunas) continua coberta', () => {
+    const { cols, rows } = backdropGridSize({ width: 2560, height: 1440, ...metrics });
+
+    expect(cols).toBeGreaterThan(BACKDROP_COLS);
+    expect(rows * metrics.lineHeight).toBeGreaterThanOrEqual(1440);
+  });
+
+  it('arredonda para cima em passos fixos, para um redimensionar não refazer o padrão a cada pixel', () => {
+    const a = backdropGridSize({ width: 1000, height: 600, ...metrics });
+    const b = backdropGridSize({ width: 1003, height: 598, ...metrics });
+
+    expect(b).toEqual(a);
+    expect(a.cols % 8).toBe(0);
+    expect(a.rows % 8).toBe(0);
+  });
+
+  it.each([
+    { width: 0, height: 600, charWidth: 7, lineHeight: 15 },
+    { width: 1000, height: 0, charWidth: 7, lineHeight: 15 },
+    { width: 1000, height: 600, charWidth: 0, lineHeight: 15 },
+    { width: 1000, height: 600, charWidth: 7, lineHeight: 0 },
+    { width: Number.NaN, height: 600, charWidth: 7, lineHeight: 15 },
+  ])('medida inválida (%o) cai no tamanho padrão', (input) => {
+    expect(backdropGridSize(input)).toEqual({ cols: BACKDROP_COLS, rows: BACKDROP_ROWS });
+  });
+});
+
+describe('patternSparks sem letras', () => {
+  it('glyphShare 0: todos só acendem, nenhuma vira letra', () => {
+    const sparks = patternSparks(dotRows(), 11, 36, 0);
+
+    expect(sparks.length).toBeGreaterThan(0);
+    expect(sparks.every((s) => s.glyph === null)).toBe(true);
   });
 });
