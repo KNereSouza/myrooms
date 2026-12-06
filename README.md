@@ -88,7 +88,8 @@ pnpm --filter @myrooms/mobile build:android
 adb install -r apps/mobile/android/app/build/outputs/apk/release/app-release.apk
 ```
 
-No emulador, a API do host é `http://10.0.2.2:3000` (defina `EXPO_PUBLIC_API_URL` antes do build).
+No emulador, o `pnpm app android` roda `adb reverse tcp:3000 tcp:3000`: o `localhost:3000` do emulador
+aponta para o Mac (API e retorno do OAuth). Rodando à mão, faça o mesmo antes de abrir o app.
 
 iOS de release para o simulador (requer Xcode e CocoaPods: `brew install cocoapods`):
 

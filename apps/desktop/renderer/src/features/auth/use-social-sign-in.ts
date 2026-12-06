@@ -23,14 +23,20 @@ export function useSocialSignIn() {
     setPending(provider);
     setError(null);
     const here = window.location.href.split('?')[0] ?? window.location.href;
-    const { error: failure } = await authClient.signIn.social({
-      provider,
-      callbackURL: here,
-      errorCallbackURL: here,
-    });
-    if (failure) {
+    try {
+      const { error: failure } = await authClient.signIn.social({
+        provider,
+        callbackURL: here,
+        errorCallbackURL: here,
+      });
+      // Sucesso redireciona a janela; só volta aqui em caso de erro.
+      if (failure) {
+        setPending(null);
+        setError(signInErrorMessage(failure.code ?? failure.message ?? 'erro'));
+      }
+    } catch (e) {
       setPending(null);
-      setError(signInErrorMessage(failure.code ?? failure.message ?? 'erro'));
+      setError(signInErrorMessage(e instanceof Error ? e.message : 'erro'));
     }
   };
 

@@ -12,6 +12,7 @@ export {
   type RegisterPanelProps,
 } from './auth';
 export { AUTH_PROVIDERS, type AuthProvider } from './auth-providers';
+export { Backdrop, type BackdropProps } from './backdrop';
 export { Button, type ButtonProps } from './button';
 export { CipherRain, type CipherRainProps } from './cipher-rain';
 export { Heading, type HeadingProps } from './heading';

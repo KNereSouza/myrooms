@@ -2,6 +2,7 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import Fastify from 'fastify';
+import { adminRoutes, createAdminService, drizzleAllowlistStore } from './features/admin/index';
 import { authRoutes, createAuth } from './features/auth/index';
 import { createStorageService } from './features/storage/index';
 import { createUsersService, drizzleKeysStore, usersRoutes } from './features/users/index';
@@ -81,7 +82,13 @@ export async function buildApp({ env, db, kv, logger, resolveSession }: AppDeps)
     service: createUsersService({ keys: drizzleKeysStore(db) }),
   });
 
-  // Próximas features (ver .agents/specs/api.md): admin, friends, rooms, messages, storage, calls.
+  await app.register(adminRoutes, {
+    prefix: '/api/admin',
+    resolveSession: sessions,
+    service: createAdminService({ allowlist: drizzleAllowlistStore(db) }),
+  });
+
+  // Próximas features (roadmap): friends, rooms, messages, storage, calls.
 
   return app;
 }

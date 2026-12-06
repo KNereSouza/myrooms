@@ -13,10 +13,12 @@ Base local: `http://localhost:3000`. Tudo responde JSON (`content-type: applicat
 | GET    | `/health`              | —                   | `200 { "status": "ok" }`                                 | `app.ts`           |
 | GET/POST | `/api/auth/*`        | Better Auth         | Fluxos do Better Auth (SSO Google/GitHub, sessão, admin) | `features/auth`    |
 | POST   | `/api/users/me/keys`   | sessão              | `uploadKeysInputSchema` → `204`; `409` se já houver chaves | `features/users` |
+| GET    | `/api/admin/allowlist` | sessão + admin      | `200 AllowedEmail[]` (mais recentes primeiro)            | `features/admin`   |
+| POST   | `/api/admin/allowlist` | sessão + admin      | `createAllowedEmailInputSchema` → `201 AllowedEmail`     | `features/admin`   |
+| DELETE | `/api/admin/allowlist/:id` | sessão + admin  | `204`                                                    | `features/admin`   |
 | GET    | `/ws`                  | sessão + `Origin`   | WebSocket (ver abaixo)                                   | `shared/ws`        |
 
-Rotas planejadas para a v0.1 (ainda não existem): `/api/admin/*` (allowlist, usuários),
-`/api/friends/*`, `/api/rooms/*`, `/api/messages/*`, `/api/storage/presign`, `/api/calls/token`,
+Rotas planejadas para a v0.1 (ainda não existem): `/api/friends/*`, `/api/rooms/*`, `/api/messages/*`, `/api/storage/presign`, `/api/calls/token`,
 `/api/calls/webhook`. Ver `v0.1-core.md`.
 
 ### Better Auth (`/api/auth/*`)
@@ -48,6 +50,18 @@ Onboarding E2EE (passo 2 do registro). Recebe só material **público ou cifrado
 | 401    | Sem sessão                                                              |
 | 403    | Usuário banido (`BANNED`)                                               |
 | 409    | O usuário já tem chaves (`KEYS_ALREADY_SET`). Trocar a identidade exige fluxo de reset |
+
+### `/api/admin/allowlist`
+
+Quem pode **criar conta**. Remover um e-mail tira o convite, mas **não** apaga nem bane uma conta
+que já existe (isso é do plugin admin do Better Auth).
+
+| Status | Quando                                                                  |
+| ------ | ----------------------------------------------------------------------- |
+| 400    | `POST` com corpo inválido (`VALIDATION_ERROR`). O e-mail é normalizado (espaços, maiúsculas) antes de validar |
+| 401 / 403 | Sem sessão / usuário sem role `admin` (`FORBIDDEN`)                  |
+| 404    | `DELETE` de id inexistente ou inválido (`NOT_FOUND`)                    |
+| 409    | `POST` de e-mail já na lista (`EMAIL_ALREADY_ALLOWED`); `DELETE` do próprio e-mail (`CANNOT_REMOVE_SELF`, evita trancar o painel) |
 
 ## Formato de erro (todas as rotas)
 

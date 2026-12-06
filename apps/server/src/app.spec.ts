@@ -24,16 +24,20 @@ const env = loadEnv({
   S3_SECRET_ACCESS_KEY: 'b',
 });
 
-/** Sessão falsa controlada pelo cabeçalho `x-test-user` (`banned:<id>` = banido). */
+/**
+ * Sessão falsa controlada pelo cabeçalho `x-test-user`: `<id>` = usuário comum,
+ * `banned:<id>` = banido, `admin:<id>` = admin.
+ */
 const fakeSessions: SessionResolver = (headers) => {
   const user = headers.get('x-test-user');
   if (!user) {
     return Promise.resolve(null);
   }
   const banned = user.startsWith('banned:');
+  const role = user.startsWith('admin:') ? 'admin' : 'user';
   // Só os campos usados pelos guards; o tipo completo vem do Better Auth.
   const session = {
-    user: { id: user, role: 'user', banned },
+    user: { id: user, email: `${user}@example.com`, role, banned },
     session: { id: 's1' },
   } as unknown as AuthSession;
   return Promise.resolve(session);
@@ -116,5 +120,44 @@ describe('ws: origem do handshake (CSWSH)', () => {
   it('recusa origem de outro site', () => {
     expect(isAllowedWsOrigin('https://evil.example', allowed)).toBe(false);
     expect(isAllowedWsOrigin('null', allowed)).toBe(false);
+  });
+});
+
+describe('/api/admin/allowlist', () => {
+  it('exige sessão (401)', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/admin/allowlist' });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it('recusa usuário comum (403) em todos os métodos', async () => {
+    const headers = { 'x-test-user': 'u1' };
+    for (const [method, url] of [
+      ['GET', '/api/admin/allowlist'],
+      ['POST', '/api/admin/allowlist'],
+      ['DELETE', '/api/admin/allowlist/00000000-0000-4000-8000-000000000001'],
+    ] as const) {
+      const res = await app.inject({ method, url, headers, payload: { email: 'a@b.com' } });
+      expect(res.statusCode, `${method} ${url}`).toBe(403);
+    }
+  });
+
+  it('admin: valida o corpo antes de tocar no banco (400)', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/admin/allowlist',
+      headers: { 'x-test-user': 'admin:a1' },
+      payload: { email: 'nao-e-email' },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+
+  it('admin: id inválido no DELETE é 404', async () => {
+    const res = await app.inject({
+      method: 'DELETE',
+      url: '/api/admin/allowlist/xyz',
+      headers: { 'x-test-user': 'admin:a1' },
+    });
+    expect(res.statusCode).toBe(404);
   });
 });

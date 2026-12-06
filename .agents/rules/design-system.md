@@ -58,6 +58,23 @@ completo. Esta regra resume o que vale para o myrooms.
     sempre limpo para conteúdo.
   - Tempos e modelos em `wordmarkMotion` / `rainMotion` / `cipherRain` (`@myrooms/design-tokens`),
     usados pelo CSS (web) e pelo Animated (RN). Com reduced-motion: logo estático e sem chuva.
+- **Fundos (`Backdrop`):** padrões ASCII em `border`, atrás do conteúdo, sem gradiente nem cor
+  nova. Onde usar cada variante:
+
+  | Variante | Como é | Onde |
+  | -------- | ------ | ---- |
+  | `dots`   | pontos espaçados, estático | telas de trabalho: painéis, listas (padrão) |
+  | `grid`   | grade de `+`, estática | configurações e telas vazias |
+  | `field`  | ciphertext estático nas bordas, alguns caracteres acendem | salas e chat |
+  | `scan`   | pontos + linha de varredura lenta | esperas: conectando, chamando |
+  | `rain`   | chuva de ciphertext nas laterais | só intro e telas de acesso |
+  | `none`   | fundo sólido | telas muito densas de dados |
+
+  Web: `<Backdrop variant position="fixed" />` como primeiro filho da página (ou `absolute` dentro
+  de um contêiner `relative`). Mobile: `<Backdrop variant />` como primeiro filho da tela.
+  Modelos e textos de uso em `backdrops.ts` (`@myrooms/design-tokens`).
+- **Logo no cabeçalho:** `Wordmark size="sm" byline={false}` (com o feixe em `loop`), com um
+  `h1` só para leitores de tela.
 - **Ícone:** `[m]_` em Space Mono bold (`fg` + cursor `muted`) sobre `bg`. Gerado por
   `pnpm icons` (`scripts/icons/render.cjs`) para todas as plataformas; não edite os PNGs à mão.
 
@@ -79,11 +96,11 @@ completo. Esta regra resume o que vale para o myrooms.
 `Button`, `Chip`/`ChipGroup`, `Input`, `TextArea`, `Card`, `Heading`, `TerminalLine`, `Loading`/`Cursor`,
 `AsciiAvatar`, `Dialog`, `ConfirmDialog`, `ThemeSwitcher` + `useThemePreference`.
 Identidade: `Wordmark` (ASCII `my`/`rooms`; `reveal` = descriptografia + feixe, `loop`, `static`),
-`Intro` (tela de entrada) e `CipherRain` (fundo).
+`Intro` (tela de entrada), `Backdrop` (fundos) e `CipherRain` (a chuva, também usada pelo `Backdrop`).
 Autenticação: `AuthLayout`, `LoginPanel`, `RegisterPanel`, `PinSetupForm`, `ProviderButtons`.
 O catálogo vivo é o Storybook. Via MCP, liste e consulte antes de criar algo novo.
 
-**Mobile (`@myrooms/ui-native`):** `Wordmark`, `Intro`, `CipherRain`, `AuthLayout`, `LoginPanel`, `RegisterPanel`,
+**Mobile (`@myrooms/ui-native`):** `Wordmark`, `Intro`, `Backdrop`, `CipherRain`, `AuthLayout`, `LoginPanel`, `RegisterPanel`,
 `PinSetupForm`, `Button`, `Input`, `Heading`, `TerminalLine`, `Loading`/`Cursor`, `MonoText` e
 `usePalette`. Mesmas props e mesma voz da versão web. A fonte é carregada pelo app com
 `expo-font` (`@expo-google-fonts/space-mono`), usando os nomes de `FONT`. Componente web novo

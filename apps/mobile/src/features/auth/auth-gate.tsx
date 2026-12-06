@@ -21,11 +21,17 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const signIn = async (provider: AuthProvider) => {
     setPending(provider);
     setError(null);
-    // O plugin Expo abre o navegador do sistema e volta pelo deep link `myrooms://`.
-    const { error: failure } = await authClient.signIn.social({ provider, callbackURL: '/' });
-    setPending(null);
-    if (failure) {
-      setError(signInErrorMessage(failure.code ?? failure.message ?? 'erro'));
+    try {
+      // O plugin Expo abre o navegador do sistema e volta pelo deep link `myrooms://`.
+      const { error: failure } = await authClient.signIn.social({ provider, callbackURL: '/' });
+      if (failure) {
+        setError(signInErrorMessage(failure.code ?? failure.message ?? 'erro'));
+      }
+    } catch (e) {
+      // Falha antes da resposta do servidor (rede, navegador do sistema): não deixa o botão preso.
+      setError(signInErrorMessage(e instanceof Error ? e.message : 'erro'));
+    } finally {
+      setPending(null);
     }
   };
 
