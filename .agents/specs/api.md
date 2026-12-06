@@ -170,8 +170,12 @@ detalhes (só no log). Rota inexistente: `404 NOT_FOUND`.
 
 Handshake:
 
-1. **Origin**: se presente, precisa estar em `CORS_ORIGINS`. Isso protege contra Cross-Site
-   WebSocket Hijacking (o handshake leva o cookie de sessão). Clientes nativos não enviam `Origin`.
+1. **Origin**: se presente, precisa estar em `CORS_ORIGINS` ou ser `NATIVE_WS_ORIGIN`
+   (`myrooms-mobile://app`, em `shared-types`). Isso protege contra Cross-Site WebSocket Hijacking
+   (o handshake leva o cookie de sessão). O desktop (Node) não envia `Origin`. O React Native
+   envia sempre uma (por padrão a URL do server), então o app mobile declara `NATIVE_WS_ORIGIN`
+   (`nativeSocketHeaders`, em `client-core`); nenhuma página web consegue enviá-la, porque o
+   navegador só manda a origem da própria página.
 2. **Sessão** pelo cookie do Better Auth.
 3. Usuário **banido** é recusado.
 

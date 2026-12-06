@@ -3,6 +3,7 @@ import {
   createFriendsStore,
   createRealtime,
   fromWebSocket,
+  nativeSocketHeaders,
   toWebSocketUrl,
   type WebSocketLike,
 } from '@myrooms/client-core';
@@ -36,7 +37,7 @@ function createFriends() {
     connect: async () =>
       fromWebSocket(
         new (WebSocket as unknown as NativeWebSocket)(toWebSocketUrl(API_URL), undefined, {
-          headers: { cookie: await authClient.getCookie() },
+          headers: nativeSocketHeaders(await authClient.getCookie()),
         }),
       ),
     onEvent: state.handleEvent,

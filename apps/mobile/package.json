@@ -24,7 +24,6 @@
     "@livekit/react-native-webrtc": "^150.2.0",
     "@myrooms/client-core": "workspace:*",
     "@myrooms/crypto-core": "workspace:*",
-    "@myrooms/media-core": "workspace:*",
     "@myrooms/shared-types": "workspace:*",
     "@myrooms/ui-native": "workspace:*",
     "better-auth": "^1.7.29",

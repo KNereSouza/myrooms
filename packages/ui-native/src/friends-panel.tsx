@@ -146,11 +146,7 @@ function RequestForm({ onRequest }: { onRequest: (email: string) => Promise<stri
         error={error}
       />
       <View style={{ flexDirection: 'row' }}>
-        <Button
-          label="pedir"
-          disabled={busy || email.trim() === ''}
-          onPress={() => void submit()}
-        />
+        <Button label="pedir" disabled={busy} onPress={() => void submit()} />
       </View>
       {sentTo ? <TerminalLine tone="ok">{`pedido enviado para ${sentTo}`}</TerminalLine> : null}
     </View>
@@ -214,13 +210,13 @@ export function FriendsPanel(props: FriendsPanelProps) {
         <TerminalLine tone={props.connected ? 'ok' : 'muted'}>
           {props.connected ? 'conectado' : 'sem conexão em tempo real. tentando de novo...'}
         </TerminalLine>
-        <View style={{ flexDirection: 'row', gap: spacing[4] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[4] }}>
           {(['online', 'away'] as const).map((status) => (
             <Button
               key={status}
-              variant={props.ownPresence === status ? 'bordered' : 'link'}
+              variant="link"
               label={status === 'away' ? 'ausente' : status}
-              brackets={false}
+              brackets={props.ownPresence === status}
               accessibilityState={{ selected: props.ownPresence === status }}
               onPress={() => props.onOwnPresenceChange(status)}
             />

@@ -1,3 +1,4 @@
+import { NATIVE_WS_ORIGIN } from '@myrooms/shared-types';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from './app';
 import type { AuthSession } from './features/auth/index';
@@ -160,6 +161,10 @@ describe('ws: origem do handshake (CSWSH)', () => {
   it('aceita origem da lista e clientes nativos sem Origin', () => {
     expect(isAllowedWsOrigin('http://localhost:5173', allowed)).toBe(true);
     expect(isAllowedWsOrigin(undefined, allowed)).toBe(true);
+  });
+
+  it('aceita a origem declarada pelo app nativo (o React Native sempre envia uma Origin)', () => {
+    expect(isAllowedWsOrigin(NATIVE_WS_ORIGIN, allowed)).toBe(true);
   });
 
   it('recusa origem de outro site', () => {

@@ -1,5 +1,5 @@
 import websocket from '@fastify/websocket';
-import { clientWsEventSchema, type ServerWsEvent } from '@myrooms/shared-types';
+import { clientWsEventSchema, NATIVE_WS_ORIGIN, type ServerWsEvent } from '@myrooms/shared-types';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyPluginAsync } from 'fastify';
 import type { SessionResolver } from '../middleware/index';
@@ -23,13 +23,15 @@ export const WS_CLOSE = {
 /**
  * Proteção contra Cross-Site WebSocket Hijacking: o handshake leva o cookie de sessão, então
  * uma página de outra origem poderia abrir o WS em nome do usuário. Navegadores sempre enviam
- * `Origin` e scripts não conseguem forjá-lo; clientes nativos (mobile) não enviam.
+ * `Origin` e scripts não conseguem forjá-lo. O desktop (Node) não envia; o React Native envia
+ * sempre uma (por padrão a URL do server), então o app declara `NATIVE_WS_ORIGIN`, que nenhuma
+ * página consegue usar: o navegador só envia a origem da própria página.
  */
 export function isAllowedWsOrigin(origin: string | undefined, allowed: readonly string[]): boolean {
   if (origin === undefined) {
     return true;
   }
-  return allowed.includes(origin);
+  return origin === NATIVE_WS_ORIGIN || allowed.includes(origin);
 }
 
 /**

@@ -1,6 +1,8 @@
 import {
   BACKDROP_COLS,
+  BACKDROP_ROWS,
   type BackdropVariant,
+  backdropGridSize,
   backdropMotion,
   type CipherField,
   cipherField,
@@ -9,7 +11,15 @@ import {
   gridRows,
   patternSparks,
 } from '@myrooms/design-tokens';
-import { type CSSProperties, type HTMLAttributes, type ReactNode, useMemo } from 'react';
+import {
+  type CSSProperties,
+  type HTMLAttributes,
+  type ReactNode,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { CipherRain } from '../cipher-rain/cipher-rain';
 import { cx } from '../lib/cx';
 
@@ -65,7 +75,7 @@ function SparkLines({ lines, sparks }: { lines: string[]; sparks: SparkSpot[] })
     parts.push(line.slice(start));
     return (
       // biome-ignore lint/suspicious/noArrayIndexKey: linhas fixas do padrão
-      <span key={r} className="block">
+      <span key={r} className="block min-h-[1lh]">
         {parts}
       </span>
     );
@@ -73,12 +83,12 @@ function SparkLines({ lines, sparks }: { lines: string[]; sparks: SparkSpot[] })
 }
 
 /** Padrão centralizado e cortado nas bordas (pontos, grade), com brilhos esparsos. */
-function Pattern({ rows, seed }: { rows: string[]; seed: number }) {
+function Pattern({ rows, cols, seed }: { rows: string[]; cols: number; seed: number }) {
   const sparks = useMemo(() => patternSparks(rows, seed), [rows, seed]);
   return (
     <pre
       className={cx(PRE, 'absolute top-0 left-1/2 -translate-x-1/2')}
-      style={{ width: `${BACKDROP_COLS}ch` }}
+      style={{ width: `${cols}ch` }}
     >
       <SparkLines lines={rows} sparks={sparks} />
     </pre>
@@ -112,19 +122,55 @@ function Field({ field }: { field: CipherField }) {
 }
 
 /** Pontos + uma linha que varre a tela devagar, de cima para baixo. */
-function Scan({ rows, seed }: { rows: string[]; seed: number }) {
+function Scan({ rows, cols, seed }: { rows: string[]; cols: number; seed: number }) {
   const style = { '--mr-scan-ms': `${backdropMotion.scanMs}ms` } as CSSProperties;
   return (
     <>
-      <Pattern rows={rows} seed={seed} />
+      <Pattern rows={rows} cols={cols} seed={seed} />
       <div
         className={cx(PRE, 'mr-scanline absolute inset-x-0 top-0 overflow-hidden text-muted')}
         style={style}
       >
-        {'-'.repeat(BACKDROP_COLS)}
+        {'-'.repeat(cols)}
       </div>
     </>
   );
+}
+
+const DEFAULT_GRID = { cols: BACKDROP_COLS, rows: BACKDROP_ROWS };
+
+/**
+ * Colunas e linhas que cobrem a área do fundo. Mede o contêiner e um caractere (`1ch` x `1lh`, na
+ * fonte do padrão) e refaz a conta quando a janela muda de tamanho.
+ */
+function useGridSize(
+  container: React.RefObject<HTMLDivElement | null>,
+  probe: React.RefObject<HTMLSpanElement | null>,
+) {
+  const [grid, setGrid] = useState(DEFAULT_GRID);
+  useLayoutEffect(() => {
+    const area = container.current;
+    const char = probe.current;
+    if (!area || !char) {
+      return;
+    }
+    const measure = () => {
+      const a = area.getBoundingClientRect();
+      const c = char.getBoundingClientRect();
+      const next = backdropGridSize({
+        width: a.width,
+        height: a.height,
+        charWidth: c.width,
+        lineHeight: c.height,
+      });
+      setGrid((prev) => (prev.cols === next.cols && prev.rows === next.rows ? prev : next));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, [container, probe]);
+  return grid;
 }
 
 /**
@@ -140,14 +186,18 @@ export function Backdrop({
   className,
   ...rest
 }: BackdropProps) {
+  const area = useRef<HTMLDivElement>(null);
+  const probe = useRef<HTMLSpanElement>(null);
+  const { cols, rows } = useGridSize(area, probe);
   const field = useMemo(() => (variant === 'field' ? cipherField(seed) : null), [variant, seed]);
-  const dots = useMemo(() => dotRows(), []);
-  const grid = useMemo(() => gridRows(), []);
+  const dots = useMemo(() => dotRows(cols, rows), [cols, rows]);
+  const grid = useMemo(() => gridRows(cols, rows), [cols, rows]);
   if (variant === 'none') {
     return null;
   }
   return (
     <div
+      ref={area}
       aria-hidden="true"
       className={cx(
         'pointer-events-none inset-0 select-none overflow-hidden',
@@ -156,10 +206,11 @@ export function Backdrop({
       )}
       {...rest}
     >
-      {variant === 'dots' ? <Pattern rows={dots} seed={seed} /> : null}
-      {variant === 'grid' ? <Pattern rows={grid} seed={seed} /> : null}
+      <span ref={probe} className={cx(PRE, 'invisible absolute top-0 left-0 h-[1lh] w-[1ch]')} />
+      {variant === 'dots' ? <Pattern rows={dots} cols={cols} seed={seed} /> : null}
+      {variant === 'grid' ? <Pattern rows={grid} cols={cols} seed={seed} /> : null}
       {field ? <Field field={field} /> : null}
-      {variant === 'scan' ? <Scan rows={dots} seed={seed} /> : null}
+      {variant === 'scan' ? <Scan rows={dots} cols={cols} seed={seed} /> : null}
       {variant === 'rain' ? <CipherRain seed={seed} /> : null}
     </div>
   );

@@ -375,9 +375,6 @@ importers:
       '@myrooms/crypto-core':
         specifier: workspace:*
         version: link:../../packages/crypto-core
-      '@myrooms/media-core':
-        specifier: workspace:*
-        version: link:../../packages/media-core
       '@myrooms/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
