@@ -19,10 +19,51 @@ Base local: `http://localhost:3000`. Tudo responde JSON (`content-type: applicat
 | GET    | `/api/admin/allowlist` | sessão + admin      | `200 AllowedEmail[]` (mais recentes primeiro)            | `features/admin`   |
 | POST   | `/api/admin/allowlist` | sessão + admin      | `createAllowedEmailInputSchema` → `201 AllowedEmail`     | `features/admin`   |
 | DELETE | `/api/admin/allowlist/:id` | sessão + admin  | `204`                                                    | `features/admin`   |
+| GET    | `/api/friends`         | sessão              | `200 FriendsList`: `{ friends, incoming, outgoing, blocked }` | `features/friends` |
+| POST   | `/api/friends/requests` | sessão             | `sendFriendRequestInputSchema` → `201 Friendship` (`pending`) ou `200` (`accepted`, se o outro já tinha pedido) | `features/friends` |
+| PATCH  | `/api/friends/:id`     | sessão              | `respondFriendRequestInputSchema` → `200 Friendship` (`accept`, `block`) ou `204` (`reject`) | `features/friends` |
+| DELETE | `/api/friends/:id`     | sessão              | `204`: desfaz amizade, cancela pedido enviado ou desbloqueia | `features/friends` |
 | GET    | `/ws`                  | sessão + `Origin`   | WebSocket (ver abaixo)                                   | `shared/ws`        |
 
-Rotas planejadas para a v0.1 (ainda não existem): `/api/friends/*`, `/api/rooms/*`, `/api/messages/*`, `/api/storage/presign`, `/api/calls/token`,
+Rotas planejadas para a v0.1 (ainda não existem): `/api/rooms/*`, `/api/messages/*`, `/api/storage/presign`, `/api/calls/token`,
 `/api/calls/webhook`. Ver `v0.1-core.md`.
+
+### `GET /api/friends`
+
+`200 { friends, incoming, outgoing, blocked }`, mais novos primeiro. Cada item é `{ id, user, createdAt }`
+(`id` é o da amizade, usado no `PATCH`/`DELETE`); `friends` traz também `presence`
+(`online | away | offline`, lida do Valkey).
+`user` tem só `id`, `name`, `image` e `publicKey`: **nunca e-mail nem cofre**. Quem foi bloqueado não
+vê a linha em nenhuma lista; `blocked` lista só quem **você** bloqueou.
+
+### `POST /api/friends/requests`
+
+Corpo `{ "addresseeEmail": "bia@example.com" }` (aparado e em minúsculas). Spec: `amigos-presenca.md`.
+
+| Resposta | Quando |
+| -------- | ------ |
+| `201 Friendship` | pedido criado (`status: pending`, `requesterId` = você) |
+| `200 Friendship` | o outro já tinha pedido a você: os pedidos se cruzam e viram `accepted` |
+| `400 CANNOT_ADD_SELF` / `VALIDATION_ERROR` | o próprio e-mail / corpo inválido |
+| `404 USER_NOT_FOUND` | e-mail sem conta **ou** quem bloqueou você (a rota não revela qual) |
+| `409 USER_BLOCKED` / `ALREADY_REQUESTED` / `ALREADY_FRIENDS` | você bloqueou o usuário / pedido pendente / já são amigos |
+| `429 RATE_LIMITED` | mais de 10 pedidos por minuto por usuário (contador no Valkey) |
+
+### `PATCH` e `DELETE /api/friends/:id`
+
+`:id` é o id da amizade (UUID; outro formato responde `400`). **Terceiros e o usuário bloqueado recebem
+`404 NOT_FOUND`**: a rota não revela que a linha existe nem que houve bloqueio.
+
+| Chamada | Quem | Resultado |
+| ------- | ---- | --------- |
+| `PATCH {action:'accept'}` | destinatário de um pedido pendente | `200 accepted` |
+| `PATCH {action:'reject'}` | destinatário de um pedido pendente | `204`, linha apagada, quem pediu não é avisado |
+| `PATCH {action:'block'}` | qualquer parte, pedido pendente ou amizade | `200 blocked`, o bloqueador vira `requesterId`; repetir é idempotente |
+| `DELETE` | qualquer parte (no bloqueio, só o bloqueador) | `204`, linha apagada |
+
+Erros: `403 FORBIDDEN` (quem pediu tentando aceitar/recusar o próprio pedido), `409 NOT_PENDING`
+(aceitar/recusar o que não está pendente), `404 NOT_FOUND`, `400 VALIDATION_ERROR`. Os eventos WS
+dessas mudanças chegam no passo 6 da spec.
 
 ### Better Auth (`/api/auth/*`)
 
@@ -145,6 +186,36 @@ O cliente pode enviar logo após o `open`: o server guarda as mensagens que cheg
 validação da sessão e as processa em ordem quando ela termina.
 
 Mensagens são JSON validados por `clientWsEventSchema` (cliente → server) e
-`serverWsEventSchema` (server → cliente). Implementados: `ping` → `pong` (renova a presença no
-Valkey). Os demais eventos respondem `{ type: 'error', code: 'NOT_IMPLEMENTED' }` até as features
+`serverWsEventSchema` (server → cliente). Implementados: `ping` → `pong` (renova o prazo da presença no
+Valkey **sem mudar o status**) e `presence.set`. Eventos do servidor já emitidos pelas features (veja abaixo). Os demais eventos do cliente respondem `{ type: 'error', code: 'NOT_IMPLEMENTED' }` até as features
 existirem. Payload máximo: 512 KiB.
+
+### Eventos de amizade (servidor → cliente)
+
+Enviados a **todos os aparelhos conectados** do usuário certo; quem está offline não recebe (a
+`GET /api/friends` traz o estado ao reconectar).
+
+| Evento | Quando | Quem recebe |
+| ------ | ------ | ----------- |
+| `friendship.update { friendship }` | pedido criado (`pending`) | o destinatário |
+| `friendship.update { friendship }` | pedidos cruzados viram `accepted` | os dois |
+| `friendship.update { friendship }` | o destinatário aceita | quem pediu |
+| `friendship.removed { friendshipId }` | amizade desfeita, pedido cancelado por quem enviou, ou **bloqueio** | o outro lado (o bloqueado só vê a amizade sumir) |
+
+Não geram evento: recusar, apagar um pedido recebido e desbloquear.
+
+### Presença
+
+A presença é **do usuário**, não do aparelho: `online` enquanto houver pelo menos uma conexão. O estado
+fica no Valkey (`presence:<userId>` = `online` | `away`, TTL de 60 s renovado pelo `ping`); `offline` é a
+ausência da chave. Só **amigos aceitos** recebem a presença de alguém.
+
+| Evento | Direção | Quando |
+| ------ | ------- | ------ |
+| `presence.set { status: 'online' \| 'away' }` | cliente → server | o usuário escolhe o status (`offline` é recusado com `INVALID_EVENT`; repetir o mesmo status não gera evento) |
+| `presence.update { userId, status }` | server → amigos | o usuário **conectou o primeiro** aparelho (`online`), mudou o status (`online`/`away`) ou **fechou o último** (`offline`). Segundo aparelho e fechar um dos aparelhos não geram evento |
+| `presence.update { userId, status }` | server → o próprio usuário | **retrato inicial** a cada conexão: um evento por amigo que está `online` ou `away` (offline não é enviado) |
+| `presence.update { userId, status }` | server → os dois | ao virarem amigos (aceite ou pedidos cruzados), cada um recebe a presença do outro se não estiver offline |
+
+Depois de desfazer a amizade ou bloquear, a presença deixa de chegar. As mensagens de uma conexão são
+processadas **em ordem, uma por vez**: o `pong` só sai depois de tudo o que o cliente enviou antes dele.
