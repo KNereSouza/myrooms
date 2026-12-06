@@ -7,7 +7,7 @@ export default defineConfig({
       include: ['src/**/*.ts'],
       exclude: ['src/**/*.spec.ts', 'src/index.ts'],
       reporter: ['text', 'json-summary', 'lcov'],
-      thresholds: { lines: 89, functions: 100, statements: 89, branches: 95 },
+      thresholds: { lines: 90, functions: 100, statements: 90, branches: 96 },
     },
   },
 });
