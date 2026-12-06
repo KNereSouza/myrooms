@@ -1,9 +1,10 @@
 import { electron } from '@better-auth/electron';
 import { expo } from '@better-auth/expo';
-import { betterAuth } from 'better-auth';
+import { type BetterAuthPlugin, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { admin } from 'better-auth/plugins/admin';
+import type { GoogleOptions } from 'better-auth/social-providers';
 import { eq } from 'drizzle-orm';
 import type { Db } from '../../shared/db/index';
 import { schema } from '../../shared/db/index';
@@ -13,10 +14,27 @@ import { DESKTOP_CLIENT_ID, DESKTOP_SCHEME, withDesktopReturn } from './desktop-
 
 export const MOBILE_SCHEME = 'myrooms://';
 
-function socialProviders(env: Env) {
+/**
+ * Costura para testes (spec `auth-integracao.md`). Em produção fica **vazia**: só o harness de
+ * `src/testing` passa algo aqui.
+ */
+export interface CreateAuthOptions {
+  /** Plugins extras (o harness passa `testUtils()` para criar sessões reais). */
+  plugins?: BetterAuthPlugin[];
+  /** Substitui a verificação do `idToken` do Google, para logar sem rede nem conta real. */
+  googleOverrides?: Pick<GoogleOptions, 'verifyIdToken' | 'getUserInfo'>;
+}
+
+function socialProviders(env: Env, overrides?: CreateAuthOptions['googleOverrides']) {
   return {
     ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
-      ? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } }
+      ? {
+          google: {
+            clientId: env.GOOGLE_CLIENT_ID,
+            clientSecret: env.GOOGLE_CLIENT_SECRET,
+            ...overrides,
+          },
+        }
       : {}),
     ...(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET
       ? { github: { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET } }
@@ -40,7 +58,7 @@ export function createAllowlistLookup(db: Db): AllowlistLookup {
  * Instância do Better Auth: SSO Google/GitHub, plugins admin, Expo (mobile) e Electron (desktop) e
  * o hook de allowlist.
  */
-export function createAuth(db: Db, env: Env) {
+export function createAuth(db: Db, env: Env, options: CreateAuthOptions = {}) {
   const lookup = createAllowlistLookup(db);
 
   return betterAuth({
@@ -60,7 +78,7 @@ export function createAuth(db: Db, env: Env) {
     }),
     // Apenas SSO (Google/GitHub). Sem e-mail/senha.
     emailAndPassword: { enabled: false },
-    socialProviders: socialProviders(env),
+    socialProviders: socialProviders(env, options.googleOverrides),
     account: {
       accountLinking: { enabled: true, trustedProviders: ['google', 'github'] },
     },
@@ -102,6 +120,7 @@ export function createAuth(db: Db, env: Env) {
       admin({ defaultRole: 'user', adminRoles: ['admin'] }),
       expo(),
       electron({ clientID: DESKTOP_CLIENT_ID }),
+      ...(options.plugins ?? []),
     ],
     telemetry: { enabled: false },
     // Limitador próprio do Better Auth (as rotas /api/auth ficam fora do limite global).

@@ -3,7 +3,12 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import Fastify from 'fastify';
 import { adminRoutes, createAdminService, drizzleAllowlistStore } from './features/admin/index';
-import { authRoutes, createAuth, desktopSignInRoutes } from './features/auth/index';
+import {
+  authRoutes,
+  type CreateAuthOptions,
+  createAuth,
+  desktopSignInRoutes,
+} from './features/auth/index';
 import { createStorageService } from './features/storage/index';
 import { createUsersService, drizzleUsersStore, usersRoutes } from './features/users/index';
 import type { Db } from './shared/db/index';
@@ -21,6 +26,8 @@ export interface AppDeps {
   logger: Logger | false;
   /** Substitui a resolução de sessão do Better Auth (testes). */
   resolveSession?: SessionResolver | undefined;
+  /** Costura de testes do Better Auth (plugins extras, login por idToken). Vazia em produção. */
+  authOptions?: CreateAuthOptions | undefined;
 }
 
 /** Rotas fora do limite global: health check e Better Auth (que tem limitador próprio). */
@@ -30,14 +37,14 @@ const RATE_LIMIT_EXEMPT = ['/health', '/api/auth/'];
  * Monta o app Fastify com plugins de segurança, rotas e WS. Não abre porta (o `index.ts` faz o
  * `listen`).
  */
-export async function buildApp({ env, db, kv, logger, resolveSession }: AppDeps) {
+export async function buildApp({ env, db, kv, logger, resolveSession, authOptions }: AppDeps) {
   const app = Fastify({
     ...(logger ? { loggerInstance: logger } : { logger: false }),
     trustProxy: env.TRUST_PROXY,
     bodyLimit: 1024 * 1024,
   });
 
-  const auth = createAuth(db, env);
+  const auth = createAuth(db, env, authOptions);
   const sessions = resolveSession ?? betterAuthSessionResolver(auth);
   const storage = createStorageService({
     endpoint: env.S3_ENDPOINT,
