@@ -27,6 +27,18 @@ Com o Storybook rodando (`pnpm --filter @myrooms/ui storybook` ou `pnpm dev`), o
 `storybook` (`.mcp.json`) expõe a documentação e os previews dos componentes. Pergunte a ele
 antes de criar: muitas vezes basta uma variante nova de `Button`, `Card` ou `TerminalLine`.
 
+## O que o Storybook cobre
+
+- **Web** (`packages/ui`): componentes em `Ações/`, `Formulários/`… e telas em `Telas/` (autenticação,
+  allowlist do admin, conta/home). A tela é um componente **visual** do pacote (`AllowlistScreen`,
+  `AccountCard`…); o app só liga estado e API a ele. Assim o Storybook mostra a tela real.
+- **Mobile** (`packages/ui-native`): as histórias ficam em `packages/ui/src/mobile/` e renderizam o
+  `@myrooms/ui-native` com `react-native-web`, dentro de uma moldura de celular
+  (`parameters: { phone: true }`). O seletor claro/escuro do Storybook vale para elas
+  (`.storybook/react-native-shim.ts`). Componente novo no `ui-native` → história lá.
+- Os componentes do `ui-native` ficam fora do `react-docgen` (ele quebra ao seguir tipos do
+  `react-native`); a tabela de props só existe para o web.
+
 ## 1. DS ou feature?
 
 | É…                                                             | Onde                                   |

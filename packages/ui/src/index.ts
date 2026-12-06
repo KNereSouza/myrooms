@@ -2,6 +2,13 @@
  * @myrooms/ui — componentes React (DOM) do design system do myrooms.
  * Desktop (renderer) e admin. Mobile (React Native) usa só `@myrooms/design-tokens` por ora.
  */
+export { AccountCard, type AccountCardProps } from './account/account-card';
+export {
+  type AllowlistEntry,
+  AllowlistScreen,
+  type AllowlistScreenProps,
+} from './allowlist/allowlist-screen';
+export type { AllowlistRole } from './allowlist/invite-form';
 export { AsciiAvatar, type AsciiAvatarProps } from './ascii-avatar/ascii-avatar';
 export { AVATARS, getAvatar } from './ascii-avatar/avatars';
 export { AuthLayout, type AuthLayoutProps } from './auth/auth-layout';

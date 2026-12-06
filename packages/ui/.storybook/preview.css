@@ -1,2 +1,15 @@
 @import "tailwindcss";
 @import "../src/styles.css";
+
+/* Fontes do mobile: o `ui-native` pede as famílias do expo-font; no Storybook web elas apontam
+   para os mesmos arquivos da Space Mono usados pelo design system. */
+@font-face {
+  font-family: "SpaceMono_400Regular";
+  src: url("../node_modules/@fontsource/space-mono/files/space-mono-latin-400-normal.woff2")
+    format("woff2");
+}
+@font-face {
+  font-family: "SpaceMono_700Bold";
+  src: url("../node_modules/@fontsource/space-mono/files/space-mono-latin-700-normal.woff2")
+    format("woff2");
+}
