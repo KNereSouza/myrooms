@@ -1,9 +1,11 @@
 import { join } from 'node:path';
 import { colors } from '@myrooms/design-tokens';
 import { app, BrowserWindow } from 'electron';
+import { authClient } from './auth';
 import { registerCaptureIpc } from './capture';
 import { mainEnv } from './env';
 import { applySecurityPolicy } from './security';
+import { registerUsersIpc } from './users-ipc';
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -33,6 +35,10 @@ function createWindow(): void {
   }
 }
 
+// SSO pelo navegador do sistema: registra o scheme `dev.myrooms.desktop://` e as pontes de auth.
+// Precisa rodar antes do `ready` (o scheme é registrado como privilegiado).
+authClient.setupMain();
+
 void app.whenReady().then(() => {
   // Empacotado, o ícone vem do bundle (electron-builder). Em dev, aplica o mesmo no Dock.
   if (process.platform === 'darwin' && !app.isPackaged) {
@@ -40,6 +46,7 @@ void app.whenReady().then(() => {
   }
   applySecurityPolicy();
   registerCaptureIpc();
+  registerUsersIpc();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

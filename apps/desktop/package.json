@@ -16,6 +16,7 @@
     "package:mac:universal": "electron-vite build && electron-builder --mac --universal"
   },
   "devDependencies": {
+    "@better-auth/electron": "^1.7.29",
     "@myrooms/config": "workspace:*",
     "@myrooms/crypto-core": "workspace:*",
     "@myrooms/design-tokens": "workspace:*",
@@ -27,7 +28,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "better-auth": "^1.7.28",
+    "better-auth": "^1.7.29",
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",

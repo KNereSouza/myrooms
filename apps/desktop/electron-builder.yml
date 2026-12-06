@@ -7,6 +7,13 @@ directories:
   output: release
   buildResources: resources
 
+# Deep link do SSO (`dev.myrooms.desktop://auth/callback`). O scheme também está em
+# `DESKTOP_AUTH` (@myrooms/shared-types) e no `trustedOrigins` do server — mude os três juntos.
+protocols:
+  - name: myrooms
+    schemes:
+      - dev.myrooms.desktop
+
 # Tudo já vem empacotado pelo electron-vite em out/; nenhuma node_module vai para o app.
 files:
   - out/**/*

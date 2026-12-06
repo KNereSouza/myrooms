@@ -1,13 +1,15 @@
+import { electron } from '@better-auth/electron';
 import { expo } from '@better-auth/expo';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { APIError } from 'better-auth/api';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { admin } from 'better-auth/plugins/admin';
 import { eq } from 'drizzle-orm';
 import type { Db } from '../../shared/db/index';
 import { schema } from '../../shared/db/index';
 import type { Env } from '../../shared/env';
 import { type AllowlistLookup, EmailNotAllowedError, resolveAllowedRole } from './allowlist-guard';
+import { DESKTOP_CLIENT_ID, DESKTOP_SCHEME, withDesktopReturn } from './desktop-sign-in';
 
 export const MOBILE_SCHEME = 'myrooms://';
 
@@ -34,7 +36,10 @@ export function createAllowlistLookup(db: Db): AllowlistLookup {
   };
 }
 
-/** Instância do Better Auth: SSO Google/GitHub, plugin admin, Expo e o hook de allowlist. */
+/**
+ * Instância do Better Auth: SSO Google/GitHub, plugins admin, Expo (mobile) e Electron (desktop) e
+ * o hook de allowlist.
+ */
 export function createAuth(db: Db, env: Env) {
   const lookup = createAllowlistLookup(db);
 
@@ -42,7 +47,8 @@ export function createAuth(db: Db, env: Env) {
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
     basePath: '/api/auth',
-    trustedOrigins: [...env.CORS_ORIGINS, MOBILE_SCHEME],
+    // `<scheme>:/` é a origem que o processo main do desktop envia (plugin Electron).
+    trustedOrigins: [...env.CORS_ORIGINS, MOBILE_SCHEME, `${DESKTOP_SCHEME}:/`],
     database: drizzleAdapter(db, {
       provider: 'pg',
       schema: {
@@ -85,7 +91,18 @@ export function createAuth(db: Db, env: Env) {
         },
       },
     },
-    plugins: [admin({ defaultRole: 'user', adminRoles: ['admin'] }), expo()],
+    hooks: {
+      // Login iniciado pelo desktop volta para a página que reabre o app (ver desktop-sign-in.ts).
+      before: createAuthMiddleware((ctx) => {
+        const body = withDesktopReturn(ctx.path, ctx.query, ctx.body, env.BETTER_AUTH_URL);
+        return Promise.resolve(body ? { context: { ...ctx, body } } : undefined);
+      }),
+    },
+    plugins: [
+      admin({ defaultRole: 'user', adminRoles: ['admin'] }),
+      expo(),
+      electron({ clientID: DESKTOP_CLIENT_ID }),
+    ],
     telemetry: { enabled: false },
     // Limitador próprio do Better Auth (as rotas /api/auth ficam fora do limite global).
     rateLimit: {

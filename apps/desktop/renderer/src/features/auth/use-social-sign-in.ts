@@ -1,39 +1,47 @@
 import { signInErrorMessage } from '@myrooms/shared-types';
 import type { AuthProvider } from '@myrooms/ui';
 import { useEffect, useState } from 'react';
-import { authClient } from '../../shared/api/index';
 
-/** SSO por redirecionamento. Erros voltam no `?error=` da URL de callback. */
+/** Quanto esperar o retorno do navegador antes de liberar os botões de novo. */
+const WAIT_MS = 120_000;
+
+/**
+ * SSO pelo navegador do sistema (ADR 008). `requestAuth` abre o provedor no navegador; o retorno
+ * chega por deep link e o main avisa por `onAuthenticated` (o `useSession` já escuta) ou por
+ * `onAuthError`. Aqui só controlamos "aguardando o navegador" e a mensagem de erro.
+ */
 export function useSocialSignIn() {
   const [pending, setPending] = useState<AuthProvider | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const url = new URL(window.location.href);
-    const code = url.searchParams.get('error');
-    if (!code) {
+    const offAuthenticated = window.onAuthenticated(() => setPending(null));
+    const offError = window.onAuthError((context) => {
+      setPending(null);
+      setError(signInErrorMessage(context.message ?? 'erro'));
+    });
+    return () => {
+      offAuthenticated();
+      offError();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!pending) {
       return;
     }
-    setError(signInErrorMessage(code));
-    url.searchParams.delete('error');
-    window.history.replaceState(null, '', url);
-  }, []);
+    const timer = setTimeout(() => {
+      setPending(null);
+      setError('login não concluído. tente de novo.');
+    }, WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [pending]);
 
   const signIn = async (provider: AuthProvider) => {
     setPending(provider);
     setError(null);
-    const here = window.location.href.split('?')[0] ?? window.location.href;
     try {
-      const { error: failure } = await authClient.signIn.social({
-        provider,
-        callbackURL: here,
-        errorCallbackURL: here,
-      });
-      // Sucesso redireciona a janela; só volta aqui em caso de erro.
-      if (failure) {
-        setPending(null);
-        setError(signInErrorMessage(failure.code ?? failure.message ?? 'erro'));
-      }
+      await window.requestAuth({ provider });
     } catch (e) {
       setPending(null);
       setError(signInErrorMessage(e instanceof Error ? e.message : 'erro'));

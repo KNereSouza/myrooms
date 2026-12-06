@@ -132,6 +132,28 @@ describe('POST /api/users/me/keys', () => {
   });
 });
 
+describe('GET /auth/desktop (retorno do SSO do desktop)', () => {
+  it('serve a página com CSP do helmet e sem cache', async () => {
+    const res = await app.inject({ method: 'GET', url: '/auth/desktop' });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toContain('text/html');
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.headers['content-security-policy']).toContain("script-src 'self'");
+  });
+
+  it('com ?error= mostra a mensagem, sem script', async () => {
+    const res = await app.inject({ method: 'GET', url: '/auth/desktop?error=access_denied' });
+    expect(res.body).toContain('login cancelado.');
+    expect(res.body).not.toContain('<script');
+  });
+
+  it('serve o script como JavaScript', async () => {
+    const res = await app.inject({ method: 'GET', url: '/auth/desktop.js' });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toContain('text/javascript');
+  });
+});
+
 describe('ws: origem do handshake (CSWSH)', () => {
   const allowed = ['http://localhost:5173'];
 

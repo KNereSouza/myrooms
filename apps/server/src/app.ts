@@ -3,7 +3,7 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import Fastify from 'fastify';
 import { adminRoutes, createAdminService, drizzleAllowlistStore } from './features/admin/index';
-import { authRoutes, createAuth } from './features/auth/index';
+import { authRoutes, createAuth, desktopSignInRoutes } from './features/auth/index';
 import { createStorageService } from './features/storage/index';
 import { createUsersService, drizzleUsersStore, usersRoutes } from './features/users/index';
 import type { Db } from './shared/db/index';
@@ -70,6 +70,7 @@ export async function buildApp({ env, db, kv, logger, resolveSession }: AppDeps)
 
   app.get('/health', () => ({ status: 'ok' }));
   await app.register(authRoutes, { auth, baseUrl: env.BETTER_AUTH_URL });
+  await app.register(desktopSignInRoutes);
   await app.register(wsGateway, {
     resolveSession: sessions,
     kv,

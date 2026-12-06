@@ -12,6 +12,8 @@ Base local: `http://localhost:3000`. Tudo responde JSON (`content-type: applicat
 | ------ | ---------------------- | ------------------- | -------------------------------------------------------- | ------------------ |
 | GET    | `/health`              | —                   | `200 { "status": "ok" }`                                 | `app.ts`           |
 | GET/POST | `/api/auth/*`        | Better Auth         | Fluxos do Better Auth (SSO Google/GitHub, sessão, admin) | `features/auth`    |
+| GET    | `/auth/desktop`        | —                   | Página de retorno do SSO do desktop (abre o app por `dev.myrooms.desktop://`); `?error=` mostra a falha | `features/auth` |
+| GET    | `/auth/desktop.js`     | —                   | Script da página acima (a CSP não aceita script inline)  | `features/auth`    |
 | GET    | `/api/users/me`        | sessão              | `200 Me` (`meSchema`: perfil + cofre)                    | `features/users` |
 | POST   | `/api/users/me/keys`   | sessão              | `uploadKeysInputSchema` → `204`; `409` se já houver chaves | `features/users` |
 | GET    | `/api/admin/allowlist` | sessão + admin      | `200 AllowedEmail[]` (mais recentes primeiro)            | `features/admin`   |
@@ -32,6 +34,10 @@ Endpoints usados pelos clientes:
 | `GET /api/auth/callback/:provider` | Retorno do OAuth. Erros voltam como `?error=` no `callbackURL` |
 | `GET /api/auth/get-session`      | Sessão atual (`null` se não houver); inclui `user.publicKey`   |
 | `POST /api/auth/sign-out`        | Encerra a sessão                                               |
+
+Além desses, o plugin `@better-auth/electron` expõe `GET /api/auth/electron/init-oauth-proxy` e
+`POST /api/auth/electron/token` (troca do código de uso único por sessão, com PKCE), usados pelo
+processo main do desktop — ver ADR 008. Os apps nunca chamam esses dois diretamente.
 
 Cadastro só para e-mails em `allowed_emails`. Fora da lista, o callback do OAuth redireciona com
 `?error=unable_to_create_user` (mensagem em `signInErrorMessage`, `@myrooms/shared-types`).
