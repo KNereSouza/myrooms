@@ -12,6 +12,7 @@ Base local: `http://localhost:3000`. Tudo responde JSON (`content-type: applicat
 | ------ | ---------------------- | ------------------- | -------------------------------------------------------- | ------------------ |
 | GET    | `/health`              | —                   | `200 { "status": "ok" }`                                 | `app.ts`           |
 | GET/POST | `/api/auth/*`        | Better Auth         | Fluxos do Better Auth (SSO Google/GitHub, sessão, admin) | `features/auth`    |
+| GET    | `/api/users/me`        | sessão              | `200 Me` (`meSchema`: perfil + cofre)                    | `features/users` |
 | POST   | `/api/users/me/keys`   | sessão              | `uploadKeysInputSchema` → `204`; `409` se já houver chaves | `features/users` |
 | GET    | `/api/admin/allowlist` | sessão + admin      | `200 AllowedEmail[]` (mais recentes primeiro)            | `features/admin`   |
 | POST   | `/api/admin/allowlist` | sessão + admin      | `createAllowedEmailInputSchema` → `201 AllowedEmail`     | `features/admin`   |
@@ -35,18 +36,48 @@ Endpoints usados pelos clientes:
 Cadastro só para e-mails em `allowed_emails`. Fora da lista, o callback do OAuth redireciona com
 `?error=unable_to_create_user` (mensagem em `signInErrorMessage`, `@myrooms/shared-types`).
 
+### `GET /api/users/me`
+
+Perfil do usuário logado + **cofre** (`encryptedPrivateKey`, `keySalt`, `keyParams`), usado para
+desbloquear num aparelho novo. O cofre só abre com a frase-senha, que nunca sai do aparelho.
+Campos do cofre vêm `null` enquanto o usuário não criou a frase-senha; `keyParams` também é `null`
+em cofres anteriores ao ADR 007 (310.000 iterações).
+
+```json
+{
+  "id": "…", "name": "…", "email": "…", "image": null, "role": "user",
+  "publicKey": "<SPKI Base64>", "encryptedPrivateKey": "<iv||ct Base64>",
+  "keySalt": "<Base64>", "keyParams": "pbkdf2-sha256$600000",
+  "createdAt": "2026-12-05T12:00:00.000Z"
+}
+```
+
+| Status | Quando                       |
+| ------ | ---------------------------- |
+| 200    | Perfil + cofre               |
+| 401 / 403 | Sem sessão / banido       |
+| 404    | Usuário da sessão não existe mais (`NOT_FOUND`) |
+
 ### `POST /api/users/me/keys`
 
 Onboarding E2EE (passo 2 do registro). Recebe só material **público ou cifrado**:
 
 ```json
-{ "publicKey": "<SPKI Base64>", "encryptedPrivateKey": "<iv||ct Base64>", "keySalt": "<Base64>" }
+{
+  "publicKey": "<SPKI Base64>", "encryptedPrivateKey": "<iv||ct Base64>",
+  "keySalt": "<Base64>", "keyParams": "pbkdf2-sha256$600000"
+}
 ```
+
+Validado em duas camadas, as mesmas do cliente: Zod (formato) e `validateKeyUpload` do
+`@myrooms/crypto-core` (protocolo). A força da frase-senha não é conferível aqui (ela não é
+enviada) — ADR 007.
 
 | Status | Quando                                                                  |
 | ------ | ----------------------------------------------------------------------- |
 | 204    | Chaves gravadas                                                         |
 | 400    | Corpo inválido (`VALIDATION_ERROR`, `details` = issues do Zod)          |
+| 400    | Protocolo violado (`INVALID_KEYS`): chave pública que não é P-256, salt fora de 16–64 bytes, custo do KDF abaixo de 600.000, cofre de tamanho implausível |
 | 401    | Sem sessão                                                              |
 | 403    | Usuário banido (`BANNED`)                                               |
 | 409    | O usuário já tem chaves (`KEYS_ALREADY_SET`). Trocar a identidade exige fluxo de reset |

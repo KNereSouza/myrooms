@@ -147,7 +147,7 @@ export function RegisterPanel({ onProvider, onBack, pending, error }: RegisterPa
         <TerminalLine>
           o myrooms é por convite: só e-mails liberados por um admin entram.
         </TerminalLine>
-        <TerminalLine>no passo 2 você cria o pin mestre que protege suas conversas.</TerminalLine>
+        <TerminalLine>no passo 2 você cria a frase-senha que protege suas conversas.</TerminalLine>
       </View>
       <ProviderButtons verb="continuar" onProvider={onProvider} pending={pending} />
       {error ? (
@@ -160,60 +160,145 @@ export function RegisterPanel({ onProvider, onBack, pending, error }: RegisterPa
   );
 }
 
-export interface PinSetupFormProps {
-  onSubmit: (pin: string) => void;
-  /** Use `validatePinPair` do `@myrooms/crypto-core`. */
-  validate: (pin: string, confirmation: string) => string | null;
+export interface PassphraseSetupFormProps {
+  /** Recebe a frase-senha já validada. */
+  onSubmit: (passphrase: string) => void;
+  /** Use `validatePassphrasePair` do `@myrooms/crypto-core`. */
+  validate: (passphrase: string, confirmation: string) => string | null;
+  /** Use `generatePassphrase` do `@myrooms/crypto-core`. */
+  generate: () => string;
+  /** Copia para a área de transferência (no app, `expo-clipboard`). */
+  copy: (text: string) => Promise<void>;
+  /** Mínimo de caracteres, só para o texto de ajuda (`PASSPHRASE_MIN_LENGTH`). */
+  minLength: number;
   pending?: boolean | undefined;
   error?: string | null | undefined;
 }
 
-/** Registro, passo 2: criação do PIN mestre. */
-export function PinSetupForm({ onSubmit, validate, pending = false, error }: PinSetupFormProps) {
-  const [pin, setPin] = useState('');
+type CopyState = 'idle' | 'copied' | 'failed';
+
+/** Frase gerada em destaque, com `[copiar]` e `[gerar outra]`. */
+function GeneratedPassphrase({
+  phrase,
+  copyState,
+  onCopy,
+  onRegenerate,
+}: {
+  phrase: string;
+  copyState: CopyState;
+  onCopy: () => void;
+  onRegenerate: () => void;
+}) {
+  const palette = usePalette();
+  return (
+    <View
+      style={{ borderWidth: 1, borderColor: palette.border, padding: spacing[4], gap: spacing[3] }}
+    >
+      <MonoText selectable accessibilityLabel="frase-senha gerada">
+        {phrase}
+      </MonoText>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[4] }}>
+        <Button
+          variant="link"
+          label={copyState === 'copied' ? 'copiado' : 'copiar'}
+          onPress={onCopy}
+        />
+        <Button variant="link" label="gerar outra" onPress={onRegenerate} />
+      </View>
+      <TerminalLine tone={copyState === 'failed' ? 'danger' : 'muted'}>
+        {copyState === 'failed'
+          ? 'não deu para copiar. segure o texto e copie à mão.'
+          : 'guarde num gerenciador de senhas. ela não aparece de novo.'}
+      </TerminalLine>
+    </View>
+  );
+}
+
+/** Registro, passo 2: criação da frase-senha, com o gerador em primeiro plano. */
+export function PassphraseSetupForm({
+  onSubmit,
+  validate,
+  generate,
+  copy,
+  minLength,
+  pending = false,
+  error,
+}: PassphraseSetupFormProps) {
+  const [passphrase, setPassphrase] = useState('');
   const [confirmation, setConfirmation] = useState('');
+  const [generated, setGenerated] = useState<string | null>(null);
+  const [copyState, setCopyState] = useState<CopyState>('idle');
   const [fieldError, setFieldError] = useState<string | null>(null);
+
+  const applyGenerated = () => {
+    const phrase = generate();
+    setGenerated(phrase);
+    setPassphrase(phrase);
+    setConfirmation(phrase);
+    setCopyState('idle');
+    setFieldError(null);
+  };
+  const copyGenerated = async () => {
+    if (!generated) {
+      return;
+    }
+    try {
+      await copy(generated);
+      setCopyState('copied');
+    } catch {
+      setCopyState('failed');
+    }
+  };
+  const edit = (setter: (v: string) => void) => (value: string) => {
+    setter(value);
+    setGenerated(null);
+    setFieldError(null);
+  };
   const submit = () => {
-    const invalid = validate(pin, confirmation);
+    const invalid = validate(passphrase, confirmation);
     setFieldError(invalid);
     if (!invalid) {
-      onSubmit(pin);
+      onSubmit(passphrase);
     }
   };
   return (
     <>
-      <Title title="pin mestre" line="passo 2/2 -- proteja suas chaves" lineTone="fg" />
+      <Title title="frase-senha" line="passo 2/2 -- proteja suas chaves" lineTone="fg" />
       <View style={{ gap: spacing[1] }}>
         <TerminalLine>
-          o pin cifra sua chave privada neste dispositivo. ele nunca é enviado.
+          a frase-senha tranca sua chave privada. ela nunca sai do aparelho.
         </TerminalLine>
-        <TerminalLine>sem o pin não há como recuperar suas conversas. guarde-o bem.</TerminalLine>
+        <TerminalLine>sem ela não há como recuperar suas conversas. guarde-a bem.</TerminalLine>
       </View>
       <View style={{ gap: spacing[4] }}>
+        {generated ? (
+          <GeneratedPassphrase
+            phrase={generated}
+            copyState={copyState}
+            onCopy={() => void copyGenerated()}
+            onRegenerate={applyGenerated}
+          />
+        ) : (
+          <Button label="gerar frase-senha" onPress={applyGenerated} disabled={pending} />
+        )}
         <Input
-          label="pin"
+          label="frase-senha"
           secureTextEntry
           autoComplete="new-password"
           textContentType="newPassword"
           editable={!pending}
-          value={pin}
-          onChangeText={(v) => {
-            setPin(v);
-            setFieldError(null);
-          }}
-          hint="6+ caracteres. uma frase vale mais que números."
+          value={passphrase}
+          onChangeText={edit(setPassphrase)}
+          hint={`${minLength}+ caracteres, ou gere uma acima.`}
         />
         <Input
-          label="confirmar pin"
+          label="confirmar"
           secureTextEntry
           autoComplete="new-password"
           textContentType="newPassword"
           editable={!pending}
           value={confirmation}
-          onChangeText={(v) => {
-            setConfirmation(v);
-            setFieldError(null);
-          }}
+          onChangeText={edit(setConfirmation)}
           onSubmitEditing={submit}
           error={fieldError}
         />
@@ -221,13 +306,60 @@ export function PinSetupForm({ onSubmit, validate, pending = false, error }: Pin
       {pending ? (
         <Loading label="gerando chaves..." />
       ) : (
-        <Button label="criar pin" onPress={submit} />
+        <Button label="criar frase-senha" onPress={submit} />
       )}
       {error ? (
         <TerminalLine tone="danger" accessibilityRole="alert">
           {error}
         </TerminalLine>
       ) : null}
+    </>
+  );
+}
+
+export interface UnlockFormProps {
+  /** Recebe a frase-senha digitada; o app abre o cofre (`unlockIdentity`). */
+  onSubmit: (passphrase: string) => void;
+  onSignOut: () => void;
+  pending?: boolean | undefined;
+  /** Ex.: `frase-senha incorreta.` */
+  error?: string | null | undefined;
+}
+
+/** Desbloqueio: cofre no servidor, chave privada ausente neste aparelho (novo ou app reaberto). */
+export function UnlockForm({ onSubmit, onSignOut, pending = false, error }: UnlockFormProps) {
+  const [passphrase, setPassphrase] = useState('');
+  const submit = () => {
+    if (passphrase.length > 0) {
+      onSubmit(passphrase);
+    }
+  };
+  return (
+    <>
+      <Title title="desbloquear" line="cofre trancado -- digite sua frase-senha" lineTone="fg" />
+      <TerminalLine>a frase-senha abre suas chaves neste aparelho. ela não é enviada.</TerminalLine>
+      <Input
+        label="frase-senha"
+        secureTextEntry
+        autoComplete="current-password"
+        textContentType="password"
+        editable={!pending}
+        value={passphrase}
+        onChangeText={setPassphrase}
+        onSubmitEditing={submit}
+        error={error}
+      />
+      {pending ? (
+        <Loading label="abrindo cofre..." />
+      ) : (
+        <Button label="desbloquear" onPress={submit} disabled={passphrase.length === 0} />
+      )}
+      <View style={{ gap: spacing[1] }}>
+        <TerminalLine>esqueceu? sem a frase-senha o cofre não abre, nem por nós.</TerminalLine>
+        <View style={{ flexDirection: 'row' }}>
+          <Button variant="link" label="sair" onPress={onSignOut} disabled={pending} />
+        </View>
+      </View>
     </>
   );
 }

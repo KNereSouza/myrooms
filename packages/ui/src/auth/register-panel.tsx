@@ -13,7 +13,7 @@ export interface RegisterPanelProps extends HTMLAttributes<HTMLElement> {
   providers?: readonly AuthProvider[] | undefined;
   pending?: AuthProvider | null | undefined;
   error?: ReactNode | undefined;
-  /** `2` nos clientes (SSO + PIN mestre); `1` no admin, que não guarda chaves. */
+  /** `2` nos clientes (SSO + frase-senha); `1` no admin, que não guarda chaves. */
   totalSteps?: 1 | 2 | undefined;
 }
 
@@ -39,7 +39,9 @@ export function RegisterPanel({
           o myrooms é por convite: só e-mails liberados por um admin entram.
         </TerminalLine>
         {totalSteps === 2 ? (
-          <TerminalLine>no passo 2 você cria o pin mestre que protege suas conversas.</TerminalLine>
+          <TerminalLine>
+            no passo 2 você cria a frase-senha que protege suas conversas.
+          </TerminalLine>
         ) : null}
       </div>
       <ProviderButtons

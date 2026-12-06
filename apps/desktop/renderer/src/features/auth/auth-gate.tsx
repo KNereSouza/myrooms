@@ -1,16 +1,19 @@
 import { AuthLayout, Intro, LoginPanel, RegisterPanel } from '@myrooms/ui';
 import { type ReactNode, useState } from 'react';
 import { authClient } from '../../shared/api/index';
-import { PinSetupScreen } from './pin-setup-screen';
+import { useCryptoSession } from '../../shared/store/index';
+import { PassphraseSetupScreen } from './passphrase-setup-screen';
+import { UnlockScreen } from './unlock-screen';
 import { useSocialSignIn } from './use-social-sign-in';
 
 /**
- * Porta de entrada do app: intro → login/registro (SSO) → PIN mestre (se ainda não há
- * chaves) → `children`. Registro e login usam o mesmo SSO; quem chega sem `publicKey`
- * cai no passo 2 (PIN).
+ * Porta de entrada do app: intro → login/registro (SSO) → frase-senha (se ainda não há cofre) ou
+ * desbloqueio (cofre existe, mas a chave privada não está em memória) → `children`. A chave privada
+ * nunca é persistida: reabrir o app pede a frase-senha de novo.
  */
 export function AuthGate({ children }: { children: ReactNode }) {
   const { data: session, isPending, refetch } = authClient.useSession();
+  const privateKey = useCryptoSession((s) => s.privateKey);
   const [introDone, setIntroDone] = useState(false);
   const [view, setView] = useState<'login' | 'register'>('login');
   const { pending, error, signIn } = useSocialSignIn();
@@ -42,7 +45,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
 
   if (!session.user.publicKey) {
-    return <PinSetupScreen onDone={() => void refetch()} />;
+    return <PassphraseSetupScreen onDone={() => void refetch()} />;
+  }
+
+  if (!privateKey) {
+    return <UnlockScreen onSignOut={() => void authClient.signOut()} />;
   }
 
   return children;

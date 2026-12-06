@@ -15,7 +15,12 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const WithHint: Story = {
-  args: { label: 'pin mestre', type: 'password', placeholder: '', hint: 'mínimo de 6 dígitos' },
+  args: {
+    label: 'frase-senha',
+    type: 'password',
+    placeholder: '',
+    hint: '12+ caracteres, ou gere uma.',
+  },
 };
 
 export const WithError: Story = {

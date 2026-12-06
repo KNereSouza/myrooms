@@ -6,10 +6,12 @@ export {
   AuthLayout,
   LoginPanel,
   type LoginPanelProps,
-  PinSetupForm,
-  type PinSetupFormProps,
+  PassphraseSetupForm,
+  type PassphraseSetupFormProps,
   RegisterPanel,
   type RegisterPanelProps,
+  UnlockForm,
+  type UnlockFormProps,
 } from './auth';
 export { AUTH_PROVIDERS, type AuthProvider } from './auth-providers';
 export { Backdrop, type BackdropProps } from './backdrop';

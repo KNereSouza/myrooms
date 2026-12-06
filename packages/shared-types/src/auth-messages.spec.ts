@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keysErrorMessage, signInErrorMessage } from './auth-messages';
+import { keysErrorMessage, signInErrorMessage, unlockErrorMessage } from './auth-messages';
 
 describe('auth-messages', () => {
   it('traduz bloqueio da allowlist e limites', () => {
@@ -16,5 +16,13 @@ describe('auth-messages', () => {
     expect(keysErrorMessage(409)).toMatch(/já tem chaves/);
     expect(keysErrorMessage(401)).toMatch(/sessão expirou/);
     expect(keysErrorMessage(null)).toMatch(/tente de novo/);
+  });
+});
+
+describe('unlockErrorMessage', () => {
+  it('distingue frase errada, sessão e rede', () => {
+    expect(unlockErrorMessage('wrong-passphrase')).toBe('frase-senha incorreta.');
+    expect(unlockErrorMessage(401)).toMatch(/sessão expirou/);
+    expect(unlockErrorMessage(null)).toMatch(/cofre/);
   });
 });

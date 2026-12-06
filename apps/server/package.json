@@ -22,6 +22,7 @@
     "@fastify/helmet": "^13.2.0",
     "@fastify/rate-limit": "^11.3.0",
     "@fastify/websocket": "^11.3.7",
+    "@myrooms/crypto-core": "workspace:*",
     "@myrooms/media-core": "workspace:*",
     "@myrooms/shared-types": "workspace:*",
     "better-auth": "^1.7.28",

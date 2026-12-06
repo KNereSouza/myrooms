@@ -15,12 +15,23 @@ export const publicUserSchema = z.object({
 });
 export type PublicUser = z.infer<typeof publicUserSchema>;
 
+/**
+ * Parâmetros do KDF gravados com o cofre: `pbkdf2-sha256$<iterações>`. O formato é conferido
+ * aqui; os limites do protocolo (custo mínimo de cofre novo etc.) pelo `validateKeyUpload` do
+ * `@myrooms/crypto-core`, que o servidor chama antes de gravar.
+ */
+export const keyParamsSchema = z
+  .string()
+  .regex(/^pbkdf2-sha256\$\d{1,9}$/, 'parâmetros de KDF inválidos');
+
 export const meSchema = publicUserSchema.extend({
   email: z.email(),
   role: roleSchema,
-  /** Chave privada ECDH cifrada com a chave derivada do PIN mestre (PBKDF2). */
+  /** Cofre: chave privada ECDH cifrada com a chave derivada da frase-senha (PBKDF2). */
   encryptedPrivateKey: base64Schema.nullable(),
   keySalt: base64Schema.nullable(),
+  /** `null` = cofre anterior ao versionamento (310.000 iterações) ou sem cofre. */
+  keyParams: keyParamsSchema.nullable(),
   createdAt: isoDateSchema,
 });
 export type Me = z.infer<typeof meSchema>;
@@ -30,5 +41,6 @@ export const uploadKeysInputSchema = z.object({
   publicKey: base64Schema,
   encryptedPrivateKey: base64Schema,
   keySalt: base64Schema,
+  keyParams: keyParamsSchema,
 });
 export type UploadKeysInput = z.infer<typeof uploadKeysInputSchema>;

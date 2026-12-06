@@ -1,13 +1,35 @@
-import { type UploadKeysInput, uploadKeysInputSchema } from '@myrooms/shared-types';
+import { validateKeyUpload } from '@myrooms/crypto-core';
+import {
+  type Me,
+  meSchema,
+  type UploadKeysInput,
+  uploadKeysInputSchema,
+} from '@myrooms/shared-types';
 import { HttpError } from '../../shared/http/index';
-import type { KeysStore } from './keys-store';
+import type { UsersStore } from './users-store';
 
-/** Regras do material E2EE do usuário. */
-export function createUsersService(deps: { keys: KeysStore }) {
+/** Regras do usuário logado e do seu material E2EE. */
+export function createUsersService(deps: { users: UsersStore }) {
   return {
     /**
-     * Onboarding E2EE: aceita as chaves uma única vez. Trocar a identidade exige um fluxo de
-     * reset explícito (nova identidade + re-convite às salas), nunca uma sobrescrita silenciosa.
+     * Perfil + cofre (`GET /api/users/me`). O cofre só é útil com a frase-senha, que nunca sai do
+     * aparelho; é o que permite desbloquear num dispositivo novo.
+     */
+    async getMe(userId: string): Promise<Me> {
+      const record = await deps.users.findMe(userId);
+      if (!record) {
+        throw new HttpError(404, 'NOT_FOUND', 'usuário não encontrado');
+      }
+      return meSchema.parse({ ...record, createdAt: record.createdAt.toISOString() });
+    },
+
+    /**
+     * Onboarding E2EE: aceita o cofre uma única vez. Trocar a identidade exige um fluxo de reset
+     * explícito (nova identidade + re-convite às salas), nunca uma sobrescrita silenciosa.
+     *
+     * Duas camadas, as mesmas do cliente: o schema Zod confere o formato e o `validateKeyUpload`
+     * (`@myrooms/crypto-core`) confere o protocolo — chave pública P-256 válida, salt, custo do
+     * KDF e tamanho do cofre.
      */
     async uploadKeys(userId: string, input: unknown): Promise<void> {
       const parsed = uploadKeysInputSchema.safeParse(input);
@@ -15,7 +37,11 @@ export function createUsersService(deps: { keys: KeysStore }) {
         throw new HttpError(400, 'VALIDATION_ERROR', 'entrada inválida', parsed.error.issues);
       }
       const keys: UploadKeysInput = parsed.data;
-      const saved = await deps.keys.setIfEmpty(userId, keys);
+      const invalid = await validateKeyUpload(keys);
+      if (invalid) {
+        throw new HttpError(400, 'INVALID_KEYS', invalid);
+      }
+      const saved = await deps.users.setKeysIfEmpty(userId, keys);
       if (!saved) {
         throw new HttpError(409, 'KEYS_ALREADY_SET', 'as chaves deste usuário já existem');
       }
