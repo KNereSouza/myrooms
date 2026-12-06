@@ -1,6 +1,6 @@
 # ADR 002 — Gestão de chaves E2EE (PIN mestre + ECDH P-256 + AES-256-GCM)
 
-- **Status:** Aceito
+- **Status:** Aceito · parcialmente substituído pelo [ADR 007](007-frase-senha-e-kdf-versionado.md) (nome "frase-senha", mínimo 12, 600.000 iterações, `key_params`)
 - **Data:** 2026-11-28
 
 ## Contexto
