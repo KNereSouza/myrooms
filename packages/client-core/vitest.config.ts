@@ -8,7 +8,7 @@ export default defineConfig({
       exclude: ['src/**/*.spec.ts', 'src/index.ts'],
       reporter: ['text', 'json-summary', 'lcov'],
       // Catraca: só sobe.
-      thresholds: { lines: 90, functions: 90, statements: 90, branches: 85 },
+      thresholds: { lines: 98, functions: 100, statements: 98, branches: 96 },
     },
   },
 });

@@ -49,6 +49,7 @@ A maior parte da confiança vem de **testes de integração**; unitários só pa
 | ---- | ------------ |
 | `packages/crypto-core` (todo caminho de cifra/decifra, falhas, adulteração) | **Sim**, ciclo completo |
 | `packages/shared-types` (refinements, regras de schema) | **Sim** |
+| `packages/client-core` (reconexão, chamadas de API, stores) | **Sim**, com socket, `fetch` e timers injetados |
 | **Toda rota e evento WS do server**, incluindo 401/403/404/409/400 | **Sim**, integração |
 | Regras de negócio do server (allowlist, amizades, pertencimento a sala, permissões) | **Sim** |
 | Serviços com I/O externo sem container (LiveKit, S3 de nuvem) | Sim, com dependência injetada |
@@ -72,6 +73,7 @@ A maior parte da confiança vem de **testes de integração**; unitários só pa
 | `crypto-core` | 90 / 80 | base do E2EE |
 | `server` | 96 / 91 | piso por métrica no `vitest.config.ts` (linhas e statements 96, funções 93, branches 91) |
 | `design-tokens` | 95 / 88 | |
+| `client-core` | 98 / 96 | tempo real, API e store de amigos (compartilhados pelo desktop e pelo mobile) |
 | `shared-types` | 89 / 95 | inclui o estado puro de amigos e presença dos clientes |
 
 - O piso **só sobe**. Subiu a cobertura, suba o piso no `vitest.config.ts` do pacote no mesmo PR.

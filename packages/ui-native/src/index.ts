@@ -19,6 +19,14 @@ export { AUTH_PROVIDERS, type AuthProvider } from './auth-providers';
 export { Backdrop, type BackdropProps } from './backdrop';
 export { Button, type ButtonProps } from './button';
 export { CipherRain, type CipherRainProps } from './cipher-rain';
+export {
+  type FriendPresence,
+  type FriendRowData,
+  FriendsPanel,
+  type FriendsPanelProps,
+  type FriendWithPresence,
+  type OwnPresence,
+} from './friends-panel';
 export { Heading, type HeadingProps } from './heading';
 export { Input, type InputProps } from './input';
 export { Intro, type IntroProps } from './intro';
