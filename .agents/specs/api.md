@@ -23,6 +23,9 @@ Base local: `http://localhost:3000`. Tudo responde JSON (`content-type: applicat
 | POST   | `/api/friends/requests` | sessão             | `sendFriendRequestInputSchema` → `201 Friendship` (`pending`) ou `200` (`accepted`, se o outro já tinha pedido) | `features/friends` |
 | PATCH  | `/api/friends/:id`     | sessão              | `respondFriendRequestInputSchema` → `200 Friendship` (`accept`, `block`) ou `204` (`reject`) | `features/friends` |
 | DELETE | `/api/friends/:id`     | sessão              | `204`: desfaz amizade, cancela pedido enviado ou desbloqueia | `features/friends` |
+| GET    | `/api/account/sessions` | sessão             | `200 AccountSession[]`: aparelhos conectados (sem o token) | `features/account` |
+| DELETE | `/api/account/sessions/:id` | sessão         | `204`; `409 CANNOT_REVOKE_CURRENT`; `404` se não for sua | `features/account` |
+| DELETE | `/api/account/sessions` | sessão             | `200 { revoked }`: encerra todas as outras               | `features/account` |
 | GET    | `/ws`                  | sessão + `Origin`   | WebSocket (ver abaixo)                                   | `shared/ws`        |
 
 Rotas planejadas para a v0.1 (ainda não existem): `/api/rooms/*`, `/api/messages/*`, `/api/storage/presign`, `/api/calls/token`,
@@ -132,6 +135,25 @@ enviada) — ADR 007.
 | 401    | Sem sessão                                                              |
 | 403    | Usuário banido (`BANNED`)                                               |
 | 409    | O usuário já tem chaves (`KEYS_ALREADY_SET`). Trocar a identidade exige fluxo de reset |
+
+### `/api/account/sessions`
+
+Aparelhos conectados à conta. Cada item: `{ id, current, ipAddress, userAgent, createdAt,
+lastSeenAt, expiresAt }`. **O token da sessão nunca vai na resposta** (ele é o cookie).
+Ordem: a atual primeiro, depois por `lastSeenAt` (mais recente antes). Expiradas não aparecem.
+
+- `ipAddress`: o IP que o server viu, com `::ffff:` retirado de IPv4. O adaptador do Better Auth
+  entrega a ele o IP que o Fastify resolveu (conexão, ou o cliente informado pelo proxy com
+  `TRUST_PROXY=true`); um `X-Forwarded-For` forjado por um cliente comum não vale. Atrás de proxy
+  sem `TRUST_PROXY`, todos aparecem com o IP do proxy.
+- `lastSeenAt` é o `updated_at` da sessão, atualizado no máximo **uma vez por hora** (`session.updateAge`).
+
+| Status | Quando |
+| ------ | ------ |
+| 200 / 204 | Listou / encerrou |
+| 401 | Sem sessão |
+| 404 | `DELETE :id` de sessão inexistente, mal formada **ou de outra pessoa** (`NOT_FOUND`, igual nos três) |
+| 409 | `DELETE :id` da sessão do próprio cookie (`CANNOT_REVOKE_CURRENT`): para sair, use o sign-out |
 
 ### `/api/admin/allowlist`
 

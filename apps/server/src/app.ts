@@ -2,6 +2,7 @@ import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import Fastify from 'fastify';
+import { accountRoutes, createAccountService, drizzleAccountStore } from './features/account/index';
 import { adminRoutes, createAdminService, drizzleAllowlistStore } from './features/admin/index';
 import {
   authRoutes,
@@ -99,6 +100,12 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
     prefix: '/api/users',
     resolveSession: sessions,
     service: createUsersService({ users: drizzleUsersStore(db) }),
+  });
+
+  await app.register(accountRoutes, {
+    prefix: '/api/account',
+    resolveSession: sessions,
+    service: createAccountService({ store: drizzleAccountStore(db) }),
   });
 
   await app.register(adminRoutes, {

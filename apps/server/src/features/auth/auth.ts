@@ -76,6 +76,8 @@ export function createAuth(db: Db, env: Env, options: CreateAuthOptions = {}) {
         verification: schema.verifications,
       },
     }),
+    // `updatedAt` da sessão é o "último uso" da tela de sessões: no máximo uma escrita por hora.
+    session: { updateAge: 60 * 60 },
     // Apenas SSO (Google/GitHub). Sem e-mail/senha.
     emailAndPassword: { enabled: false },
     socialProviders: socialProviders(env, options.googleOverrides),
@@ -129,8 +131,9 @@ export function createAuth(db: Db, env: Env, options: CreateAuthOptions = {}) {
       },
     },
     advanced: {
-      // Atrás de proxy confiável, o IP real vem do cabeçalho; senão, do socket.
-      ipAddress: env.TRUST_PROXY ? { ipAddressHeaders: ['x-forwarded-for'] } : {},
+      // O adaptador (`authRoutes`) já põe em `X-Forwarded-For` o IP que o Fastify resolveu
+      // (`TRUST_PROXY`), então o cabeçalho é sempre confiável aqui.
+      ipAddress: { ipAddressHeaders: ['x-forwarded-for'] },
       defaultCookieAttributes: { sameSite: 'lax', httpOnly: true },
       // Explícito: por padrão o Better Auth desliga a checagem de origem/CSRF em ambiente de teste,
       // o que esconderia regressões. Em produção já era `false`.
