@@ -23,6 +23,8 @@ export interface FriendsStore {
   /** Marca como aceita só se ainda estiver pendente. `null` se mudou no meio. */
   accept(id: string): Promise<Friendship | null>;
   findById(id: string): Promise<Friendship | null>;
+  /** Ids dos amigos aceitos do usuário (quem recebe a presença dele). */
+  acceptedFriendIds(userId: string): Promise<string[]>;
   /** Todas as linhas em que o usuário é parte, das mais novas para as mais antigas. */
   listFor(userId: string): Promise<FriendshipEntry[]>;
   /** Apaga a linha só se ainda estiver pendente (recusa). `false` se mudou no meio. */
@@ -92,6 +94,15 @@ export function drizzleFriendsStore(db: Db): FriendsStore {
         .where(or(eq(f.requesterId, userId), eq(f.addresseeId, userId)))
         .orderBy(desc(f.createdAt));
       return rows.map((r) => ({ friendship: toFriendship(r.friendship), other: r.other }));
+    },
+    async acceptedFriendIds(userId) {
+      const rows = await db
+        .select({ requesterId: f.requesterId, addresseeId: f.addresseeId })
+        .from(f)
+        .where(
+          and(eq(f.status, 'accepted'), or(eq(f.requesterId, userId), eq(f.addresseeId, userId))),
+        );
+      return rows.map((r) => (r.requesterId === userId ? r.addresseeId : r.requesterId));
     },
     async findById(id) {
       const [row] = await db.select().from(f).where(eq(f.id, id)).limit(1);
