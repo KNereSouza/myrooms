@@ -50,6 +50,20 @@ export { Intro, type IntroProps } from './intro/intro';
 export { cx } from './lib/cx';
 export { Loading, type LoadingProps } from './loading/loading';
 export {
+  type SessionRowData,
+  SessionsList,
+  type SessionsListProps,
+} from './sessions/sessions-list';
+export { AppShell, type AppShellProps } from './shell/app-shell';
+export { Badge, type BadgeProps } from './shell/badge';
+export { NavItem, type NavItemProps } from './shell/nav-item';
+export {
+  type OwnPresenceChoice,
+  PresenceChip,
+  type PresenceChipProps,
+} from './shell/presence-chip';
+export { SubNav, type SubNavItem, type SubNavProps } from './shell/sub-nav';
+export {
   TerminalLine,
   type TerminalLineProps,
   type TerminalTone,
