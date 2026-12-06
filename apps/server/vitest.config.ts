@@ -13,8 +13,8 @@ export default defineConfig({
       include: ['src/**/*.ts'],
       exclude: ['src/**/*.spec.ts', 'src/testing/**', 'src/index.ts', 'src/**/index.ts'],
       reporter: ['text', 'json-summary', 'lcov'],
-      // Catraca: só sobe. Falta cobrir o Better Auth de ponta a ponta (`auth.ts`, `auth/routes.ts`).
-      thresholds: { lines: 85, statements: 85, functions: 80, branches: 68 },
+      // Catraca: só sobe. Falta: sessão/banimento, desktop e limite de taxa do Better Auth (spec auth-integracao).
+      thresholds: { lines: 92, statements: 92, functions: 85, branches: 78 },
     },
     projects: [
       {
