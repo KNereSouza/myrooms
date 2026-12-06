@@ -55,11 +55,11 @@ Cada linha vira pelo menos um teste de integração (`auth.int.spec.ts`, salvo i
 | - | ---- | ------ | ----- |
 | 1 | e-mail em `allowed_emails` com role `user` | login social (idToken) | cria usuário com role `user`, cria conta vinculada e devolve cookie de sessão |
 | 2 | e-mail em `allowed_emails` com role `admin` | primeiro login | usuário nasce com role `admin` |
-| 3 | e-mail com maiúsculas/espaços no IdP | login | casa com a allowlist normalizada (`Ana@X.com ` = `ana@x.com`) |
+| 3 | e-mail com maiúsculas no IdP | login | casa com a allowlist normalizada (`Ana@X.com` = `ana@x.com`); conta gravada em minúsculas. *Espaços nas pontas não são tratados: o Better Auth só põe em minúsculas, e Google/GitHub não devolvem e-mail com espaços (decisão da Fase 1)* |
 | 4 | e-mail **fora** da allowlist | login | recusado, **nenhuma** linha em `users`, `accounts` ou `sessions`. Fluxo de redirect (web, mobile, desktop): `302` de volta ao app com `?error=unable_to_create_user`. *Corrigido na Fase 5b: o hook lançava `APIError`, que o Better Auth repassa como `403` cru; agora lança o erro de domínio, que ele converte no redirecionamento* |
 | 5 | conta existente e e-mail **removido** da allowlist depois | novo login | continua entrando (a allowlist só controla a criação, `api.md`) |
 | 6 | conta existente | novo login com role diferente na allowlist | role da conta **não muda** (o role vem da allowlist só na criação) |
-| 7 | conta criada por Google | login com GitHub, mesmo e-mail | vincula à mesma conta (`trustedProviders`); mesmo `user.id` |
+| 7 | conta criada por Google | login com GitHub, mesmo e-mail | vincula à mesma conta (`trustedProviders`); mesmo `user.id`. *Adiada para a Fase 5: o GitHub não tem login por idToken, então exige o IdP falso (mecanismo C)* |
 | 8 | `INITIAL_ADMIN_EMAIL` semeado | primeiro login desse e-mail | usuário nasce `admin` (integra `seedInitialAdmin` + login) |
 
 ### Segurança do cadastro
@@ -127,7 +127,7 @@ Cada fase: teste primeiro e **visto falhando pelo motivo certo**, mínimo para p
 | Fase | Entrega | Testes escritos primeiro | Camada |
 | ---- | ------- | ------------------------ | ------ |
 | 0 ✅ | **Spike + costura**: `createAuth(db, env, options?)`; `startTestApp({ auth: 'real' })` com `testUtils`; provar A e B funcionando; registrar o resultado nesta spec | teste de fumaça: criar usuário e ler a sessão pelo resolvedor real (linhas 14 e 16, uma por mecanismo) | integração |
-| 1 | **Cadastro e allowlist**: linhas 1 a 8 | `auth-signup.int.spec.ts` | integração |
+| 1 ✅ | **Cadastro e allowlist**: linhas 1 a 6 e 8 (a 7 foi para a Fase 5) | `auth-signup.int.spec.ts` | integração |
 | 2 ✅ | **Segurança do cadastro**: linhas 9 a 12 (PRs 2a, 2b e 2c) | `auth-security.int.spec.ts` | integração |
 | 3 ✅ | **Sessão e banimento**: linhas 13 a 21 (PRs 3a e 3b) | `auth-session.int.spec.ts` | integração |
 | 4 ✅ | **Adaptador HTTP** (22 a 25) e **desktop/mobile** (26 a 28), PRs 4a e 4b | `auth-routes.int.spec.ts`, `auth-desktop.int.spec.ts` | integração |
