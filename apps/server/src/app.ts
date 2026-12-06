@@ -103,6 +103,7 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
     prefix: '/api/users',
     resolveSession: sessions,
     service: createUsersService({ users: drizzleUsersStore(db) }),
+    kv,
   });
 
   await app.register(accountRoutes, {

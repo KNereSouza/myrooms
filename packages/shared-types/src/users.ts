@@ -48,3 +48,16 @@ export const uploadKeysInputSchema = z.object({
   keyParams: keyParamsSchema,
 });
 export type UploadKeysInput = z.infer<typeof uploadKeysInputSchema>;
+
+/**
+ * Troca da frase-senha (`PUT /api/users/me/vault`): só o cofre muda. A chave pública não faz parte
+ * do corpo (a identidade não muda por aqui), e qualquer campo a mais é recusado. O servidor só
+ * grava se `currentEncryptedPrivateKey` ainda for o cofre atual (outro aparelho pode ter trocado).
+ */
+export const changeVaultInputSchema = z.strictObject({
+  currentEncryptedPrivateKey: base64Schema,
+  encryptedPrivateKey: base64Schema,
+  keySalt: base64Schema,
+  keyParams: keyParamsSchema,
+});
+export type ChangeVaultInput = z.infer<typeof changeVaultInputSchema>;
