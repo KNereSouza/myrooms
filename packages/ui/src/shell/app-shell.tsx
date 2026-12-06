@@ -36,22 +36,23 @@ export function AppShell({
     <div className={cx('flex min-h-screen bg-transparent text-fg', className)}>
       {collapsed ? null : (
         <aside className="flex w-52 shrink-0 flex-col gap-5 border-r border-border p-4">
-          <div className="flex items-center justify-between gap-2">
-            {brand}
-            {onCollapsedChange ? (
-              <Button
-                variant="link"
-                size="sm"
-                aria-label="esconder a barra lateral"
-                onClick={() => onCollapsedChange(true)}
-              >
-                ocultar
-              </Button>
-            ) : null}
-          </div>
+          {brand ? <div>{brand}</div> : null}
           <nav aria-label={navLabel} className="flex flex-col gap-1">
             {nav}
           </nav>
+          {onCollapsedChange ? (
+            <div>
+              <Button
+                variant="link"
+                size="sm"
+                brackets={false}
+                aria-label="esconder a barra lateral"
+                onClick={() => onCollapsedChange(true)}
+              >
+                « ocultar
+              </Button>
+            </div>
+          ) : null}
           {footer ? <div className="mt-auto flex flex-col gap-3">{footer}</div> : null}
         </aside>
       )}
