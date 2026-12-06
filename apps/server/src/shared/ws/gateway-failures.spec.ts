@@ -24,7 +24,8 @@ const registry = new ConnectionRegistry();
 
 beforeAll(async () => {
   await app.register(wsGateway, {
-    resolveSession: () => Promise.resolve({ user: { id: 'u1', banned: false } } as never),
+    resolveSession: () =>
+      Promise.resolve({ user: { id: 'u1', banned: false }, session: { id: 's1' } } as never),
     registry,
     presence: failing,
     allowedOrigins: [],
