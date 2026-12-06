@@ -81,7 +81,7 @@ Cada linha vira pelo menos um teste de integração (`auth.int.spec.ts`, salvo i
 | 16 | sessão válida | `GET /api/users/me` e `GET /api/admin/allowlist` com o **resolvedor real** | `200` / `200` para admin, `403` para `user` |
 | 17 | sessão válida | `POST /api/auth/sign-out` | `200`; a linha some de `sessions`; `get-session` e `/api/users/me` passam a `401`; o cookie é limpo |
 | 18 | sessão expirada (linha com `expires_at` no passado) | qualquer rota protegida | `401` |
-| 19 | usuário banido pelo admin (`/api/auth/admin/ban-user`) | rota protegida com sessão antiga | `403 BANNED` |
+| 19 | usuário banido pelo admin (`/api/auth/admin/ban-user`) | rota protegida com a sessão antiga | `401`: o Better Auth **revoga as sessões** ao banir (decisão D2 = sim). Defesa em profundidade: se uma sessão sobreviver ao banimento (banido direto no banco), o guard do app responde `403 BANNED` |
 | 20 | usuário banido | novo login | recusado pelo plugin admin |
 | 21 | usuário `user` | `POST /api/auth/admin/*` | `403` (só `admin`) |
 
@@ -129,7 +129,7 @@ Cada fase: teste primeiro e **visto falhando pelo motivo certo**, mínimo para p
 | 0 ✅ | **Spike + costura**: `createAuth(db, env, options?)`; `startTestApp({ auth: 'real' })` com `testUtils`; provar A e B funcionando; registrar o resultado nesta spec | teste de fumaça: criar usuário e ler a sessão pelo resolvedor real (linhas 14 e 16, uma por mecanismo) | integração |
 | 1 | **Cadastro e allowlist**: linhas 1 a 8 | `auth-signup.int.spec.ts` | integração |
 | 2 ✅ | **Segurança do cadastro**: linhas 9 a 12 (PRs 2a, 2b e 2c) | `auth-security.int.spec.ts` | integração |
-| 3 | **Sessão e banimento**: linhas 13 a 21 | `auth-session.int.spec.ts` | integração |
+| 3 ✅ | **Sessão e banimento**: linhas 13 a 21 (PRs 3a e 3b) | `auth-session.int.spec.ts` | integração |
 | 4 | **Adaptador HTTP** (22 a 25) e **desktop/mobile** (26 a 28) | `auth-routes.int.spec.ts`, `auth-desktop.int.spec.ts` | integração |
 | 5 | **Limite de taxa** (29 e 30); fluxo com IdP falso (C) **só se** sobrar lacuna de `?error=`/state | `auth-rate-limit.int.spec.ts` | integração |
 | 6 | **Fechamento**: subir o piso do server (de 85/68 para 90/75), `testing-workflow.md` e ADR 009 atualizados, spec marcada como implementada | piso de cobertura | CI |
