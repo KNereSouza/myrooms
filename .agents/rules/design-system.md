@@ -12,7 +12,7 @@ completo. Esta regra resume o que vale para o myrooms.
 | ----------------------------------- | ------------------------------------------------------------ |
 | Cor, fonte, espaçamento, motion     | `@myrooms/design-tokens` (TS) ou utilitários Tailwind gerados por ele |
 | Componente visual (web)             | `@myrooms/ui`                                                |
-| Ver/explorar componentes            | Storybook: `pnpm --filter @myrooms/ui storybook` (porta 6006) |
+| Ver/explorar componentes            | Storybook web: `pnpm --filter @myrooms/ui storybook` (porta 6006); mobile: `pnpm --filter @myrooms/ui-native storybook` (6007, também na barra lateral do 6006 como **Mobile**) |
 | Consultar componentes como agente   | MCP `storybook` em `http://localhost:6006/mcp` (`.mcp.json`)  |
 
 - **Nunca** use valores soltos (`#hex`, `rgb()`, `px` arbitrários em `[]`) nem classes de paleta
@@ -26,7 +26,7 @@ completo. Esta regra resume o que vale para o myrooms.
 
 | Token    | Classe                           | Uso                                                    |
 | -------- | -------------------------------- | ------------------------------------------------------ |
-| `bg`     | `bg-bg`                          | Fundo de tudo, sempre sólido. Backdrop = `bg-bg/80`    |
+| `bg`     | `bg-bg`                          | Fundo de página, sólido. Botões e campos: `bg-bg/60` com blur (ver abaixo). Backdrop de modal = `bg-bg/80` |
 | `fg`     | `text-fg`, `border-fg`           | Texto primário; borda de controle em hover/foco/ativo  |
 | `muted`  | `text-muted`                     | Texto secundário, placeholders, status                 |
 | `border` | `border-border`                  | O único hairline (1px)                                 |
@@ -36,6 +36,11 @@ completo. Esta regra resume o que vale para o myrooms.
 
 - **Uma fonte:** Space Mono 400/700. O negrito é a única ênfase.
 - **Raio 0 e sombra nenhuma.** Profundidade = borda + contraste.
+- **Botões e campos têm corpo.** `Button` (`bordered`) e `Input`/`TextArea` usam `bg` a 60% com
+  **blur do que está atrás** (`backdrop-blur-md`): o padrão do fundo aparece suavizado, e o controle
+  ganha solidez sem cor nova. `link` e `Chip` não têm fundo. No mobile, o `Frosted` (`expo-blur`) faz
+  o mesmo: blur real no iOS; no Android, só o `bg` translúcido até o fundo ser envolvido por um
+  `BlurTargetView`.
 - **Hover/foco/ativo:** troca texto e borda de `muted`/`border` para `fg`. Sem anel, sem glow, sem escala.
 - **Desabilitado:** `opacity-30`.
 - **Cores semânticas** (`danger`, `ok`): só em texto ou borda, nunca preenchimento, e **sempre com
@@ -45,8 +50,9 @@ completo. Esta regra resume o que vale para o myrooms.
 - **Ícones:** ASCII primeiro (`[+]`, `>`, `_`, `/`). Biblioteca de ícones só se a marca não der
   conta, e com ADR.
 - **Avatares:** `AsciiAvatar` (emoticon determinístico pelo id do usuário). Sem foto, sem emoji.
-- **Motion:** só fade (`animate-zen-in`), transição de cor (150 ms) e cursor `_` piscando.
-  `prefers-reduced-motion` é respeitado globalmente.
+- **Motion:** fade (`animate-zen-in`), transição de cor (150 ms), os fundos animados, o
+  `carregando...` e o texto digitado de erros e confirmações (abaixo). Não há cursor `_` piscando.
+  `prefers-reduced-motion` é respeitado: fundos e `Loading` ficam estáticos e o texto aparece inteiro.
 - **Animações de marca** (só nas telas de entrada e acesso; não reutilize em outros elementos):
   - **Descriptografia do wordmark** (intro): o logo `my` / `rooms` começa como ciphertext base64
     embaralhado em `border` e "assenta" da esquerda para a direita, com um brilho `fg` logo atrás
@@ -59,16 +65,18 @@ completo. Esta regra resume o que vale para o myrooms.
   - Tempos e modelos em `wordmarkMotion` / `rainMotion` / `cipherRain` (`@myrooms/design-tokens`),
     usados pelo CSS (web) e pelo Animated (RN). Com reduced-motion: logo estático e sem chuva.
 - **Fundos (`Backdrop`):** padrões ASCII em `border`, atrás do conteúdo, sem gradiente nem cor
-  nova. Onde usar cada variante:
+  nova. **Nenhum fundo é 100% estático, exceto o preto total (`none`)**: pontos acendem, letras
+  piscam (`patternSparks`, em `design-tokens`). Animações simples e esparsas; reduced-motion as desliga.
+  Onde usar cada variante:
 
   | Variante | Como é | Onde |
   | -------- | ------ | ---- |
-  | `dots`   | pontos espaçados, estático | telas de trabalho: painéis, listas (padrão) |
-  | `grid`   | grade de `+`, estática | configurações e telas vazias |
+  | `dots`   | pontos espaçados; alguns acendem e, de vez em quando, um vira letra | telas de trabalho: painéis, listas (padrão) |
+  | `grid`   | grade de `+`, com alguns pontos que acendem | configurações e telas vazias |
   | `field`  | ciphertext estático nas bordas, alguns caracteres acendem | salas e chat |
   | `scan`   | pontos + linha de varredura lenta | esperas: conectando, chamando |
   | `rain`   | chuva de ciphertext nas laterais | só intro e telas de acesso |
-  | `none`   | fundo sólido | telas muito densas de dados |
+  | `none`   | preto total, **o único estático** | telas muito densas de dados |
 
   Web: `<Backdrop variant position="fixed" />` como primeiro filho da página (ou `absolute` dentro
   de um contêiner `relative`). Mobile: `<Backdrop variant />` como primeiro filho da tela.
@@ -84,24 +92,34 @@ completo. Esta regra resume o que vale para o myrooms.
 - **Gramática:**
   - `[verbo]` = botão ou link (`Button`)
   - `/filtro` = filtro ou modo (`Chip`)
-  - `## seção` = título (`Heading`)
+  - `# título` = título ou subtítulo (`Heading`): um único `#`, **fino e translúcido**
+    (`font-normal`, 40% de opacidade), só em textos estritamente mais importantes. Todos os níveis
+    usam o mesmo padrão; o nível muda **apenas o tamanho da fonte**. Nada de `##` ou `###`
   - `> texto` = status, erro, vazio ou carregamento (`TerminalLine`, `Loading`)
-- **Erros:** `> mensagem` (em `danger` quando a ação falhou). Sem toast, sem alert, sem ❌.
+- **Erros e confirmações:** `> mensagem` em `danger` / `ok`. A cor aparece **na hora** e a
+  mensagem é **digitada rapidamente** (`TerminalLine`, ~20 ms por caractere; `typing={false}`
+  desliga). Leitores de tela recebem o texto inteiro. Sem toast, sem alert, sem ❌.
+- **Texto empilhado:** linhas `>` seguidas precisam de respiro. Use `gap-3` (12 px) entre elas, e
+  `leading-relaxed` já vem no `TerminalLine`. Nunca coladas.
 - **Vazio:** uma frase curta em `muted` (`> nenhuma sala ainda`). Sem ilustração.
-- **Carregando:** `> _` (`Loading`).
-- **Sem emoji na UI.** Use ASCII (`--` em vez de travessão em rótulos, `//` para aparte).
+- **Carregando:** `> carregando...` (`Loading`). Os pontos repetem (`.`, `..`, `...`) e, a cada
+  ~5 s, o texto **cifra e decifra**. `label` vai sem pontos (`conectando`). Sem cursor piscando.
+- **Sem emoji na UI.** Use ASCII.
+- **Nunca `--` em textos.** Para separar uma ideia da outra, use `:` (`passo 2/2: proteja suas
+  chaves`) ou uma frase nova. Também não use travessão (`—`). `//` só em linhas técnicas de status.
 
 ## 4. Componentes (catálogo atual)
 
-`Button`, `Chip`/`ChipGroup`, `Input`, `TextArea`, `Card`, `Heading`, `TerminalLine`, `Loading`/`Cursor`,
+`Button`, `Chip`/`ChipGroup`, `Input` (com `revealable` nas senhas), `TextArea`, `Card`, `Heading`, `TerminalLine`, `Loading`/`Cursor`,
 `AsciiAvatar`, `Dialog`, `ConfirmDialog`, `ThemeSwitcher` + `useThemePreference`.
 Identidade: `Wordmark` (ASCII `my`/`rooms`; `reveal` = descriptografia + feixe, `loop`, `static`),
 `Intro` (tela de entrada), `Backdrop` (fundos) e `CipherRain` (a chuva, também usada pelo `Backdrop`).
-Autenticação: `AuthLayout`, `LoginPanel`, `RegisterPanel`, `PinSetupForm`, `ProviderButtons`.
+Autenticação: `AuthLayout`, `LoginPanel`, `RegisterPanel`, `PassphraseSetupForm`, `UnlockForm`,
+`ProviderButtons`. Telas: `AllowlistScreen` (admin) e `AccountCard`.
 O catálogo vivo é o Storybook. Via MCP, liste e consulte antes de criar algo novo.
 
-**Mobile (`@myrooms/ui-native`):** `Wordmark`, `Intro`, `Backdrop`, `CipherRain`, `AuthLayout`, `LoginPanel`, `RegisterPanel`,
-`PinSetupForm`, `Button`, `Input`, `Heading`, `TerminalLine`, `Loading`/`Cursor`, `MonoText` e
+**Mobile (`@myrooms/ui-native`):** `Wordmark`, `Intro`, `Backdrop`, `CipherRain`, `Frosted`, `AuthLayout`, `LoginPanel`, `RegisterPanel`,
+`PassphraseSetupForm`, `UnlockForm`, `AccountCard`, `Button`, `Input`, `Heading`, `TerminalLine`, `Loading`/`Cursor`, `MonoText` e
 `usePalette`. Mesmas props e mesma voz da versão web. A fonte é carregada pelo app com
 `expo-font` (`@expo-google-fonts/space-mono`), usando os nomes de `FONT`. Componente web novo
 que o mobile também usa? Crie o par nos dois pacotes.
@@ -120,3 +138,12 @@ que o mobile também usa? Crie o par nos dois pacotes.
 - `<html data-theme="light|dark">`; sem atributo, o tema segue o SO.
 - `useThemePreference()` persiste em `localStorage` (`myrooms:theme`).
 - Toda story é validada nos dois temas (barra de ferramentas do Storybook).
+
+## 7. Frase-senha (criação)
+
+- **O gerador só preenche os campos.** `[gerar frase-senha]` coloca a frase nos dois campos
+  (`frase-senha` e `confirmar`) e os **revela**; não existe um bloco à parte com a frase, então a
+  tela não muda de altura nem quebra linha conforme o tamanho da frase.
+- `[copiar]` copia o que está no campo `frase-senha`. Falha de cópia vira uma linha `danger`.
+- Todo campo de senha tem `[ver]` / `[ocultar]` dentro dele (`Input revealable`); os dois campos
+  da criação compartilham o estado, e o gerador os revela.

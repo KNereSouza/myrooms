@@ -80,7 +80,7 @@ function Title({
   lineTone?: 'muted' | 'fg';
 }) {
   return (
-    <View style={{ gap: spacing[2] }}>
+    <View style={{ gap: spacing[3] }}>
       <Heading level={1}>{title}</Heading>
       <TerminalLine tone={lineTone}>{line}</TerminalLine>
     </View>
@@ -142,8 +142,8 @@ export interface RegisterPanelProps {
 export function RegisterPanel({ onProvider, onBack, pending, error }: RegisterPanelProps) {
   return (
     <>
-      <Title title="criar conta" line="passo 1/2 -- entre com o e-mail convidado" lineTone="fg" />
-      <View style={{ gap: spacing[1] }}>
+      <Title title="criar conta" line="passo 1/2: entre com o e-mail convidado" lineTone="fg" />
+      <View style={{ gap: spacing[3] }}>
         <TerminalLine>
           o myrooms é por convite: só e-mails liberados por um admin entram.
         </TerminalLine>
@@ -177,44 +177,10 @@ export interface PassphraseSetupFormProps {
 
 type CopyState = 'idle' | 'copied' | 'failed';
 
-/** Frase gerada em destaque, com `[copiar]` e `[gerar outra]`. */
-function GeneratedPassphrase({
-  phrase,
-  copyState,
-  onCopy,
-  onRegenerate,
-}: {
-  phrase: string;
-  copyState: CopyState;
-  onCopy: () => void;
-  onRegenerate: () => void;
-}) {
-  const palette = usePalette();
-  return (
-    <View
-      style={{ borderWidth: 1, borderColor: palette.border, padding: spacing[4], gap: spacing[3] }}
-    >
-      <MonoText selectable accessibilityLabel="frase-senha gerada">
-        {phrase}
-      </MonoText>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[4] }}>
-        <Button
-          variant="link"
-          label={copyState === 'copied' ? 'copiado' : 'copiar'}
-          onPress={onCopy}
-        />
-        <Button variant="link" label="gerar outra" onPress={onRegenerate} />
-      </View>
-      <TerminalLine tone={copyState === 'failed' ? 'danger' : 'muted'}>
-        {copyState === 'failed'
-          ? 'não deu para copiar. segure o texto e copie à mão.'
-          : 'guarde num gerenciador de senhas. ela não aparece de novo.'}
-      </TerminalLine>
-    </View>
-  );
-}
-
-/** Registro, passo 2: criação da frase-senha, com o gerador em primeiro plano. */
+/**
+ * Registro, passo 2: criação da frase-senha. O gerador só preenche os dois campos (e os revela);
+ * `[copiar]` copia o que está no campo. Quem preferir digita a própria.
+ */
 export function PassphraseSetupForm({
   onSubmit,
   validate,
@@ -226,24 +192,23 @@ export function PassphraseSetupForm({
 }: PassphraseSetupFormProps) {
   const [passphrase, setPassphrase] = useState('');
   const [confirmation, setConfirmation] = useState('');
-  const [generated, setGenerated] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState(false);
+  const [generated, setGenerated] = useState(false);
   const [copyState, setCopyState] = useState<CopyState>('idle');
   const [fieldError, setFieldError] = useState<string | null>(null);
 
   const applyGenerated = () => {
     const phrase = generate();
-    setGenerated(phrase);
     setPassphrase(phrase);
     setConfirmation(phrase);
+    setRevealed(true);
+    setGenerated(true);
     setCopyState('idle');
     setFieldError(null);
   };
-  const copyGenerated = async () => {
-    if (!generated) {
-      return;
-    }
+  const copyPassphrase = async () => {
     try {
-      await copy(generated);
+      await copy(passphrase);
       setCopyState('copied');
     } catch {
       setCopyState('failed');
@@ -251,7 +216,8 @@ export function PassphraseSetupForm({
   };
   const edit = (setter: (v: string) => void) => (value: string) => {
     setter(value);
-    setGenerated(null);
+    setGenerated(false);
+    setCopyState('idle');
     setFieldError(null);
   };
   const submit = () => {
@@ -263,37 +229,52 @@ export function PassphraseSetupForm({
   };
   return (
     <>
-      <Title title="frase-senha" line="passo 2/2 -- proteja suas chaves" lineTone="fg" />
-      <View style={{ gap: spacing[1] }}>
+      <Title title="frase-senha" line="passo 2/2: proteja suas chaves" lineTone="fg" />
+      <View style={{ gap: spacing[3] }}>
         <TerminalLine>
           a frase-senha tranca sua chave privada. ela nunca sai do aparelho.
         </TerminalLine>
         <TerminalLine>sem ela não há como recuperar suas conversas. guarde-a bem.</TerminalLine>
       </View>
       <View style={{ gap: spacing[4] }}>
-        {generated ? (
-          <GeneratedPassphrase
-            phrase={generated}
-            copyState={copyState}
-            onCopy={() => void copyGenerated()}
-            onRegenerate={applyGenerated}
+        <View style={{ flexDirection: 'row', gap: spacing[3] }}>
+          <View style={{ flex: 1 }}>
+            <Button
+              label={generated ? 'gerar outra' : 'gerar frase-senha'}
+              onPress={applyGenerated}
+              disabled={pending}
+            />
+          </View>
+          <Button
+            variant="link"
+            label={copyState === 'copied' ? 'copiado' : 'copiar'}
+            onPress={() => void copyPassphrase()}
+            disabled={pending || passphrase === ''}
           />
-        ) : (
-          <Button label="gerar frase-senha" onPress={applyGenerated} disabled={pending} />
-        )}
+        </View>
         <Input
           label="frase-senha"
           secureTextEntry
+          revealable
+          revealed={revealed}
+          onRevealedChange={setRevealed}
           autoComplete="new-password"
           textContentType="newPassword"
           editable={!pending}
           value={passphrase}
           onChangeText={edit(setPassphrase)}
-          hint={`${minLength}+ caracteres, ou gere uma acima.`}
+          hint={
+            generated
+              ? 'guarde num gerenciador de senhas. ela não aparece de novo.'
+              : `${minLength}+ caracteres, ou gere uma acima.`
+          }
         />
         <Input
           label="confirmar"
           secureTextEntry
+          revealable
+          revealed={revealed}
+          onRevealedChange={setRevealed}
           autoComplete="new-password"
           textContentType="newPassword"
           editable={!pending}
@@ -303,8 +284,13 @@ export function PassphraseSetupForm({
           error={fieldError}
         />
       </View>
+      {copyState === 'failed' ? (
+        <TerminalLine tone="danger" accessibilityRole="alert">
+          não deu para copiar. segure o texto e copie à mão.
+        </TerminalLine>
+      ) : null}
       {pending ? (
-        <Loading label="gerando chaves..." />
+        <Loading label="gerando chaves" />
       ) : (
         <Button label="criar frase-senha" onPress={submit} />
       )}
@@ -336,7 +322,7 @@ export function UnlockForm({ onSubmit, onSignOut, pending = false, error }: Unlo
   };
   return (
     <>
-      <Title title="desbloquear" line="cofre trancado -- digite sua frase-senha" lineTone="fg" />
+      <Title title="desbloquear" line="cofre trancado: digite sua frase-senha" lineTone="fg" />
       <TerminalLine>a frase-senha abre suas chaves neste aparelho. ela não é enviada.</TerminalLine>
       <Input
         label="frase-senha"
@@ -350,11 +336,11 @@ export function UnlockForm({ onSubmit, onSignOut, pending = false, error }: Unlo
         error={error}
       />
       {pending ? (
-        <Loading label="abrindo cofre..." />
+        <Loading label="abrindo cofre" />
       ) : (
         <Button label="desbloquear" onPress={submit} disabled={passphrase.length === 0} />
       )}
-      <View style={{ gap: spacing[1] }}>
+      <View style={{ gap: spacing[3] }}>
         <TerminalLine>esqueceu? sem a frase-senha o cofre não abre, nem por nós.</TerminalLine>
         <View style={{ flexDirection: 'row' }}>
           <Button variant="link" label="sair" onPress={onSignOut} disabled={pending} />

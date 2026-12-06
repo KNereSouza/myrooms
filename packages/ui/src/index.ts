@@ -40,7 +40,7 @@ export { Input, type InputProps } from './input/input';
 export { TextArea, type TextAreaProps } from './input/text-area';
 export { Intro, type IntroProps } from './intro/intro';
 export { cx } from './lib/cx';
-export { Cursor, Loading, type LoadingProps } from './loading/loading';
+export { Loading, type LoadingProps } from './loading/loading';
 export {
   TerminalLine,
   type TerminalLineProps,

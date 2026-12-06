@@ -7,6 +7,7 @@ import {
   dotRows,
   type FieldSpark,
   gridRows,
+  patternSparks,
 } from '@myrooms/design-tokens';
 import { type CSSProperties, type HTMLAttributes, type ReactNode, useMemo } from 'react';
 import { CipherRain } from '../cipher-rain/cipher-rain';
@@ -25,14 +26,61 @@ export interface BackdropProps extends HTMLAttributes<HTMLDivElement> {
 
 const PRE = 'm-0 whitespace-pre font-mono text-xs leading-tight text-border';
 
-/** Padrão centralizado e cortado nas bordas (pontos, grade). */
-function Pattern({ rows }: { rows: string[] }) {
+interface SparkSpot {
+  row: number;
+  col: number;
+  delayMs: number;
+  /** Letra que aparece por cima do caractere durante o brilho. */
+  glyph?: string | null | undefined;
+}
+
+/** Linhas de texto em que alguns caracteres acendem (e, às vezes, viram uma letra). */
+function SparkLines({ lines, sparks }: { lines: string[]; sparks: SparkSpot[] }) {
+  const bySpot = new Map(sparks.map((s) => [`${s.row}:${s.col}`, s]));
+  return lines.map((line, r) => {
+    const parts: ReactNode[] = [];
+    let start = 0;
+    [...line].forEach((ch, c) => {
+      const spark = bySpot.get(`${r}:${c}`);
+      if (!spark) {
+        return;
+      }
+      parts.push(line.slice(start, c));
+      const style = {
+        '--mr-spark-ms': `${backdropMotion.sparkMs}ms`,
+        '--mr-spark-delay': `${spark.delayMs}ms`,
+      } as CSSProperties;
+      parts.push(
+        <span
+          key={`${spark.row}:${spark.col}`}
+          className={cx('mr-spark', spark.glyph && 'mr-glyph')}
+          data-glyph={spark.glyph ?? undefined}
+          style={style}
+        >
+          {ch}
+        </span>,
+      );
+      start = c + 1;
+    });
+    parts.push(line.slice(start));
+    return (
+      // biome-ignore lint/suspicious/noArrayIndexKey: linhas fixas do padrão
+      <span key={r} className="block">
+        {parts}
+      </span>
+    );
+  });
+}
+
+/** Padrão centralizado e cortado nas bordas (pontos, grade), com brilhos esparsos. */
+function Pattern({ rows, seed }: { rows: string[]; seed: number }) {
+  const sparks = useMemo(() => patternSparks(rows, seed), [rows, seed]);
   return (
     <pre
       className={cx(PRE, 'absolute top-0 left-1/2 -translate-x-1/2')}
       style={{ width: `${BACKDROP_COLS}ch` }}
     >
-      {rows.join('\n')}
+      <SparkLines lines={rows} sparks={sparks} />
     </pre>
   );
 }
@@ -47,43 +95,9 @@ function FieldBand({
   sparks: FieldSpark[];
   side: 'left' | 'right';
 }) {
-  const bySpot = new Map(
-    sparks.filter((s) => s.side === side).map((s) => [`${s.row}:${s.col}`, s]),
-  );
   return (
     <pre className={cx(PRE, 'absolute top-0', side === 'left' ? 'left-0' : 'right-0')}>
-      {lines.map((line, r) => {
-        const parts: ReactNode[] = [];
-        let start = 0;
-        [...line].forEach((ch, c) => {
-          const spark = bySpot.get(`${r}:${c}`);
-          if (!spark) {
-            return;
-          }
-          parts.push(line.slice(start, c));
-          const style = {
-            '--mr-spark-ms': `${backdropMotion.sparkMs}ms`,
-            '--mr-spark-delay': `${spark.delayMs}ms`,
-          } as CSSProperties;
-          parts.push(
-            <span
-              key={`${spark.side}:${spark.row}:${spark.col}`}
-              className="mr-spark"
-              style={style}
-            >
-              {ch}
-            </span>,
-          );
-          start = c + 1;
-        });
-        parts.push(line.slice(start));
-        return (
-          // biome-ignore lint/suspicious/noArrayIndexKey: linhas fixas do padrão
-          <span key={r} className="block">
-            {parts}
-          </span>
-        );
-      })}
+      <SparkLines lines={lines} sparks={sparks.filter((s) => s.side === side)} />
     </pre>
   );
 }
@@ -98,11 +112,11 @@ function Field({ field }: { field: CipherField }) {
 }
 
 /** Pontos + uma linha que varre a tela devagar, de cima para baixo. */
-function Scan() {
+function Scan({ rows, seed }: { rows: string[]; seed: number }) {
   const style = { '--mr-scan-ms': `${backdropMotion.scanMs}ms` } as CSSProperties;
   return (
     <>
-      <Pattern rows={dotRows()} />
+      <Pattern rows={rows} seed={seed} />
       <div
         className={cx(PRE, 'mr-scanline absolute inset-x-0 top-0 overflow-hidden text-muted')}
         style={style}
@@ -115,7 +129,8 @@ function Scan() {
 
 /**
  * Fundo decorativo da marca, em ASCII monocromático: `dots`, `grid`, `field`, `scan`, `rain` ou
- * `none`. Fica atrás do conteúdo e não recebe eventos. Animações respeitam reduced-motion.
+ * `none` (preto total, o único estático). Fica atrás do conteúdo e não recebe eventos. Animações
+ * respeitam reduced-motion.
  * Quando usar cada uma: `backdropUsage` (design-tokens) e `design-system.md`.
  */
 export function Backdrop({
@@ -126,6 +141,8 @@ export function Backdrop({
   ...rest
 }: BackdropProps) {
   const field = useMemo(() => (variant === 'field' ? cipherField(seed) : null), [variant, seed]);
+  const dots = useMemo(() => dotRows(), []);
+  const grid = useMemo(() => gridRows(), []);
   if (variant === 'none') {
     return null;
   }
@@ -139,10 +156,10 @@ export function Backdrop({
       )}
       {...rest}
     >
-      {variant === 'dots' ? <Pattern rows={dotRows()} /> : null}
-      {variant === 'grid' ? <Pattern rows={gridRows()} /> : null}
+      {variant === 'dots' ? <Pattern rows={dots} seed={seed} /> : null}
+      {variant === 'grid' ? <Pattern rows={grid} seed={seed} /> : null}
       {field ? <Field field={field} /> : null}
-      {variant === 'scan' ? <Scan /> : null}
+      {variant === 'scan' ? <Scan rows={dots} seed={seed} /> : null}
       {variant === 'rain' ? <CipherRain seed={seed} /> : null}
     </div>
   );

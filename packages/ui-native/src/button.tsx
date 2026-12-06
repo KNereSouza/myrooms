@@ -1,6 +1,7 @@
 import { opacity } from '@myrooms/design-tokens';
 import { useState } from 'react';
-import { Pressable, type PressableProps, View } from 'react-native';
+import { Pressable, type PressableProps } from 'react-native';
+import { Frosted } from './frosted';
 import { MonoText } from './mono-text';
 import { spacing, usePalette } from './theme';
 
@@ -22,7 +23,10 @@ function buttonColors(tone: 'default' | 'danger', active: boolean) {
     : ({ text: 'muted', border: 'border' } as const);
 }
 
-/** Botão de colchetes `[verbo]`. Pressionado/foco troca texto e borda para `fg`. */
+/**
+ * Botão de colchetes `[verbo]`. Fundo `bg` translúcido sobre o blur do que está atrás (`bordered`).
+ * Pressionado/foco troca texto e borda para `fg`.
+ */
 export function Button({
   label,
   variant = 'bordered',
@@ -53,7 +57,7 @@ export function Button({
         const { text: color, border } = buttonColors(tone, pressed || focused);
         const active = pressed || focused;
         return variant === 'bordered' ? (
-          <View
+          <Frosted
             style={{
               borderWidth: 1,
               borderColor: palette[border],
@@ -63,7 +67,7 @@ export function Button({
             }}
           >
             <MonoText tone={color}>{text}</MonoText>
-          </View>
+          </Frosted>
         ) : (
           <MonoText
             tone={color}

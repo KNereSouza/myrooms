@@ -17,7 +17,8 @@
   },
   "peerDependencies": {
     "react": "*",
-    "react-native": "*"
+    "react-native": "*",
+    "expo-blur": "*"
   },
   "dependencies": {
     "@myrooms/design-tokens": "workspace:*"
@@ -28,6 +29,7 @@
     "@storybook/addon-themes": "^10.6.9",
     "@storybook/react-vite": "^10.6.9",
     "@types/react": "^19.3.3",
+    "expo-blur": "~58.0.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",

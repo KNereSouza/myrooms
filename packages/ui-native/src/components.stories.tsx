@@ -40,7 +40,13 @@ export const Campos: Story = {
   render: () => (
     <>
       <Input label="e-mail" placeholder="pessoa@exemplo.com" />
-      <Input label="frase-senha" hint="mínimo de 12 caracteres" secureTextEntry />
+      <Input
+        label="frase-senha"
+        hint="mínimo de 12 caracteres"
+        secureTextEntry
+        revealable
+        defaultValue="bolha-babosa-pomba-sobra-deslize-habitar"
+      />
       <Input label="e-mail" defaultValue="ana@" error="e-mail inválido" />
     </>
   ),
@@ -49,9 +55,9 @@ export const Campos: Story = {
 export const Tipografia: Story = {
   render: () => (
     <>
-      <Heading level={1}>título 1</Heading>
-      <Heading level={2}>título 2</Heading>
-      <Heading level={3}>título 3</Heading>
+      <Heading level={1}>título</Heading>
+      <Heading level={2}>subtítulo</Heading>
+      <Heading level={3}>seção</Heading>
       <MonoText>texto base</MonoText>
       <MonoText tone="muted" size="sm">
         texto apagado
@@ -74,7 +80,7 @@ export const LinhasDeTerminal: Story = {
 };
 
 export const Carregando: Story = {
-  render: () => <Loading label="conectando..." />,
+  render: () => <Loading label="conectando" />,
 };
 
 export const Marca: Story = {

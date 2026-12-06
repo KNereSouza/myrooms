@@ -109,7 +109,7 @@ export function AllowlistScreen({
       </header>
 
       <section className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-3">
           <Heading level={2}>convidar</Heading>
           <TerminalLine>só e-mails desta lista conseguem criar conta.</TerminalLine>
         </div>
@@ -128,7 +128,7 @@ export function AllowlistScreen({
             {removeError}
           </TerminalLine>
         ) : null}
-        {entries === null && !error ? <Loading label="carregando..." /> : null}
+        {entries === null && !error ? <Loading /> : null}
         {entries?.length === 0 ? <TerminalLine>nenhum e-mail na lista ainda</TerminalLine> : null}
         {entries && entries.length > 0 ? (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">

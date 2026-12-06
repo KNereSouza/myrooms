@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import type { StorybookConfig } from '@storybook/react-vite';
 
 const RN_SHIM = fileURLToPath(new URL('./react-native-shim.ts', import.meta.url));
+const BLUR_SHIM = fileURLToPath(new URL('./expo-blur-shim.tsx', import.meta.url));
 
 /**
  * Storybook do mobile: os componentes React Native renderizados no navegador com `react-native-web`.
@@ -23,7 +24,7 @@ const config: StorybookConfig = {
     },
     resolve: {
       ...cfg.resolve,
-      alias: { ...cfg.resolve?.alias, 'react-native': RN_SHIM },
+      alias: { ...cfg.resolve?.alias, 'react-native': RN_SHIM, 'expo-blur': BLUR_SHIM },
     },
   }),
 };

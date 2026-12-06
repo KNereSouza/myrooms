@@ -9,7 +9,7 @@ Os clientes (desktop, admin e mobile) estavam usando classes soltas do Tailwind 
 `rounded`, `red-400`), sem identidade visual. O projeto deve seguir a identidade **kneresz**,
 documentada no artefato "kneresz Design System" (claude.ai): uma estética de terminal monocromática,
 toda em Space Mono, com cantos retos, sem sombras e com a gramática `[botão]`, `/filtro`,
-`## seção` e `> status`.
+`# título` e `> status`.
 
 Essa identidade foi criada para um blog, que não tem semântica de estado. Um app de voz e vídeo
 com E2EE precisa sinalizar ações destrutivas (sair ou encerrar a chamada), erros, conexão e

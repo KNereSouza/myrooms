@@ -9,6 +9,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Cursor: Story = {};
+/** Os pontos repetem e, a cada ~5 s, o texto cifra e decifra. */
+export const Default: Story = {};
 
-export const WithLabel: Story = { args: { label: 'conectando à sala...' } };
+export const WithLabel: Story = { args: { label: 'conectando à sala' } };

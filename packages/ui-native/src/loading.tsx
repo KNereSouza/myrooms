@@ -1,66 +1,30 @@
-import { motion } from '@myrooms/design-tokens';
-import { useEffect, useRef } from 'react';
-import { AccessibilityInfo, Animated } from 'react-native';
+import { LOADING_LABEL, loadingFrame, loadingMotion } from '@myrooms/design-tokens';
+import { useEffect, useState } from 'react';
 import { MonoText } from './mono-text';
-import { FONT, fontSize, usePalette } from './theme';
+import { useReducedMotion } from './use-reduced-motion';
 
-/** Cursor `_` piscando. Decorativo. */
-export function Cursor() {
-  const palette = usePalette();
-  const blink = useRef(new Animated.Value(1)).current;
+/**
+ * Carregando: `> carregando...`. Os pontos repetem e, de tempos em tempos, o texto cifra e decifra.
+ * Com reduzir movimento, fica `carregando...`. `label` vai sem os pontos (`conectando`).
+ */
+export function Loading({ label = LOADING_LABEL }: { label?: string | undefined }) {
+  const reduced = useReducedMotion();
+  const [tick, setTick] = useState(0);
+
   useEffect(() => {
-    let loop: Animated.CompositeAnimation | null = null;
-    void AccessibilityInfo.isReduceMotionEnabled().then((reduced) => {
-      if (reduced) {
-        return;
-      }
-      loop = Animated.loop(
-        Animated.sequence([
-          Animated.timing(blink, {
-            toValue: 0,
-            duration: 0,
-            delay: motion.cursorBlink,
-            useNativeDriver: true,
-          }),
-          Animated.timing(blink, {
-            toValue: 1,
-            duration: 0,
-            delay: motion.cursorBlink,
-            useNativeDriver: true,
-          }),
-        ]),
-      );
-      loop.start();
-    });
-    return () => loop?.stop();
-  }, [blink]);
-  return (
-    <Animated.Text
-      accessibilityElementsHidden
-      importantForAccessibility="no"
-      style={{
-        opacity: blink,
-        color: palette.muted,
-        fontFamily: FONT.regular,
-        fontSize: fontSize.sm,
-      }}
-    >
-      _
-    </Animated.Text>
-  );
-}
+    if (reduced) {
+      return;
+    }
+    const id = setInterval(() => setTick((t) => t + 1), loadingMotion.tickMs);
+    return () => clearInterval(id);
+  }, [reduced]);
 
-/** Carregando: `> texto_`. */
-export function Loading({ label }: { label?: string | undefined }) {
+  const frame = reduced ? { text: label, dots: '...' } : loadingFrame(label, tick);
   return (
-    <MonoText
-      tone="muted"
-      accessibilityRole="progressbar"
-      accessibilityLabel={label ?? 'carregando'}
-    >
-      {'> '}
-      {label ?? ''}
-      <Cursor />
+    <MonoText tone="muted" accessibilityRole="progressbar" accessibilityLabel={`${label}...`}>
+      {`> ${frame.text}`}
+      {/* Reserva a largura dos três pontos para o texto não tremer. */}
+      {frame.dots.padEnd(3, ' ')}
     </MonoText>
   );
 }

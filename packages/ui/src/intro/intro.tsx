@@ -64,7 +64,7 @@ export function Intro({ onDone, ready = true, className, ...rest }: IntroProps) 
     >
       <CipherRain />
       <Wordmark mode="reveal" size="lg" className="relative" />
-      {elapsed && !ready ? <Loading label="conectando..." className="relative" /> : null}
+      {elapsed && !ready ? <Loading label="conectando" className="relative" /> : null}
     </main>
   );
 }

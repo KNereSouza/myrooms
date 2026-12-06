@@ -12,7 +12,7 @@
       "ignoreDependencies": ["livekit-client"]
     },
     "apps/mobile": {
-      "ignoreDependencies": ["expo-updates"]
+      "ignoreDependencies": ["expo-updates", "expo-blur"]
     },
     "apps/admin": {
       "ignoreDependencies": ["zustand"]
