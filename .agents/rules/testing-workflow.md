@@ -39,7 +39,7 @@ A maior parte da confiança vem de **testes de integração**; unitários só pa
   Todo o resto é real. Não substitua o banco por um store em memória em teste novo de server.
 - **Armadilha:** o Better Auth desliga a checagem de origem/CSRF quando detecta ambiente de teste. Por isso `createAuth` fixa `advanced.disableOriginCheck: false`; não remova. Ao testar uma proteção de uma biblioteca, confira que ela não muda de comportamento sob `NODE_ENV=test` e **prove o teste por mutação** (quebre a regra de propósito e veja-o falhar).
 - Cada teste de integração cria os próprios dados e **não depende de ordem** nem de outro arquivo.
-- WebSocket: `t.listen()` abre uma porta livre; conecte com `ws` e **espere o `open`** antes de enviar.
+- WebSocket: `t.listen()` abre uma porta livre; use `openSocket()` (`src/testing/ws-client.ts`), que já espera o registro no servidor. **`settle()`** (ping/pong) é a barreira: o servidor responde em ordem, então depois dele tudo o que foi enviado antes chegou, e dá para afirmar que **não** veio evento sem `sleep`.
 - Testes de PBKDF2/cofre usam o custo real (o servidor recusa menos); o `crypto-core` pode receber
   iterações menores por parâmetro, **nunca** reduza o default de produção.
 
