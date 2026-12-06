@@ -23,7 +23,7 @@ export { Intro, type IntroProps } from './intro';
 export { Cursor, Loading } from './loading';
 export { MonoText, type MonoTextProps } from './mono-text';
 export { TerminalLine, type TerminalLineProps } from './terminal-line';
-export { FONT, type Palette, SCREEN_GUTTER, usePalette } from './theme';
+export { FONT, type Palette, SCREEN_GUTTER, spacing, usePalette } from './theme';
 export {
   Wordmark,
   type WordmarkMode,

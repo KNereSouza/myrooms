@@ -4,6 +4,7 @@ import { authClient } from '../../shared/api/index';
 import { useCryptoSession } from '../../shared/store/index';
 import { PassphraseSetupScreen } from './passphrase-setup-screen';
 import { UnlockScreen } from './unlock-screen';
+import { useSignOut } from './use-sign-out';
 import { useSocialSignIn } from './use-social-sign-in';
 
 /**
@@ -14,6 +15,7 @@ import { useSocialSignIn } from './use-social-sign-in';
 export function AuthGate({ children }: { children: ReactNode }) {
   const { data: session, isPending, refetch } = authClient.useSession();
   const privateKey = useCryptoSession((s) => s.privateKey);
+  const signOut = useSignOut();
   const [introDone, setIntroDone] = useState(false);
   const [view, setView] = useState<'login' | 'register'>('login');
   const { pending, error, signIn } = useSocialSignIn();
@@ -49,7 +51,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
 
   if (!privateKey) {
-    return <UnlockScreen onSignOut={() => void authClient.signOut()} />;
+    return <UnlockScreen onSignOut={() => void signOut()} />;
   }
 
   return children;

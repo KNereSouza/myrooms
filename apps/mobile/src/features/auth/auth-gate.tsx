@@ -11,6 +11,7 @@ import { authClient } from '../../shared/api/index';
 import { useCryptoSession } from '../../shared/store/index';
 import { PassphraseSetupScreen } from './passphrase-setup-screen';
 import { UnlockScreen } from './unlock-screen';
+import { useSignOut } from './use-sign-out';
 
 /**
  * Intro → login/registro (SSO) → frase-senha (sem cofre) ou desbloqueio (cofre existe, chave privada
@@ -19,6 +20,7 @@ import { UnlockScreen } from './unlock-screen';
 export function AuthGate({ children }: { children: ReactNode }) {
   const { data: session, isPending, refetch } = authClient.useSession();
   const privateKey = useCryptoSession((s) => s.privateKey);
+  const signOut = useSignOut();
   const [introDone, setIntroDone] = useState(false);
   const [view, setView] = useState<'login' | 'register'>('login');
   const [pending, setPending] = useState<AuthProvider | null>(null);
@@ -72,7 +74,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
 
   if (!privateKey) {
-    return <UnlockScreen onSignOut={() => void authClient.signOut()} />;
+    return <UnlockScreen onSignOut={() => void signOut()} />;
   }
 
   return children;
