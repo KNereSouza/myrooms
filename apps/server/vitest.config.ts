@@ -13,8 +13,8 @@ export default defineConfig({
       include: ['src/**/*.ts'],
       exclude: ['src/**/*.spec.ts', 'src/testing/**', 'src/index.ts', 'src/**/index.ts'],
       reporter: ['text', 'json-summary', 'lcov'],
-      // Catraca: só sobe. Falta cobrir o Better Auth de ponta a ponta (`auth.ts`, `auth/routes.ts`).
-      thresholds: { lines: 85, statements: 85, functions: 80, branches: 68 },
+      // Catraca: só sobe. Medido na Fase 6 do Better Auth: 94,6% linhas, 89,5% branches.
+      thresholds: { lines: 94, statements: 94, functions: 89, branches: 89 },
     },
     projects: [
       {

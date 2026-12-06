@@ -1,6 +1,6 @@
 # Spec: Better Auth de ponta a ponta (testes de integração)
 
-> Status: **aprovada**. Fase 0 concluída (resultado abaixo). Segue `.agents/rules/testing-workflow.md` (TDD
+> Status: **implementada** (fases 0 a 6). Resultado em `ADR/009-estrategia-de-testes.md`. Segue `.agents/rules/testing-workflow.md` (TDD
 > estrito) e `_template-feature.md`. Contexto: ADR 009 listou o Better Auth como a maior lacuna de
 > cobertura do server.
 
@@ -132,7 +132,7 @@ Cada fase: teste primeiro e **visto falhando pelo motivo certo**, mínimo para p
 | 3 ✅ | **Sessão e banimento**: linhas 13 a 21 (PRs 3a e 3b) | `auth-session.int.spec.ts` | integração |
 | 4 ✅ | **Adaptador HTTP** (22 a 25) e **desktop/mobile** (26 a 28), PRs 4a e 4b | `auth-routes.int.spec.ts`, `auth-desktop.int.spec.ts` | integração |
 | 5 ✅ | **Limite de taxa** (29 e 30, PR 5a) e **fluxo OAuth de redirect com GitHub falso** (mecanismo C): vínculo Google/GitHub, `?error=`, `state`, retorno do desktop e `?cookie=` do mobile (PR 5b) | `auth-rate-limit.int.spec.ts` | integração |
-| 6 | **Fechamento**: subir o piso do server (de 85/68 para 90/75), `testing-workflow.md` e ADR 009 atualizados, spec marcada como implementada | piso de cobertura | CI |
+| 6 ✅ | **Fechamento**: subir o piso do server (de 85/68 para 90/75), `testing-workflow.md` e ADR 009 atualizados, spec marcada como implementada | piso de cobertura | CI |
 
 ## Fora de escopo
 
@@ -154,7 +154,7 @@ Cada fase: teste primeiro e **visto falhando pelo motivo certo**, mínimo para p
 
 ## Critérios de aceite
 
-- [ ] Todas as linhas da tabela têm teste (as das fases 4 e 5 podem ser adiadas, com motivo registrado aqui).
-- [ ] `auth.ts` e `auth/routes.ts` com ≥ 90% de linhas; server ≥ 90% de linhas e ≥ 75% de branches, com o piso subido no `vitest.config.ts`.
-- [ ] Nenhuma mudança de comportamento de produção além das correções que os testes justificarem (cada uma com teste vermelho antes).
-- [ ] `api.md`, `testing-workflow.md` e ADR 009 atualizados; `pnpm quality` verde no CI.
+- [x] Todas as linhas da tabela têm teste.
+- [x] `auth.ts` 100% e `auth/routes.ts` 100% de linhas; server 94,6% de linhas e 89,5% de branches, com o piso subido para 94/89.
+- [x] Nenhuma mudança de comportamento de produção além das correções que os testes justificaram (cada uma com teste vermelho antes): WS, adaptador `"null"`, redirect de e-mail não convidado, `disableOriginCheck` explícito e redação do logger.
+- [x] `api.md`, `testing-workflow.md` e ADR 009 atualizados; `pnpm quality` verde no CI.

@@ -37,6 +37,25 @@ Drizzle, as migrations e o Valkey funcionam **juntos**. A cobertura medida exist
   test:unit` para o ciclo rápido; o CI roda tudo.
 - Os testes de integração custam alguns segundos de inicialização dos containers; em troca, as
   migrations, o SQL e o Valkey deixam de ser pontos cegos.
-- A autenticação social não é exercitada de ponta a ponta (não há provedor em teste); a sessão é
-  simulada por cabeçalho. O fluxo real do Better Auth é a próxima lacuna (ver roadmap de testes).
+- O fluxo real do Better Auth **é** exercitado (spec `auth-integracao.md`): sessão real com
+  `testUtils`, login por `idToken` e um GitHub falso (só as chamadas de rede) para o redirect
+  completo. Só o login com o provedor de verdade fica para a verificação manual. Os demais testes de
+  rota continuam simulando a sessão por cabeçalho, que é mais simples.
 - Mudar o piso de cobertura é uma decisão consciente: só sobe, e baixar exige justificativa no PR.
+
+## Resultados (série de testes do Better Auth)
+
+A cobertura do server foi de 70% para 94,6% de linhas e os testes de integração acharam o que os
+unitários não viam:
+
+1. **WebSocket** descartava mensagens enviadas logo após o `open` (listener registrado depois dos `await`).
+2. **Adaptador `authRoutes`** devolvia o texto `"null"` em respostas sem corpo (302/204).
+3. **Cadastro fora da allowlist** respondia um 403 cru no callback, em vez de redirecionar ao app com
+   `?error=unable_to_create_user` (o hook lançava `APIError`).
+4. **Checagem de origem/CSRF desligada em ambiente de teste** pelo próprio Better Auth. Produção já
+   estava correta; os testes é que não exercitavam a regra. `createAuth` agora fixa o valor.
+5. **Logger** não redigia o cofre E2EE nem `ciphertext`/`password` em mais de um nível de aninhamento.
+
+Duas lições viraram regra: provar o teste por **mutação** (quebrar a regra de propósito e vê-lo
+falhar; um teste de segurança sobreviveu à primeira mutação e foi reescrito) e conferir o que uma
+biblioteca faz sob `NODE_ENV=test`.
