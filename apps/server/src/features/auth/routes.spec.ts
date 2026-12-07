@@ -7,8 +7,8 @@ import { authRoutes } from './routes';
  * Adaptador Fastify ⇄ Fetch (`authRoutes`), com um Better Auth falso: só o que o adaptador faz
  * (cookies, status, cabeçalhos, corpo, métodos). Spec `auth-integracao.md`, linhas 22 a 24.
  */
-function appWith(handler: (request: Request) => Promise<Response>) {
-  const app = Fastify({ logger: false });
+function appWith(handler: (request: Request) => Promise<Response>, trustProxy = false) {
+  const app = Fastify({ logger: false, trustProxy });
   void app.register(authRoutes, {
     auth: { handler } as unknown as Auth,
     baseUrl: 'http://localhost:3000',
@@ -82,4 +82,62 @@ describe('authRoutes (adaptador)', () => {
       expect(res.statusCode).toBe(404);
     },
   );
+});
+
+/**
+ * O Better Auth lê o IP da sessão de `X-Forwarded-For` por padrão. O adaptador entrega a ele o IP
+ * que o Fastify resolveu (respeitando `TRUST_PROXY`), então um cliente não forja o IP que aparece
+ * na lista de sessões. Spec `navegacao.md`, linha 8.
+ */
+describe('authRoutes: IP repassado ao Better Auth', () => {
+  const captureForwarded = () => {
+    const seen: Array<string | null> = [];
+    const app = appWith((request) => {
+      seen.push(request.headers.get('x-forwarded-for'));
+      return Promise.resolve(new Response('{}'));
+    });
+    return { app, seen };
+  };
+
+  it('8. sem proxy confiável, um X-Forwarded-For forjado é trocado pelo IP da conexão', async () => {
+    const { app, seen } = captureForwarded();
+
+    await app.inject({
+      method: 'GET',
+      url: '/api/auth/get-session',
+      remoteAddress: '198.51.100.9',
+      headers: { 'x-forwarded-for': '1.2.3.4, 5.6.7.8' },
+    });
+
+    expect(seen).toEqual(['198.51.100.9']);
+  });
+
+  it('8b. sem o cabeçalho, entrega mesmo assim o IP da conexão (senão o IP ficaria vazio)', async () => {
+    const { app, seen } = captureForwarded();
+
+    await app.inject({
+      method: 'GET',
+      url: '/api/auth/get-session',
+      remoteAddress: '198.51.100.9',
+    });
+
+    expect(seen).toEqual(['198.51.100.9']);
+  });
+
+  it('8c. com proxy confiável, vale o IP do cliente que o proxy informou', async () => {
+    const seen: Array<string | null> = [];
+    const app = appWith((request) => {
+      seen.push(request.headers.get('x-forwarded-for'));
+      return Promise.resolve(new Response('{}'));
+    }, true);
+
+    await app.inject({
+      method: 'GET',
+      url: '/api/auth/get-session',
+      remoteAddress: '10.0.0.1',
+      headers: { 'x-forwarded-for': '203.0.113.7' },
+    });
+
+    expect(seen).toEqual(['203.0.113.7']);
+  });
 });

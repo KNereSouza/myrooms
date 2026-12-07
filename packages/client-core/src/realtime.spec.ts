@@ -402,3 +402,115 @@ describe('connect assíncrono (o cookie do mobile vem de uma Promise)', () => {
     expect(calls).toBe(1);
   });
 });
+
+describe('conexão encerrada de vez pelo servidor', () => {
+  function setupEnded() {
+    const ended: string[] = [];
+    const rt = createRealtime({
+      connect: () => {
+        const s = new FakeSocket();
+        sockets.push(s);
+        return s;
+      },
+      onEvent: (e) => events.push(e),
+      onConnection: (up) => statuses.push(up),
+      onEnded: (reason) => ended.push(reason),
+    });
+    return { rt, ended };
+  }
+
+  it('4401 (sessão encerrada): não reconecta e avisa que a sessão acabou', () => {
+    const { rt, ended } = setupEnded();
+    rt.start();
+    last().open();
+
+    last().emit('close', 4401);
+    vi.advanceTimersByTime(120_000);
+
+    expect(sockets).toHaveLength(1);
+    expect(ended).toEqual(['session']);
+    expect(statuses.at(-1)).toBe(false);
+  });
+
+  it('4403 (banido): não reconecta e avisa que foi banido', () => {
+    const { rt, ended } = setupEnded();
+    rt.start();
+    last().open();
+
+    last().emit('close', 4403);
+    vi.advanceTimersByTime(120_000);
+
+    expect(sockets).toHaveLength(1);
+    expect(ended).toEqual(['banned']);
+  });
+
+  it('queda comum (1006) continua reconectando e não avisa nada', () => {
+    const { rt, ended } = setupEnded();
+    rt.start();
+    last().open();
+
+    last().emit('close', 1006);
+    vi.advanceTimersByTime(1000);
+
+    expect(sockets).toHaveLength(2);
+    expect(ended).toEqual([]);
+  });
+
+  it('stop depois de encerrada não avisa de novo', () => {
+    const { rt, ended } = setupEnded();
+    rt.start();
+    last().open();
+    last().emit('close', 4401);
+
+    rt.stop();
+
+    expect(ended).toEqual(['session']);
+  });
+});
+
+describe('casos de borda da conexão', () => {
+  it('connect síncrono que lança: tenta de novo com espera, sem derrubar o app', () => {
+    let calls = 0;
+    const rt = createRealtime({
+      connect: () => {
+        calls++;
+        throw new Error('sem cookie ainda');
+      },
+      onEvent: () => undefined,
+      onConnection: () => undefined,
+    });
+
+    rt.start();
+    expect(calls).toBe(1);
+    vi.advanceTimersByTime(1000);
+    expect(calls).toBe(2);
+    rt.stop();
+    vi.advanceTimersByTime(60_000);
+    expect(calls).toBe(2);
+  });
+
+  it('close de um socket que já foi substituído não mexe na conexão atual', () => {
+    const rt = createRealtime({
+      connect: () => {
+        const s = new FakeSocket();
+        sockets.push(s);
+        return s;
+      },
+      onEvent: () => undefined,
+      onConnection: (up) => statuses.push(up),
+    });
+    rt.start();
+    const first = last();
+    first.open();
+    first.emit('close', 1006);
+    vi.advanceTimersByTime(1000);
+    const second = last();
+    second.open();
+    const before = statuses.length;
+
+    first.emit('close', 1006);
+
+    expect(statuses).toHaveLength(before);
+    expect(sockets).toHaveLength(2);
+  });
+});

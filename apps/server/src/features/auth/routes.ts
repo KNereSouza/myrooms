@@ -14,10 +14,11 @@ export const authRoutes: FastifyPluginCallback<AuthRoutesOptions> = (app, opts, 
     url: '/api/auth/*',
     handler: async (request, reply) => {
       const url = new URL(request.url, opts.baseUrl);
-      const init: RequestInit = {
-        method: request.method,
-        headers: fromNodeHeaders(request.headers),
-      };
+      const headers = fromNodeHeaders(request.headers);
+      // O Better Auth lê o IP de `X-Forwarded-For`. Entregamos o que o Fastify resolveu (o IP da
+      // conexão, ou o do cliente quando `TRUST_PROXY` está ligado), nunca o cabeçalho cru do cliente.
+      headers.set('x-forwarded-for', request.ip);
+      const init: RequestInit = { method: request.method, headers };
       if (request.body !== undefined && request.method !== 'GET') {
         init.body = JSON.stringify(request.body);
       }

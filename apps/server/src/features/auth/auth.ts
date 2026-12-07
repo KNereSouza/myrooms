@@ -21,6 +21,8 @@ export const MOBILE_SCHEME = 'myrooms://';
 export interface CreateAuthOptions {
   /** Plugins extras (o harness passa `testUtils()` para criar sessões reais). */
   plugins?: BetterAuthPlugin[];
+  /** Avisado depois que um admin bane alguém com sucesso (o gateway fecha os sockets do banido). */
+  onUserBanned?: (userId: string) => void;
   /** Substitui a verificação do `idToken` do Google, para logar sem rede nem conta real. */
   googleOverrides?: Pick<GoogleOptions, 'verifyIdToken' | 'getUserInfo'>;
 }
@@ -76,6 +78,8 @@ export function createAuth(db: Db, env: Env, options: CreateAuthOptions = {}) {
         verification: schema.verifications,
       },
     }),
+    // `updatedAt` da sessão é o "último uso" da tela de sessões: no máximo uma escrita por hora.
+    session: { updateAge: 60 * 60 },
     // Apenas SSO (Google/GitHub). Sem e-mail/senha.
     emailAndPassword: { enabled: false },
     socialProviders: socialProviders(env, options.googleOverrides),
@@ -111,6 +115,14 @@ export function createAuth(db: Db, env: Env, options: CreateAuthOptions = {}) {
         const body = withDesktopReturn(ctx.path, ctx.query, ctx.body, env.BETTER_AUTH_URL);
         return Promise.resolve(body ? { context: { ...ctx, body } } : undefined);
       }),
+      after: createAuthMiddleware((ctx) => {
+        const banned = ctx.path === '/admin/ban-user' && !(ctx.context.returned instanceof Error);
+        const userId = (ctx.body as { userId?: unknown } | undefined)?.userId;
+        if (banned && typeof userId === 'string') {
+          options.onUserBanned?.(userId);
+        }
+        return Promise.resolve();
+      }),
     },
     plugins: [
       admin({ defaultRole: 'user', adminRoles: ['admin'] }),
@@ -129,8 +141,9 @@ export function createAuth(db: Db, env: Env, options: CreateAuthOptions = {}) {
       },
     },
     advanced: {
-      // Atrás de proxy confiável, o IP real vem do cabeçalho; senão, do socket.
-      ipAddress: env.TRUST_PROXY ? { ipAddressHeaders: ['x-forwarded-for'] } : {},
+      // O adaptador (`authRoutes`) já põe em `X-Forwarded-For` o IP que o Fastify resolveu
+      // (`TRUST_PROXY`), então o cabeçalho é sempre confiável aqui.
+      ipAddress: { ipAddressHeaders: ['x-forwarded-for'] },
       defaultCookieAttributes: { sameSite: 'lax', httpOnly: true },
       // Explícito: por padrão o Better Auth desliga a checagem de origem/CSRF em ambiente de teste,
       // o que esconderia regressões. Em produção já era `false`.

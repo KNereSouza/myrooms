@@ -13,6 +13,8 @@ export interface TestSocket {
   events: ServerWsEvent[];
   /** Só os `presence.update`, na forma `userId → status`. */
   presence(): Array<{ userId: string; status: PresenceStatus }>;
+  /** Resolve quando o servidor fecha a conexão, com o código e o motivo. */
+  closed: Promise<{ code: number; reason: string }>;
   send(event: ClientWsEvent | string): void;
   /**
    * Envia um `ping` e espera o `pong`: como o servidor responde em ordem, tudo o que ele já tinha
@@ -37,9 +39,15 @@ export async function openSocket(
     }
     events.push(event);
   });
+  const closed = new Promise<{ code: number; reason: string }>((resolve) =>
+    ws.once('close', (code: number, reason: Buffer) =>
+      resolve({ code, reason: reason.toString() }),
+    ),
+  );
   await once(ws, 'open');
   const socket: TestSocket = {
     events,
+    closed,
     presence: () =>
       events.flatMap((e) =>
         e.type === 'presence.update' ? [{ userId: e.userId, status: e.status }] : [],
@@ -54,9 +62,9 @@ export async function openSocket(
       if (ws.readyState === WebSocket.CLOSED) {
         return;
       }
-      const closed = once(ws, 'close');
+      const closing = once(ws, 'close');
       ws.close();
-      await closed;
+      await closing;
     },
   };
   await socket.settle();
