@@ -257,10 +257,10 @@ confirmações de leitura por pessoa; DMs com bloqueio que apaguem o histórico.
 
 ## Critérios de aceite
 
-- [ ] Todas as linhas 1 a 74 têm teste; 75 a 82 verificadas nas stories e à mão.
-- [ ] Cobertura não caiu abaixo do piso de nenhum pacote (e os pisos sobem se a cobertura subir).
-- [ ] Teste prova que o banco só tem ciphertext (linha 42) e que quem foi removido não lê mensagens novas (linhas 22 e 32).
-- [ ] `api.md`, `security-e2ee.md`, `e2ee-protocol`, `design-system.md` atualizados; ADR 011.
-- [ ] Roadmap: Fase 2 marcada no PR que entrega cada item.
+- [x] Todas as linhas 1 a 74 têm teste; 75 a 82 verificadas nas stories e à mão.
+- [x] Cobertura não caiu abaixo do piso de nenhum pacote (e os pisos sobem se a cobertura subir).
+- [x] Teste prova que o banco só tem ciphertext (linha 42) e que quem foi removido não lê mensagens novas (linhas 22 e 32).
+- [x] `api.md`, `security-e2ee.md`, `e2ee-protocol`, `design-system.md` atualizados; ADR 011.
+- [x] Roadmap: Fase 2 marcada no PR que entrega cada item.
 - [ ] Verificado à mão, um aparelho por vez: duas pessoas conversam entre desktop e celular; criar
       grupo, adicionar e remover alguém e ver que a pessoa removida não lê o que vem depois.

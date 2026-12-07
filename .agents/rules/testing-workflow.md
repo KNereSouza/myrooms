@@ -70,10 +70,10 @@ A maior parte da confiança vem de **testes de integração**; unitários só pa
 
 | Pacote | Piso (linhas / branches) | Observação |
 | ------ | ------------------------ | ---------- |
-| `crypto-core` | 90 / 80 | base do E2EE |
-| `server` | 96 / 92 | piso por métrica no `vitest.config.ts` (linhas e statements 96, funções 93, branches 92) |
+| `crypto-core` | 95 / 88 | base do E2EE (inclui cifra e decifra de mensagens com AAD) |
+| `server` | 96 / 93 | piso por métrica no `vitest.config.ts` (linhas e statements 96, funções 94, branches 93) |
 | `design-tokens` | 95 / 88 | |
-| `client-core` | 99 / 98 | tempo real, API e store de amigos (compartilhados pelo desktop e pelo mobile) |
+| `client-core` | 99 / 98 | tempo real, APIs, stores de amigos e de chat (compartilhados pelo desktop e pelo mobile) |
 | `shared-types` | 90 / 96 | inclui o estado puro de amigos e presença dos clientes |
 
 - O piso **só sobe**. Subiu a cobertura, suba o piso no `vitest.config.ts` do pacote no mesmo PR.

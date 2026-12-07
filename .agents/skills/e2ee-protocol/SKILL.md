@@ -112,8 +112,15 @@ Use `ExternalE2EEKeyProvider` + worker E2EE do `livekit-client`; material de cha
 
 ## Rotação / remoção de membro
 
-Remover membro ⇒ gerar **nova RoomKey**, selar para os membros restantes, mensagens novas usam a nova
-chave (as antigas continuam com a anterior; guarde `keyVersion` quando a feature for implementada).
+Adicionar **ou** remover membro ⇒ a dona gera uma **nova RoomKey** (`key_version` + 1), sela para
+**todos** os membros da lista nova e envia tudo de uma vez em `PUT /api/rooms/:id/members` (o servidor
+confere por comparação e troca atômica: `409 KEY_VERSION_CONFLICT` se a versão já mudou). Quem fica
+mantém os envelopes das versões antigas (lê o histórico); quem entra recebe só a versão em que
+entrou; quem sai perde os envelopes e deixa de receber as mensagens.
+
+Mensagens: `encryptMessage(roomKey, { roomId, keyVersion, senderId }, text)` e
+`decryptMessage(...)` do `@myrooms/crypto-core`. O AAD (`myrooms:msg:v1:<roomId>:<keyVersion>:<senderId>`)
+amarra a mensagem à sala, à versão e ao remetente; o texto claro é `{"text":"..."}` (até 4.000 caracteres).
 
 ## Mudando o protocolo
 

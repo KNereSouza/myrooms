@@ -9,7 +9,7 @@ quando, tamanho), mas **nunca**:
 
 - texto claro de mensagens (`messages.ciphertext` só cifrado);
 - nome, tipo ou conteúdo de anexos (`attachment_meta_encrypted` cifrado; chave S3 opaca `rooms/<roomId>/<uuid>`);
-- `RoomKey` em claro — só envelopes selados por membro (`room_members.encrypted_room_key`);
+- `RoomKey` em claro — só envelopes selados por membro **e por versão** (`room_key_envelopes`, uma linha por sala, membro e `key_version`);
 - chave privada do usuário em claro — só `encrypted_private_key` (cifrada com KEK derivada do PIN);
 - a frase-senha ou a KEK — **nunca saem do dispositivo**, nem em logs, nem em telemetria.
 
@@ -17,6 +17,9 @@ Consequências práticas:
 - Proibido adicionar endpoint que receba/retorne plaintext de conteúdo.
 - Proibido busca full-text, preview de link ou moderação de conteúdo no servidor.
 - Proibido persistir RoomKey/chave privada em claro em **qualquer** lugar: banco, Valkey, logs, S3, `localStorage`, AsyncStorage. Em memória apenas (stores Zustand não persistidas). No mobile, se precisar cache, use `expo-secure-store`.
+- O chat guarda as RoomKeys e o texto decifrado **só** no store de chat (`createChatStore`, memória); `lock()` apaga tudo ao sair da conta. O histórico decifrado nunca é gravado no aparelho (spec S4).
+- A mensagem é cifrada com **AAD** `myrooms:msg:v1:<roomId>:<keyVersion>:<senderId>`: o servidor não consegue mover uma mensagem de sala, remetente ou versão sem quebrar a verificação. Falha ao decifrar mostra `[mensagem ilegível]`, nunca texto alternativo.
+- O servidor não consegue conferir o **conteúdo** dos envelopes (só formato e tamanho) e não há verificação de identidade das chaves públicas ainda (spec S3, antes da v0.1 final).
 - Toda cifragem/decifragem usa **somente** `@myrooms/crypto-core`. Proibido implementar criptografia ad-hoc em app.
 
 ### 1.1 Troca de frase-senha
