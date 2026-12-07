@@ -189,3 +189,22 @@ describe('membros (linha 79)', () => {
     expect(resolveMembers(['me', 'fantasma'], group, [])).toEqual([ME]);
   });
 });
+
+describe('casos sem a outra pessoa ou sem detalhe', () => {
+  it('DM cuja outra pessoa não está na lista: offline, avatar da sala', () => {
+    const alone = summary({ members: [{ id: 'me', name: 'Ana', image: null }] });
+
+    expect(roomRows([alone], 'me', () => 'online')[0]).toMatchObject({
+      avatarSeed: 'r1',
+      presence: 'offline',
+    });
+    expect(chatSubtitle(detail({ members: [ME] }), 'me', () => 'online')).toBe('[offline]');
+  });
+
+  it('digitando: nome desconhecido vira "alguém"; sem detalhe também', () => {
+    expect(typingText(view({ typing: ['x'] }), 'me')).toBe('alguém está digitando...');
+    expect(typingText(view({ detail: null, typing: ['bia'] }), 'me')).toBe(
+      'alguém está digitando...',
+    );
+  });
+});

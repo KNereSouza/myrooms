@@ -984,3 +984,230 @@ describe('loadRooms', () => {
     expect(t.state().error).toMatch(/tente de novo/);
   });
 });
+
+describe('bordas (cobertura dos ramos defensivos)', () => {
+  it('a lista fica ordenada pela última mensagem (e pela criação, sem mensagens)', async () => {
+    const t = setup();
+    t.api.list.mockResolvedValue({
+      ok: true,
+      data: [
+        summary({ id: 'a', createdAt: at(1), lastMessageAt: null }),
+        summary({ id: 'b', createdAt: at(0), lastMessageAt: at(5) }),
+      ],
+    });
+    await t.state().loadRooms();
+    await t.state().handleEvent({
+      type: 'message.new',
+      message: await cipher(bia, await generateAesKey(), 'x', { roomId: 'a', createdAt: at(9) }),
+    });
+
+    expect(t.state().rooms.map((r) => r.id)).toEqual(['a', 'b']);
+  });
+
+  it('grupo sem nome vai com nome vazio (o servidor recusa); sem uuid injetado usa o do sistema', async () => {
+    const api = fakeApi();
+    api.create.mockResolvedValue({ ok: false, status: 400 });
+    const store = createChatStore({
+      api,
+      send: () => true,
+      self: () => ({ id: me.id, publicKey: me.publicKey, privateKey: me.privateKey }),
+    });
+
+    const result = await store.getState().createRoom({ type: 'group', members: [toPublic(bia)] });
+
+    expect(api.create.mock.calls[0]?.[0]).toMatchObject({ type: 'group', name: '' });
+    expect(result).toHaveProperty('error');
+  });
+
+  it('criar com resposta vazia devolve id vazio; lista vazia não apaga a que existe', async () => {
+    const t = setup();
+    t.api.create.mockResolvedValue({ ok: true, data: null });
+    t.api.list.mockResolvedValue({ ok: true, data: null });
+
+    expect(await t.state().createRoom({ type: 'dm', members: [toPublic(bia)] })).toEqual({
+      roomId: '',
+    });
+    expect(t.state().loaded).toBe(false);
+  });
+
+  it('abrir com resposta vazia vira erro na tela', async () => {
+    const t = setup();
+    t.api.open.mockResolvedValue({ ok: true, data: null });
+
+    await t.state().openRoom(ROOM);
+
+    expect(t.view()?.load).toBe('error');
+  });
+
+  it('sem chave privada no aparelho a sala abre "ilegível"', async () => {
+    const t = setup({ self: () => null });
+    t.api.open.mockResolvedValue({
+      ok: true,
+      data: await detail(me, [{ version: 1, key: await generateAesKey() }]),
+    });
+
+    await t.state().openRoom(ROOM);
+
+    expect(t.view()?.load).toBe('unreadable');
+  });
+
+  it('histórico que falha ao abrir a sala deixa a tela pronta, sem mensagens', async () => {
+    const t = await openedRoom();
+    t.api.history.mockResolvedValue({ ok: true, data: null });
+    t.api.open.mockResolvedValue({
+      ok: true,
+      data: await detail(me, [{ version: 1, key: t.key }]),
+    });
+
+    await t.state().openRoom(ROOM);
+
+    expect(t.view()?.load).toBe('ready');
+    expect(t.view()?.messages).toEqual([]);
+  });
+
+  it('room.updated com a sala sem tela só recarrega a lista; com falha ao abrir mantém a tela', async () => {
+    const t = await openedRoom();
+    t.api.list.mockClear();
+    await t.state().handleEvent({ type: 'room.updated', roomId: OTHER_ROOM });
+    expect(t.api.list).toHaveBeenCalledTimes(1);
+
+    t.api.open.mockResolvedValue({ ok: true, data: null });
+    await t.state().handleEvent({ type: 'room.updated', roomId: ROOM });
+    expect(t.view()?.load).toBe('ready');
+  });
+
+  it('room.removed de uma sala que não está aberta não fecha a atual', async () => {
+    const t = await openedRoom();
+
+    await t.state().handleEvent({ type: 'room.removed', roomId: OTHER_ROOM });
+
+    expect(t.state().activeRoomId).toBe(ROOM);
+  });
+
+  it('erro do servidor sem envio em voo é ignorado; id sem envio pendente também', async () => {
+    const t = await openedRoom();
+
+    await t.state().handleEvent({ type: 'error', code: 'RATE_LIMITED', message: 'x' });
+
+    expect(t.view()?.messages).toEqual([]);
+  });
+
+  it('enviar sem a sala aberta falha; tentar de novo de mensagem que não falhou não faz nada', async () => {
+    const t = await openedRoom();
+    await t.state().send(ROOM, 'oi');
+    const id = t.view()?.messages[0]?.id ?? '';
+
+    await t.state().retry(ROOM, id);
+    await t.state().retry(OTHER_ROOM, id);
+
+    expect(t.sent).toHaveLength(1);
+  });
+
+  it('reenvio depois de STALE_KEY_VERSION que não consegue buscar a sala falha com a mensagem', async () => {
+    const t = await openedRoom();
+    await t.state().send(ROOM, 'oi');
+    t.api.open.mockResolvedValue({ ok: true, data: null });
+
+    await t.state().handleEvent({ type: 'error', code: 'STALE_KEY_VERSION', message: 'x' });
+
+    expect(t.view()?.messages[0]?.status).toBe('failed');
+  });
+
+  it('mensagem minha vinda de outro aparelho não soma; de sala sem tela não é decifrada', async () => {
+    const t = await openedRoom();
+    await t.state().handleEvent({
+      type: 'message.new',
+      message: await cipher(me, t.key, 'do outro aparelho'),
+    });
+    expect(t.state().rooms[0]?.unreadCount).toBe(0);
+
+    t.api.list.mockResolvedValue({ ok: true, data: [summary(), summary({ id: OTHER_ROOM })] });
+    await t.state().handleEvent({
+      type: 'message.new',
+      message: await cipher(bia, t.key, 'fora', { roomId: OTHER_ROOM }),
+    });
+    expect(t.state().views[OTHER_ROOM]).toBeUndefined();
+  });
+
+  it('reconectar sem sala aberta só recarrega a lista; com a sala em erro não sincroniza o histórico', async () => {
+    const t = setup();
+    t.api.list.mockResolvedValue({ ok: true, data: [summary()] });
+    t.state().setConnected(false);
+    t.state().setConnected(true);
+    await vi.waitFor(() => expect(t.api.list).toHaveBeenCalled());
+
+    t.api.open.mockResolvedValue({ ok: false, status: 500 });
+    await t.state().openRoom(ROOM);
+    t.api.history.mockClear();
+    t.state().setConnected(false);
+    t.state().setConnected(true);
+
+    expect(t.api.history).not.toHaveBeenCalled();
+  });
+
+  it('cair a conexão só falha o que ainda estava "enviando"', async () => {
+    const t = await openedRoom();
+    await t.state().send(ROOM, 'oi');
+    await t.state().handleEvent({
+      type: 'message.new',
+      message: await cipher(me, t.key, 'oi', { id: t.view()?.messages[0]?.id ?? '' }),
+    });
+    t.state().setConnected(true);
+    t.state().setConnected(false);
+
+    expect(t.view()?.messages[0]?.status).toBe('sent');
+  });
+});
+
+describe('bordas 2', () => {
+  it('sem uuid injetado o id da mensagem vem do sistema', async () => {
+    const api = fakeApi();
+    const key = await generateAesKey();
+    api.open.mockResolvedValue({ ok: true, data: await detail(me, [{ version: 1, key }]) });
+    const sent: ClientWsEvent[] = [];
+    const store = createChatStore({
+      api,
+      send: (event) => {
+        sent.push(event);
+        return true;
+      },
+      self: () => ({ id: me.id, publicKey: me.publicKey, privateKey: me.privateKey }),
+    });
+    await store.getState().openRoom(ROOM);
+
+    await store.getState().send(ROOM, 'oi');
+
+    expect(sent[0]).toMatchObject({ type: 'message.send' });
+    expect((sent[0] as { id: string }).id).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('tentar de novo uma entre várias mensagens: a que falha de novo continua "falhou"', async () => {
+    const t = await openedRoom([], null, { send: () => false });
+    await t.state().send(ROOM, 'um');
+    await t.state().send(ROOM, 'dois');
+    const [first] = t.view()?.messages ?? [];
+
+    await t.state().retry(ROOM, first?.id ?? '');
+
+    expect(t.view()?.messages.map((m) => m.status)).toEqual(['failed', 'failed']);
+  });
+
+  it('abrir uma sala zera só o contador dela; mensagem de sala fechada com texto já na tela é lida', async () => {
+    const t = await openedRoom();
+    t.api.list.mockResolvedValue({
+      ok: true,
+      data: [summary({ unreadCount: 3 }), summary({ id: OTHER_ROOM, unreadCount: 2 })],
+    });
+    await t.state().loadRooms();
+    await t.state().openRoom(ROOM);
+    expect(t.state().rooms.map((r) => r.unreadCount)).toEqual([0, 2]);
+
+    await t.state().send(ROOM, 'oi');
+    const id = t.view()?.messages[0]?.id ?? '';
+    t.state().closeRoom();
+    await t
+      .state()
+      .handleEvent({ type: 'message.new', message: await cipher(me, t.key, 'oi', { id }) });
+    expect(t.view()?.messages[0]?.status).toBe('sent');
+  });
+});

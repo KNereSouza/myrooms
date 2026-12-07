@@ -408,10 +408,8 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
 
     /** A conexão caiu: o que estava em voo vira "falhou" (o `message.new` depois corrige). */
     const failInFlight = () => {
-      for (const [id, p] of [...pending]) {
-        if (get().views[p.roomId]?.messages.find((m) => m.id === id)?.status === 'sending') {
-          fail(id, OFFLINE);
-        }
+      for (const id of [...pending.keys()]) {
+        fail(id, OFFLINE);
       }
     };
 
@@ -490,6 +488,7 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
           return NOT_OPEN;
         }
         const id = newId();
+        const { keyVersion } = view.detail;
         pending.set(id, { roomId, text: body, retried: false });
         patchView(roomId, (v) => ({
           messages: upsert(v.messages, [
@@ -500,7 +499,7 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
               text: body,
               unreadable: false,
               createdAt: new Date(Date.now()).toISOString(),
-              keyVersion: view.detail?.keyVersion ?? 1,
+              keyVersion,
               status: 'sending',
             },
           ]),

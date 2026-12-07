@@ -126,4 +126,30 @@ describe('createRoomsApi', () => {
     await api.history(ROOM, {});
     expect(last().url).toBe(`http://api.test/api/rooms/${ROOM}/messages`);
   });
+
+  it('history: só limit, só before ou id inválido', async () => {
+    const { api, last, fetchFn } = setup(() => json(200, { messages: [], nextBefore: null }));
+    const before = '3b241101-e2bb-4255-8caf-4136c566a962';
+
+    await api.history(ROOM, { limit: 10 });
+    expect(last().url).toBe(`http://api.test/api/rooms/${ROOM}/messages?limit=10`);
+    await api.history(ROOM, { before });
+    expect(last().url).toBe(`http://api.test/api/rooms/${ROOM}/messages?before=${before}`);
+    fetchFn.mockClear();
+    expect(await api.history('nao-e-uuid', {})).toMatchObject({ ok: false });
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('entrada inválida nunca sai do aparelho (create, changeMembers, markRead)', async () => {
+    const { api, fetchFn } = setup();
+    const members = [{ userId: 'me', encryptedRoomKey: ENV }];
+
+    expect(await api.create({ type: 'dm', members: [] })).toMatchObject({ ok: false });
+    expect(await api.markRead('nao-e-uuid')).toMatchObject({ ok: false });
+    expect(await api.changeMembers('nao-e-uuid', { keyVersion: 2, members })).toMatchObject({
+      ok: false,
+    });
+    expect(await api.changeMembers(ROOM, { keyVersion: 0, members })).toMatchObject({ ok: false });
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
 });
