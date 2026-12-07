@@ -1,11 +1,13 @@
 import {
   changeVaultFlow,
   createAccountApi,
+  createChatStore,
   createFriendsApi,
   createFriendsStore,
   createIdlePresence,
   createPreferencesStore,
   createRealtime,
+  createRoomsApi,
   createSessionsStore,
   fromWebSocket,
   nativeSocketHeaders,
@@ -13,6 +15,7 @@ import {
   type WebSocketLike,
 } from '@myrooms/client-core';
 import { changePassphrase as rewrapVault } from '@myrooms/crypto-core';
+import type { ClientWsEvent } from '@myrooms/shared-types';
 import { type OwnPresence, setForcedReducedMotion } from '@myrooms/ui-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
@@ -22,6 +25,7 @@ import { useSignOut } from '../features/auth/index';
 import { API_URL } from '../shared/api/config';
 import { authClient, fetchMe } from '../shared/api/index';
 import { type AppServices, ServicesContext } from '../shared/services/index';
+import { useCryptoSession } from '../shared/store/index';
 
 /** O `WebSocket` do React Native aceita `headers` no 3º argumento (os tipos DOM não o conhecem). */
 type NativeWebSocket = new (
@@ -34,9 +38,28 @@ const COLOR_SCHEME = { sistema: 'auto', claro: 'light', escuro: 'dark' } as cons
 
 const api = { fetch, baseUrl: API_URL, getCookie: () => authClient.getCookie() };
 
-function createStores() {
+/** Quem está logada (id e chave pública); a chave privada vem do cofre aberto, só da memória. */
+interface SelfRef {
+  current: { id: string; publicKey: string | null } | null;
+}
+
+/** O realtime nasce depois dos stores (precisa dos handlers deles); o chat envia por esta ponte. */
+type Sender = (event: ClientWsEvent) => boolean;
+
+function createStores(self: SelfRef, send: Sender) {
   return {
     friends: createFriendsStore(createFriendsApi(api)),
+    chat: createChatStore({
+      api: createRoomsApi(api),
+      send,
+      self: () => {
+        const me = self.current;
+        const privateKey = useCryptoSession.getState().privateKey;
+        return me?.publicKey && privateKey
+          ? { id: me.id, publicKey: me.publicKey, privateKey }
+          : null;
+      },
+    }),
     sessions: createSessionsStore(createAccountApi(api)),
     preferences: createPreferencesStore(AsyncStorage),
   };
@@ -48,7 +71,12 @@ function createStores() {
  * fechada (o sistema a derrubaria de qualquer jeito) e os amigos veem você offline.
  */
 export function AppServicesProvider({ children }: { children: ReactNode }) {
-  const [stores] = useState(createStores);
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
+  const selfRef = useRef<SelfRef['current']>(null);
+  selfRef.current = user ? { id: user.id, publicKey: user.publicKey ?? null } : null;
+  const senderRef = useRef<Sender>(() => false);
+  const [stores] = useState(() => createStores(selfRef, (event) => senderRef.current(event)));
   const [ownPresence, setOwn] = useState<OwnPresence>('online');
   const ownRef = useRef<OwnPresence>(ownPresence);
   const signOut = useSignOut();
@@ -63,12 +91,20 @@ export function AppServicesProvider({ children }: { children: ReactNode }) {
             headers: nativeSocketHeaders(await authClient.getCookie()),
           }),
         ),
-      onEvent: state.handleEvent,
-      onConnection: state.setConnected,
+      onEvent: (event) => {
+        state.handleEvent(event);
+        void stores.chat.getState().handleEvent(event);
+      },
+      onConnection: (up) => {
+        state.setConnected(up);
+        stores.chat.getState().setConnected(up);
+      },
       // Sessão encerrada em outro aparelho (ou conta banida): vai ao login, sem reconectar.
       onEnded: () => void signOut(),
     });
   });
+
+  senderRef.current = (event) => realtime.send(event);
 
   const [idle] = useState(() =>
     createIdlePresence({
@@ -86,6 +122,7 @@ export function AppServicesProvider({ children }: { children: ReactNode }) {
         idle.start();
         idle.activity();
         void stores.friends.getState().load();
+        void stores.chat.getState().loadRooms();
       } else {
         idle.stop();
         realtime.stop();
@@ -99,6 +136,9 @@ export function AppServicesProvider({ children }: { children: ReactNode }) {
       realtime.stop();
     };
   }, [stores, realtime, idle]);
+
+  // Sair (ou bloquear): as RoomKeys e o texto decifrado saem da memória.
+  useEffect(() => () => stores.chat.getState().lock(), [stores]);
 
   useEffect(() => {
     idle.setMinutes(prefs.autoAwayMinutes);
@@ -115,6 +155,7 @@ export function AppServicesProvider({ children }: { children: ReactNode }) {
   const services = useMemo<AppServices>(
     () => ({
       ...stores,
+      selfId: user?.id ?? '',
       ownPresence,
       setOwnPresence(status) {
         ownRef.current = status;
@@ -141,7 +182,7 @@ export function AppServicesProvider({ children }: { children: ReactNode }) {
           { current, next },
         ),
     }),
-    [stores, ownPresence, idle, realtime],
+    [stores, ownPresence, idle, realtime, user?.id],
   );
 
   return (

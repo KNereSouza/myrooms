@@ -1,8 +1,17 @@
-import { badgeLabel, destinationsFor } from '@myrooms/client-core';
+import { badgeLabel, destinationsFor, totalUnread } from '@myrooms/client-core';
 import { PresenceChip, SCREEN_GUTTER, spacing, TabBar, usePalette } from '@myrooms/ui-native';
 import { type BottomTabBarProps, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+  type NavigatorScreenParams,
+  type useNavigation,
+} from '@react-navigation/native';
+import {
+  createNativeStackNavigator,
+  type NativeStackNavigationProp,
+} from '@react-navigation/native-stack';
 import { useColorScheme, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from 'zustand';
@@ -15,7 +24,7 @@ import {
   SessionsScreen,
 } from '../features/account/screens';
 import { FriendsScreen } from '../features/friends/index';
-import { RoomsScreen } from '../features/rooms/index';
+import { ChatScreen, NewRoomScreen, RoomsScreen } from '../features/rooms/index';
 import { useServices } from '../shared/services/index';
 
 type AccountStackParams = Record<'menu' | AccountSection, undefined>;
@@ -47,12 +56,21 @@ function AccountNavigator() {
 }
 
 const Tabs = createBottomTabNavigator();
-const SCREENS = { salas: RoomsScreen, amigos: FriendsScreen, conta: AccountNavigator } as const;
+
+type TabParams = Record<'salas' | 'amigos' | 'conta', undefined>;
+// biome-ignore lint/style/useConsistentTypeDefinitions: o React Navigation exige `type` (um `interface` não tem assinatura de índice).
+type RootParams = {
+  abas: NavigatorScreenParams<TabParams>;
+  conversa: { roomId: string };
+  'nova-sala': undefined;
+};
+const Root = createNativeStackNavigator<RootParams>();
 
 /** Barra de abas própria (terminal): usa o `TabBar` do design system e o contador de pedidos. */
 function AppTabBar({ state, navigation }: BottomTabBarProps) {
-  const { friends } = useServices();
+  const { friends, chat } = useServices();
   const incoming = useStore(friends, (s) => s.friends.list.incoming.length);
+  const unread = useStore(chat, (s) => totalUnread(s.rooms));
   const insets = useSafeAreaInsets();
   const palette = usePalette();
   const active = state.routes[state.index]?.name ?? 'salas';
@@ -61,12 +79,16 @@ function AppTabBar({ state, navigation }: BottomTabBarProps) {
       <TabBar
         activeId={active}
         onSelect={(id) => navigation.navigate(id)}
-        tabs={destinationsFor('mobile').map((id) => ({
-          id,
-          label: id,
-          badge: id === 'amigos' ? badgeLabel(incoming) : null,
-          badgeDescription: incoming === 1 ? '1 pedido' : `${incoming} pedidos`,
-        }))}
+        tabs={destinationsFor('mobile').map((id) => {
+          const count = { salas: unread, amigos: incoming, conta: 0 }[id];
+          const noun = id === 'amigos' ? ['pedido', 'pedidos'] : ['não lida', 'não lidas'];
+          return {
+            id,
+            label: id,
+            badge: badgeLabel(count),
+            badgeDescription: `${count} ${count === 1 ? noun[0] : noun[1]}`,
+          };
+        })}
       />
     </View>
   );
@@ -94,10 +116,33 @@ function TopBar() {
   );
 }
 
-/**
- * Navegação do app logado: abas embaixo (salas, amigos, conta). Chat e chamada entram depois como
- * telas da raiz, por cima das abas. A primeira aba é a das salas; sem salas ainda, o app abre em amigos.
- */
+type RootNav = ReturnType<typeof useNavigation<NativeStackNavigationProp<RootParams>>>;
+
+/** As três abas. Chat e nova sala ficam na raiz, por cima delas (sem a barra de abas). */
+function TabsNavigator({ navigation }: { navigation: RootNav }) {
+  return (
+    <Tabs.Navigator
+      initialRouteName="amigos"
+      tabBar={(props) => <AppTabBar {...props} />}
+      screenOptions={{ header: () => <TopBar /> }}
+    >
+      <Tabs.Screen name="salas">
+        {() => (
+          <RoomsScreen
+            onOpen={(roomId) => navigation.navigate('conversa', { roomId })}
+            onNew={() => navigation.navigate('nova-sala')}
+          />
+        )}
+      </Tabs.Screen>
+      <Tabs.Screen name="amigos">
+        {() => <FriendsScreen onChat={(roomId) => navigation.navigate('conversa', { roomId })} />}
+      </Tabs.Screen>
+      <Tabs.Screen name="conta" component={AccountNavigator} />
+    </Tabs.Navigator>
+  );
+}
+
+/** Navegação do app logado: abas (salas, amigos, conta) e, por cima, a conversa e a nova sala. */
 export function AppNavigation() {
   const scheme = useColorScheme();
   const palette = usePalette();
@@ -116,15 +161,24 @@ export function AppNavigation() {
         },
       }}
     >
-      <Tabs.Navigator
-        initialRouteName="amigos"
-        tabBar={(props) => <AppTabBar {...props} />}
-        screenOptions={{ header: () => <TopBar /> }}
-      >
-        {destinationsFor('mobile').map((id) => (
-          <Tabs.Screen key={id} name={id} component={SCREENS[id]} />
-        ))}
-      </Tabs.Navigator>
+      <Root.Navigator screenOptions={{ headerShown: false, animation: 'none' }}>
+        <Root.Screen name="abas">
+          {({ navigation }) => <TabsNavigator navigation={navigation} />}
+        </Root.Screen>
+        <Root.Screen name="conversa">
+          {({ navigation, route }) => (
+            <ChatScreen roomId={route.params.roomId} onBack={() => navigation.goBack()} />
+          )}
+        </Root.Screen>
+        <Root.Screen name="nova-sala">
+          {({ navigation }) => (
+            <NewRoomScreen
+              onCancel={() => navigation.goBack()}
+              onCreated={(roomId) => navigation.replace('conversa', { roomId })}
+            />
+          )}
+        </Root.Screen>
+      </Root.Navigator>
     </NavigationContainer>
   );
 }
