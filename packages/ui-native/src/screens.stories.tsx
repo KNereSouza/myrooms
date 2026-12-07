@@ -4,6 +4,7 @@ import { fn } from 'storybook/test';
 import { AccountCard } from './account-card';
 import { AuthLayout, LoginPanel, PassphraseSetupForm, RegisterPanel, UnlockForm } from './auth';
 import { Backdrop } from './backdrop';
+import { ChangePassphraseForm } from './change-passphrase-form';
 import { FriendsPanel } from './friends-panel';
 import { Heading } from './heading';
 import { Intro } from './intro';
@@ -163,9 +164,6 @@ export const Home: Story = {
 const noop = fn((): Promise<string | null> => Promise.resolve(null));
 const friendsArgs = {
   loaded: true,
-  connected: true,
-  ownPresence: 'online' as const,
-  onOwnPresenceChange: fn(),
   friends: [
     { id: 'f1', name: 'Bia', presence: 'online' as const },
     { id: 'f2', name: 'Caio', presence: 'away' as const },
@@ -186,19 +184,6 @@ export const Amigos: Story = {
   render: () => (
     <View style={{ flex: 1, paddingHorizontal: SCREEN_GUTTER, paddingVertical: spacing[8] }}>
       <FriendsPanel {...friendsArgs} />
-    </View>
-  ),
-};
-
-export const AmigosSemConexao: Story = {
-  render: () => (
-    <View style={{ flex: 1, paddingHorizontal: SCREEN_GUTTER, paddingVertical: spacing[8] }}>
-      <FriendsPanel
-        {...friendsArgs}
-        connected={false}
-        ownPresence="away"
-        blocked={[{ id: 'b1', name: 'Gabi' }]}
-      />
     </View>
   ),
 };
@@ -288,6 +273,20 @@ export const Abas: Story = {
           { id: 'amigos', label: 'amigos', badge: '2', badgeDescription: '2 pedidos' },
           { id: 'conta', label: 'conta' },
         ]}
+      />
+    </View>
+  ),
+};
+
+/** Trocar a frase-senha (Conta > Chave). */
+export const TrocarFraseSenha: Story = {
+  render: () => (
+    <View style={{ ...screen, gap: spacing[6] }}>
+      <ScreenHeader title="chave" onBack={fn()} />
+      <ChangePassphraseForm
+        minLength={12}
+        validate={validate}
+        onSubmit={(): Promise<string | null> => Promise.resolve(null)}
       />
     </View>
   ),
