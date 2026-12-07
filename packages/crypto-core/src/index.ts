@@ -5,6 +5,7 @@ export * from './encoding';
 export * from './identity';
 export * from './identity-bundle';
 export * from './key-upload';
+export * from './message-crypto';
 export * from './passphrase';
 export * from './room-key';
 export { getCrypto, randomBytes } from './runtime';
