@@ -514,3 +514,28 @@ describe('casos de borda da conexão', () => {
     expect(sockets).toHaveLength(2);
   });
 });
+
+describe('send (eventos de chat)', () => {
+  it('manda o evento se estiver aberto e devolve true', () => {
+    const rt = setup();
+    rt.start();
+    last().open();
+
+    const ok = rt.send({ type: 'typing', roomId: '7c9e6679-7425-40de-944b-e07fc1f90ae7' });
+
+    expect(ok).toBe(true);
+    expect(JSON.parse(last().sent.at(-1) ?? '')).toMatchObject({ type: 'typing' });
+  });
+
+  it('sem conexão (nunca abriu, caiu ou parou) devolve false e não envia', () => {
+    const rt = setup();
+    const event = { type: 'typing', roomId: '7c9e6679-7425-40de-944b-e07fc1f90ae7' } as const;
+    expect(rt.send(event)).toBe(false);
+    rt.start();
+    expect(rt.send(event)).toBe(false);
+    last().open();
+    last().drop();
+    expect(rt.send(event)).toBe(false);
+    expect(last().sent).toEqual([]);
+  });
+});

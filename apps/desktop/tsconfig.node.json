@@ -1,4 +1,7 @@
 {
   "extends": "@myrooms/config/tsconfig.node.json",
+  // O main importa `@myrooms/client-core`, que usa o WebCrypto (`@myrooms/crypto-core`): os tipos
+  // dele (AesGcmParams, CryptoKeyPair) vêm da lib DOM.
+  "compilerOptions": { "lib": ["ES2024", "DOM"] },
   "include": ["main", "electron.vite.config.ts"]
 }

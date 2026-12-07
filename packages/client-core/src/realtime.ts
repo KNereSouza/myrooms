@@ -1,4 +1,5 @@
 import {
+  type ClientWsEvent,
   type ServerWsEvent,
   type SettablePresence,
   serverWsEventSchema,
@@ -170,6 +171,14 @@ export function createRealtime(opts: RealtimeOptions) {
       socket = null;
       current?.close();
       setUp(false);
+    },
+    /** Envia um evento de chat. `false` se não há conexão aberta (nada foi enviado). */
+    send(event: ClientWsEvent): boolean {
+      if (!up) {
+        return false;
+      }
+      send(event);
+      return true;
     },
     /** Guarda a escolha (para repetir ao reconectar) e envia agora, se estiver conectado. */
     setPresence(status: SettablePresence): void {

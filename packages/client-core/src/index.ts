@@ -2,6 +2,18 @@ export { type AccountApiOptions, createAccountApi } from './account-api';
 export { apiCall, toWebSocketUrl } from './api-call';
 export type { ApiResult } from './api-result';
 export { type ChangeVaultDeps, changeVaultFlow } from './change-vault-flow';
+export {
+  type ChatDeps,
+  type ChatMessage,
+  type ChatSelf,
+  type ChatState,
+  createChatStore,
+  type MessageStatus,
+  type NewRoom,
+  type RoomLoad,
+  type RoomView,
+  UNREADABLE_TEXT,
+} from './chat-store';
 export { deviceLabel, ipLabel, relativeTime } from './device-label';
 export { createFriendsApi, type FriendsApiOptions } from './friends-api';
 export { createFriendsStore, type FriendsApi, type FriendsStoreState } from './friends-store';
@@ -26,5 +38,8 @@ export {
   type ThemePreference,
 } from './preferences';
 export { createRealtime, type RealtimeOptions, type RealtimeSocket } from './realtime';
+export { type RoomFailure, roomErrorMessage, sendErrorMessage } from './room-errors';
+export { roomTitle, typingLabel, UNNAMED_ROOM } from './room-title';
+export { createRoomsApi, type RoomsApi, type RoomsApiOptions } from './rooms-api';
 export { type AccountApi, createSessionsStore, type SessionsState } from './sessions-store';
 export { fromWebSocket, type WebSocketLike } from './web-socket-adapter';

@@ -15,6 +15,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@myrooms/crypto-core": "workspace:*",
     "@myrooms/shared-types": "workspace:*",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
