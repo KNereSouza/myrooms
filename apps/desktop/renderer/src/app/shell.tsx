@@ -1,8 +1,12 @@
 import { badgeLabel } from '@myrooms/client-core';
-import { AppShell, Backdrop, NavItem, PresenceChip, Wordmark } from '@myrooms/ui';
+import { AppShell, Backdrop, NavItem, ProfileOverview, Wordmark } from '@myrooms/ui';
+import { useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { useStore } from 'zustand';
+import { useSession } from '../shared/api/index';
 import { useServices } from '../shared/services/index';
+
+const COLLAPSED_KEY = 'myrooms:sidebar-collapsed';
 
 const ITEMS = [
   { id: 'amigos', label: 'amigos' },
@@ -19,12 +23,22 @@ export function Shell() {
   const incoming = useStore(friends, (s) => s.friends.list.incoming.length);
   const connected = useStore(friends, (s) => s.connected);
   const { pathname } = useLocation();
+  const { user } = useSession();
+  const [collapsed, setCollapsedState] = useState(
+    () => localStorage.getItem(COLLAPSED_KEY) === '1',
+  );
+  const setCollapsed = (value: boolean) => {
+    localStorage.setItem(COLLAPSED_KEY, value ? '1' : '0');
+    setCollapsedState(value);
+  };
 
   return (
     <>
       <Backdrop variant="dots" position="fixed" />
       <AppShell
-        brand={<Wordmark mode="static" size="sm" />}
+        brand={<Wordmark mode="loop" size="xs" byline={false} />}
+        collapsed={collapsed}
+        onCollapsedChange={setCollapsed}
         nav={ITEMS.map((item) => {
           const badge = item.id === 'amigos' ? badgeLabel(incoming) : null;
           return (
@@ -39,7 +53,14 @@ export function Shell() {
           );
         })}
         footer={
-          <PresenceChip value={ownPresence} onChange={setOwnPresence} connected={connected} />
+          <ProfileOverview
+            userId={user?.id ?? ''}
+            name={user?.name ?? ''}
+            email={user?.email}
+            value={ownPresence}
+            onChange={setOwnPresence}
+            connected={connected}
+          />
         }
       >
         <Outlet />
