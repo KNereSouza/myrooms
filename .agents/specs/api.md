@@ -30,9 +30,10 @@ Base local: `http://localhost:3000`. Tudo responde JSON (`content-type: applicat
 | GET    | `/api/rooms`           | sessão              | `200 RoomSummary[]`: salas da pessoa (mais recente primeiro), com membros, `unreadCount` e `lastMessageAt`; nunca envelope nem texto | `features/rooms` |
 | POST   | `/api/rooms`           | sessão              | `createRoomInputSchema` → `201 RoomDetail` (ou `200` com a DM que já existia); `403 NOT_FRIENDS`, `400 INVALID_MEMBERS`/`INVALID_ENVELOPE`, `409 MEMBER_KEYS_NOT_SET`; 10 por minuto | `features/rooms` |
 | GET    | `/api/rooms/:id`       | sessão              | `200 RoomDetail`: membros com `publicKey` e os **envelopes de quem pede** (uma por versão que pode abrir); `404` igual para quem não é membro, sala inexistente e id inválido | `features/rooms` |
+| PUT    | `/api/rooms/:id/members` | sessão (dona)     | `changeMembersInputSchema` → `204`: troca a lista completa de membros e a chave (rotação, `keyVersion` = atual + 1, compare-and-swap); `409 KEY_VERSION_CONFLICT` (`details.currentKeyVersion`), `403 NOT_OWNER`/`NOT_FRIENDS`, `400 NOT_A_GROUP`/`INVALID_MEMBERS`/`INVALID_ENVELOPE`, `409 MEMBER_KEYS_NOT_SET`; eventos `room.created`/`room.updated`/`room.removed` | `features/rooms` |
 | GET    | `/ws`                  | sessão + `Origin`   | WebSocket (ver abaixo)                                   | `shared/ws`        |
 
-Rotas planejadas para a v0.1 (ainda não existem): `PUT /api/rooms/:id/members`, `PUT /api/rooms/:id/read`, `GET /api/rooms/:id/messages`, `/api/storage/presign`, `/api/calls/token`,
+Rotas planejadas para a v0.1 (ainda não existem): `PUT /api/rooms/:id/read`, `GET /api/rooms/:id/messages`, `/api/storage/presign`, `/api/calls/token`,
 `/api/calls/webhook`. Ver `v0.1-core.md`.
 
 ### `GET /api/friends`

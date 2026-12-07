@@ -6,7 +6,7 @@ import type {
   RoomSummary,
   RoomType,
 } from '@myrooms/shared-types';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import type { Db } from '../../shared/db/index';
 import { schema } from '../../shared/db/index';
 
@@ -29,6 +29,14 @@ export interface RoomsStore {
   /** Sala vista por um membro; `null` se não é membro (ou a sala não existe). */
   detailFor(roomId: string, userId: string): Promise<RoomDetail | null>;
   listFor(userId: string): Promise<RoomSummary[]>;
+  /** A sala e os ids dos membros, vistos por um membro; `null` se não é membro. */
+  roomFor(roomId: string, userId: string): Promise<{ room: Room; memberIds: string[] } | null>;
+  /**
+   * Rotação: só se a sala ainda está na versão `expected`, troca os membros pela lista completa e
+   * grava os envelopes da versão `expected + 1`. Quem saiu perde todos os envelopes. `false` se a
+   * versão mudou no meio (outra troca ganhou).
+   */
+  changeMembers(roomId: string, expected: number, members: MemberKeyEnvelope[]): Promise<boolean>;
 }
 
 type RoomRow = typeof schema.rooms.$inferSelect;
@@ -131,6 +139,54 @@ export function drizzleRoomsStore(db: Db): RoomsStore {
           .orderBy(asc(roomKeyEnvelopes.keyVersion)),
       ]);
       return { ...toRoom(mine.room), members, keys };
+    },
+
+    async roomFor(roomId, userId) {
+      const members = await db
+        .select({ userId: roomMembers.userId })
+        .from(roomMembers)
+        .where(eq(roomMembers.roomId, roomId));
+      if (!members.some((m) => m.userId === userId)) {
+        return null;
+      }
+      const [room] = await db.select().from(rooms).where(eq(rooms.id, roomId)).limit(1);
+      return room ? { room: toRoom(room), memberIds: members.map((m) => m.userId) } : null;
+    },
+
+    changeMembers(roomId, expected, members) {
+      return db.transaction(async (tx) => {
+        const next = expected + 1;
+        const [bumped] = await tx
+          .update(rooms)
+          .set({ keyVersion: next })
+          .where(and(eq(rooms.id, roomId), eq(rooms.keyVersion, expected)))
+          .returning({ id: rooms.id });
+        if (!bumped) {
+          return false;
+        }
+        const keep = members.map((m) => m.userId);
+        await tx
+          .delete(roomMembers)
+          .where(and(eq(roomMembers.roomId, roomId), notInArray(roomMembers.userId, keep)));
+        await tx
+          .delete(roomKeyEnvelopes)
+          .where(
+            and(eq(roomKeyEnvelopes.roomId, roomId), notInArray(roomKeyEnvelopes.userId, keep)),
+          );
+        await tx
+          .insert(roomMembers)
+          .values(keep.map((userId) => ({ roomId, userId })))
+          .onConflictDoNothing();
+        await tx.insert(roomKeyEnvelopes).values(
+          members.map((m) => ({
+            roomId,
+            userId: m.userId,
+            keyVersion: next,
+            encryptedRoomKey: m.encryptedRoomKey,
+          })),
+        );
+        return true;
+      });
     },
 
     async listFor(userId) {
