@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Button } from '../button/button';
 import { cx } from '../lib/cx';
 
 export interface AppShellProps {
@@ -10,6 +11,9 @@ export interface AppShellProps {
   footer?: ReactNode;
   /** Nome acessível da navegação principal. */
   navLabel?: string | undefined;
+  /** Barra lateral escondida (a área principal ocupa tudo e sobra um botão para reabrir). */
+  collapsed?: boolean | undefined;
+  onCollapsedChange?: ((collapsed: boolean) => void) | undefined;
   children: ReactNode;
   className?: string | undefined;
 }
@@ -23,19 +27,37 @@ export function AppShell({
   nav,
   footer,
   navLabel = 'principal',
+  collapsed = false,
+  onCollapsedChange,
   children,
   className,
 }: AppShellProps) {
   return (
     <div className={cx('flex min-h-screen bg-transparent text-fg', className)}>
-      <aside className="flex w-56 shrink-0 flex-col gap-6 border-r border-border p-4">
-        {brand ? <div>{brand}</div> : null}
-        <nav aria-label={navLabel} className="flex flex-col gap-1">
-          {nav}
-        </nav>
-        {footer ? <div className="mt-auto flex flex-col gap-3">{footer}</div> : null}
-      </aside>
-      <main className="min-w-0 flex-1 p-6">{children}</main>
+      {collapsed ? null : (
+        <aside className="flex w-52 shrink-0 flex-col gap-5 border-r border-border p-4">
+          {brand ? <div>{brand}</div> : null}
+          <nav aria-label={navLabel} className="flex flex-col gap-1">
+            {nav}
+          </nav>
+          {footer ? <div className="mt-auto flex flex-col gap-3">{footer}</div> : null}
+        </aside>
+      )}
+      <main className="relative min-w-0 flex-1 p-6">
+        {onCollapsedChange ? (
+          <Button
+            variant="link"
+            size="sm"
+            brackets={false}
+            aria-expanded={!collapsed}
+            className="mb-4"
+            onClick={() => onCollapsedChange(!collapsed)}
+          >
+            {collapsed ? 'mostrar menu' : 'ocultar menu'}
+          </Button>
+        ) : null}
+        {children}
+      </main>
     </div>
   );
 }

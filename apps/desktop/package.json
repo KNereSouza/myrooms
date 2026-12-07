@@ -21,7 +21,6 @@
     "@myrooms/config": "workspace:*",
     "@myrooms/crypto-core": "workspace:*",
     "@myrooms/design-tokens": "workspace:*",
-    "@myrooms/media-core": "workspace:*",
     "@myrooms/shared-types": "workspace:*",
     "@myrooms/ui": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
@@ -46,5 +45,8 @@
     "zustand": "^5.1.0"
   },
   "description": "myrooms — cliente desktop",
-  "author": "myrooms contributors"
+  "author": "myrooms contributors",
+  "dependencies": {
+    "react-router": "^8.5.3"
+  }
 }

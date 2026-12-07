@@ -4,6 +4,10 @@
  */
 export { AccountCard, type AccountCardProps } from './account/account-card';
 export {
+  ChangePassphraseForm,
+  type ChangePassphraseFormProps,
+} from './account/change-passphrase-form';
+export {
   type AllowlistEntry,
   AllowlistScreen,
   type AllowlistScreenProps,
@@ -62,6 +66,7 @@ export {
   PresenceChip,
   type PresenceChipProps,
 } from './shell/presence-chip';
+export { ProfileOverview, type ProfileOverviewProps } from './shell/profile-overview';
 export { SubNav, type SubNavItem, type SubNavProps } from './shell/sub-nav';
 export {
   TerminalLine,

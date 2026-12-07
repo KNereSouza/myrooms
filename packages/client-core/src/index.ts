@@ -1,6 +1,7 @@
 export { type AccountApiOptions, createAccountApi } from './account-api';
 export { apiCall, toWebSocketUrl } from './api-call';
 export type { ApiResult } from './api-result';
+export { type ChangeVaultDeps, changeVaultFlow } from './change-vault-flow';
 export { deviceLabel, ipLabel, relativeTime } from './device-label';
 export { createFriendsApi, type FriendsApiOptions } from './friends-api';
 export { createFriendsStore, type FriendsApi, type FriendsStoreState } from './friends-store';

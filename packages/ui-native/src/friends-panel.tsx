@@ -28,10 +28,6 @@ type RowAction = (id: string) => Promise<string | null>;
 export interface FriendsPanelProps {
   loaded: boolean;
   error?: string | null | undefined;
-  /** Conexão em tempo real aberta (sem ela a presença pode estar velha). */
-  connected: boolean;
-  ownPresence: OwnPresence;
-  onOwnPresenceChange: (status: OwnPresence) => void;
   friends: FriendWithPresence[];
   incoming: FriendRowData[];
   outgoing: FriendRowData[];
@@ -207,21 +203,6 @@ export function FriendsPanel(props: FriendsPanelProps) {
         <Heading level={1} prefix={null}>
           amigos
         </Heading>
-        <TerminalLine tone={props.connected ? 'ok' : 'muted'}>
-          {props.connected ? 'conectado' : 'sem conexão em tempo real. tentando de novo...'}
-        </TerminalLine>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[4] }}>
-          {(['online', 'away'] as const).map((status) => (
-            <Button
-              key={status}
-              variant="link"
-              label={status === 'away' ? 'ausente' : status}
-              brackets={props.ownPresence === status}
-              accessibilityState={{ selected: props.ownPresence === status }}
-              onPress={() => props.onOwnPresenceChange(status)}
-            />
-          ))}
-        </View>
       </View>
 
       <RequestForm onRequest={props.onRequest} />
