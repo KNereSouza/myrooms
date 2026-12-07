@@ -26,6 +26,7 @@ export function registerRealtimeIpc(): void {
       }),
     onEvent: (event) => broadcast(IPC.realtimeEvent, event),
     onConnection: (up) => broadcast(IPC.realtimeConnection, up),
+    onEnded: (reason) => broadcast(IPC.realtimeEnded, reason),
   });
 
   ipcMain.handle(IPC.realtimeStart, (event) => {

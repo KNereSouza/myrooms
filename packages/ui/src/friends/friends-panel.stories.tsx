@@ -10,9 +10,6 @@ const meta = {
   parameters: { layout: 'padded' },
   args: {
     loaded: true,
-    connected: true,
-    ownPresence: 'online',
-    onOwnPresenceChange: fn(),
     friends: [
       { id: 'f1', userId: 'user-bia', name: 'Bia', presence: 'online' },
       { id: 'f2', userId: 'user-caio', name: 'Caio', presence: 'away' },
@@ -50,9 +47,6 @@ export const LoadFailed: Story = {
 };
 
 /** Sem o WebSocket a presença pode estar velha: o painel avisa. */
-export const Reconnecting: Story = { args: { connected: false } };
-
-export const Away: Story = { args: { ownPresence: 'away' } };
 
 export const WithBlocked: Story = {
   args: { blocked: [{ id: 'b1', userId: 'user-gabi', name: 'Gabi' }] },
