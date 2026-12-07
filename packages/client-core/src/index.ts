@@ -14,6 +14,20 @@ export {
   type RoomView,
   UNREADABLE_TEXT,
 } from './chat-store';
+export {
+  canManageMembers,
+  chatSubtitle,
+  type MessageRowModel,
+  memberCandidates,
+  memberRows,
+  messageRows,
+  type PresenceOf,
+  type RoomRowModel,
+  resolveMembers,
+  roomRows,
+  totalUnread,
+  typingText,
+} from './chat-view';
 export { deviceLabel, ipLabel, relativeTime } from './device-label';
 export { createFriendsApi, type FriendsApiOptions } from './friends-api';
 export { createFriendsStore, type FriendsApi, type FriendsStoreState } from './friends-store';

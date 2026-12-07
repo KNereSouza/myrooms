@@ -1,5 +1,6 @@
 import { friendsView } from '@myrooms/shared-types';
 import { FriendsPanel } from '@myrooms/ui';
+import { useNavigate } from 'react-router';
 import { useStore } from 'zustand';
 import { useServices } from '../../shared/services/index';
 
@@ -8,7 +9,8 @@ import { useServices } from '../../shared/services/index';
  * "sem conexão" moram no shell; aqui só a lista e os pedidos.
  */
 export function FriendsScreen() {
-  const { friends: store } = useServices();
+  const { friends: store, chat } = useServices();
+  const navigate = useNavigate();
   const state = useStore(store);
   const { list } = state.friends;
   const row = (r: (typeof list.incoming)[number]) => ({
@@ -16,6 +18,20 @@ export function FriendsScreen() {
     userId: r.user.id,
     name: r.user.name,
   });
+
+  /** Abre a DM com a pessoa (cria na primeira vez; a existente é reaberta). */
+  const startChat = async (userId: string) => {
+    const friend = list.friends.find((f) => f.user.id === userId);
+    if (!friend) {
+      return 'essa amizade não existe mais.';
+    }
+    const result = await chat.getState().createRoom({ type: 'dm', members: [friend.user] });
+    if ('error' in result) {
+      return result.error;
+    }
+    void navigate(`/salas/${result.roomId}`);
+    return null;
+  };
 
   return (
     <FriendsPanel
@@ -30,6 +46,7 @@ export function FriendsScreen() {
       onReject={(id) => state.respond(id, 'reject')}
       onBlock={(id) => state.respond(id, 'block')}
       onRemove={state.remove}
+      onChat={startChat}
     />
   );
 }
