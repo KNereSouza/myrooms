@@ -19,6 +19,8 @@ export interface RoomMembersPanelProps {
   canManage: boolean;
   /** Troca a lista **completa** de membros. Devolve `null` se deu certo, ou o texto do erro. */
   onChange: (memberIds: string[]) => Promise<string | null>;
+  /** `[voltar]` para a conversa (quando o painel ocupa a tela). */
+  onBack?: (() => void) | undefined;
 }
 
 /**
@@ -30,6 +32,7 @@ export function RoomMembersPanel({
   candidates,
   canManage,
   onChange,
+  onBack,
 }: RoomMembersPanelProps) {
   const palette = usePalette();
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -45,6 +48,11 @@ export function RoomMembersPanel({
 
   return (
     <View style={{ gap: spacing[4] }}>
+      {onBack ? (
+        <View style={{ flexDirection: 'row' }}>
+          <Button variant="link" label="voltar" onPress={onBack} />
+        </View>
+      ) : null}
       <Heading level={2}>{`membros (${members.length})`}</Heading>
       <View style={{ gap: spacing[3] }}>
         {members.map((m) => (
