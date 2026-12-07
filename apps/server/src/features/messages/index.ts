@@ -1,7 +1,12 @@
 /**
- * Feature `messages` — ainda não implementada (v0.1 scaffold).
- * Escopo: ver .agents/specs/v0.1-core.md.
- * Para implementar, siga .agents/skills/create-feature/SKILL.md.
- * Contrato público: tudo o que outras partes do app precisarem deve ser exportado SOMENTE por aqui.
+ * Feature `messages`: envio e histórico de mensagens cifradas (spec `salas-chat.md`).
+ * Contrato público: tudo o que outras partes do app precisarem sai SOMENTE por aqui.
  */
-export {};
+export {
+  createMessagesService,
+  type MessagesService,
+  type MessagesServiceDeps,
+  type RoomAccess,
+} from './messages-service';
+export { drizzleMessagesStore, type MessagesStore } from './messages-store';
+export { type MessagesRoutesOptions, messagesRoutes } from './routes';

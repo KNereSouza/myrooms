@@ -1,6 +1,7 @@
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
+import type { ServerWsEvent } from '@myrooms/shared-types';
 import Fastify from 'fastify';
 import { accountRoutes, createAccountService, drizzleAccountStore } from './features/account/index';
 import { adminRoutes, createAdminService, drizzleAllowlistStore } from './features/admin/index';
@@ -16,6 +17,11 @@ import {
   drizzleFriendsStore,
   friendsRoutes,
 } from './features/friends/index';
+import {
+  createMessagesService,
+  drizzleMessagesStore,
+  messagesRoutes,
+} from './features/messages/index';
 import { createRoomsService, drizzleRoomsStore, roomsRoutes } from './features/rooms/index';
 import { createStorageService } from './features/storage/index';
 import { createUsersService, drizzleUsersStore, usersRoutes } from './features/users/index';
@@ -68,6 +74,15 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
     expiresInSeconds: env.S3_PRESIGN_EXPIRES_SECONDS,
   });
   const friendsStore = drizzleFriendsStore(db);
+  const roomsStore = drizzleRoomsStore(db);
+  const notify = (userId: string, event: ServerWsEvent) => registry.sendToUser(userId, event);
+  const messages = createMessagesService({
+    store: drizzleMessagesStore(db),
+    rooms: roomsStore,
+    kv,
+    friendIds: (userId) => friendsStore.acceptedFriendIds(userId),
+    notify,
+  });
 
   app.decorateRequest('session', null);
   app.decorate('services', { auth, storage, registry });
@@ -93,6 +108,7 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
   await app.register(wsGateway, {
     resolveSession: sessions,
     registry,
+    chat: { send: (userId, input) => messages.send(userId, input) },
     presence: createPresenceService({
       kv,
       store: friendsStore,
@@ -138,14 +154,20 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
     prefix: '/api/rooms',
     resolveSession: sessions,
     service: createRoomsService({
-      store: drizzleRoomsStore(db),
+      store: roomsStore,
       notify: (userId, event) => registry.sendToUser(userId, event),
       friendIds: (userId) => friendsStore.acceptedFriendIds(userId),
     }),
     kv,
   });
 
-  // Próximas features (roadmap): messages, storage, calls.
+  await app.register(messagesRoutes, {
+    prefix: '/api/rooms',
+    resolveSession: sessions,
+    service: messages,
+  });
+
+  // Próximas features (roadmap): storage, calls.
 
   return app;
 }

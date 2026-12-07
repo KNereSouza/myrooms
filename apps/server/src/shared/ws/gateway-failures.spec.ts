@@ -28,6 +28,7 @@ beforeAll(async () => {
       Promise.resolve({ user: { id: 'u1', banned: false }, session: { id: 's1' } } as never),
     registry,
     presence: failing,
+    chat: { send: () => Promise.resolve(null) },
     allowedOrigins: [],
   });
   await app.listen({ port: 0, host: '127.0.0.1' });
