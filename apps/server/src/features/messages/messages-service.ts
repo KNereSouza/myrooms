@@ -30,6 +30,8 @@ export interface MessagesServiceDeps {
 
 /** Envios por pessoa em cada janela. */
 const SENDS_PER_WINDOW = 20;
+/** O aviso de "digitando" sai no máximo uma vez a cada tantos segundos, por pessoa e sala. */
+const TYPING_INTERVAL_SECONDS = 2;
 const WINDOW_SECONDS = 10;
 
 const wsError = (code: string, message: string, currentKeyVersion?: number): ServerWsEvent => ({
@@ -102,6 +104,26 @@ export function createMessagesService(deps: MessagesServiceDeps) {
       }
       deliver(saved, found.memberIds);
       return null;
+    },
+
+    async typing(userId: string, roomId: string): Promise<void> {
+      const found = await rooms.roomFor(roomId, userId);
+      if (!found) {
+        return;
+      }
+      const first = await kv.set(
+        `typing:${roomId}:${userId}`,
+        1,
+        'EX',
+        TYPING_INTERVAL_SECONDS,
+        'NX',
+      );
+      if (first !== 'OK') {
+        return;
+      }
+      for (const memberId of found.memberIds.filter((id) => id !== userId)) {
+        notify(memberId, { type: 'typing', roomId, userId });
+      }
     },
 
     async history(userId: string, rawRoomId: string, rawQuery: unknown): Promise<MessagesPage> {

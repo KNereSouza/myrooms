@@ -29,6 +29,8 @@ export interface RoomsStore {
   /** Sala vista por um membro; `null` se não é membro (ou a sala não existe). */
   detailFor(roomId: string, userId: string): Promise<RoomDetail | null>;
   listFor(userId: string): Promise<RoomSummary[]>;
+  /** Marca a sala como lida agora para o membro; `false` se não é membro. */
+  markRead(roomId: string, userId: string): Promise<boolean>;
   /** A sala e os ids dos membros, vistos por um membro; `null` se não é membro. */
   roomFor(roomId: string, userId: string): Promise<{ room: Room; memberIds: string[] } | null>;
   /**
@@ -139,6 +141,15 @@ export function drizzleRoomsStore(db: Db): RoomsStore {
           .orderBy(asc(roomKeyEnvelopes.keyVersion)),
       ]);
       return { ...toRoom(mine.room), members, keys };
+    },
+
+    async markRead(roomId, userId) {
+      const [row] = await db
+        .update(roomMembers)
+        .set({ lastReadAt: sql`now()` })
+        .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId)))
+        .returning({ userId: roomMembers.userId });
+      return row !== undefined;
     },
 
     async roomFor(roomId, userId) {

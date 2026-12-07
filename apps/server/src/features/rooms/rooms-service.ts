@@ -195,6 +195,13 @@ export function createRoomsService(deps: RoomsServiceDeps) {
       announce(actorId, { ...room, keyVersion: data.keyVersion }, memberIds, next);
     },
 
+    async markRead(userId: string, rawId: string): Promise<void> {
+      const id = uuidSchema.safeParse(rawId);
+      if (!id.success || !(await store.markRead(id.data, userId))) {
+        throw notFound();
+      }
+    },
+
     list: (userId: string): Promise<RoomSummary[]> => store.listFor(userId),
 
     open(userId: string, rawId: string): Promise<RoomDetail> {
