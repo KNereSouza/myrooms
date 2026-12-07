@@ -38,6 +38,8 @@ export interface FriendsPanelProps {
   onBlock: RowAction;
   /** Desfazer a amizade, cancelar um pedido enviado ou desbloquear. */
   onRemove: RowAction;
+  /** Abre (ou cria) a conversa com o amigo; recebe o id da **amizade**. Sem ela, não há `[conversar]`. */
+  onChat?: RowAction | undefined;
 }
 
 const PRESENCE_LABEL: Record<FriendPresence, string> = {
@@ -233,6 +235,13 @@ export function FriendsPanel(props: FriendsPanelProps) {
         <Section title="amigos" count={props.friends.length}>
           {props.friends.map((p) => (
             <Row key={p.id} person={p} presence={p.presence}>
+              {props.onChat ? (
+                <Button
+                  variant="link"
+                  label="conversar"
+                  onPress={() => run(props.onChat as RowAction, p.id)}
+                />
+              ) : null}
               {destructive(p.id, 'remove', 'desfazer')}
               {destructive(p.id, 'block', 'bloquear')}
             </Row>

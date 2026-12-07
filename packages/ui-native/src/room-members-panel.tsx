@@ -1,0 +1,133 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+import { Button } from './button';
+import { Heading } from './heading';
+import { MonoText } from './mono-text';
+import type { PersonOption } from './new-room-form';
+import { TerminalLine } from './terminal-line';
+import { spacing, usePalette } from './theme';
+
+export interface RoomMemberRow extends PersonOption {
+  owner: boolean;
+}
+
+export interface RoomMembersPanelProps {
+  members: RoomMemberRow[];
+  /** Amigos que ainda não estão na sala. */
+  candidates: PersonOption[];
+  /** Só quem criou o grupo gerencia os membros. */
+  canManage: boolean;
+  /** Troca a lista **completa** de membros. Devolve `null` se deu certo, ou o texto do erro. */
+  onChange: (memberIds: string[]) => Promise<string | null>;
+}
+
+/**
+ * Quem está na sala (mobile). Quem criou o grupo adiciona e remove; remover pede confirmação na
+ * própria linha (`tem certeza?`). Toda mudança troca a chave da sala.
+ */
+export function RoomMembersPanel({
+  members,
+  candidates,
+  canManage,
+  onChange,
+}: RoomMembersPanelProps) {
+  const palette = usePalette();
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const ids = members.map((m) => m.id);
+
+  const apply = async (next: string[]) => {
+    setBusy(true);
+    setError(await onChange(next));
+    setBusy(false);
+  };
+
+  return (
+    <View style={{ gap: spacing[4] }}>
+      <Heading level={2}>{`membros (${members.length})`}</Heading>
+      <View style={{ gap: spacing[3] }}>
+        {members.map((m) => (
+          <View
+            key={m.id}
+            style={{
+              borderLeftWidth: 2,
+              borderLeftColor: palette.border,
+              paddingLeft: spacing[3],
+              gap: spacing[2],
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
+              <MonoText style={{ flex: 1 }} numberOfLines={1}>
+                {m.name}
+              </MonoText>
+              {m.owner ? (
+                <MonoText size="xs" tone="muted">
+                  [dona]
+                </MonoText>
+              ) : null}
+            </View>
+            {canManage && !m.owner ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[4] }}>
+                {confirming === m.id ? (
+                  <>
+                    <MonoText size="xs" tone="danger">
+                      tem certeza? a chave da sala muda.
+                    </MonoText>
+                    <Button
+                      variant="link"
+                      tone="danger"
+                      label="sim"
+                      onPress={() => {
+                        setConfirming(null);
+                        void apply(ids.filter((id) => id !== m.id));
+                      }}
+                    />
+                    <Button variant="link" label="não" onPress={() => setConfirming(null)} />
+                  </>
+                ) : (
+                  <Button
+                    variant="link"
+                    label="remover"
+                    disabled={busy}
+                    onPress={() => setConfirming(m.id)}
+                  />
+                )}
+              </View>
+            ) : null}
+          </View>
+        ))}
+      </View>
+      {canManage ? (
+        <View style={{ gap: spacing[2] }}>
+          <Heading level={3}>adicionar</Heading>
+          {candidates.length === 0 ? (
+            <TerminalLine>todos os seus amigos já estão aqui.</TerminalLine>
+          ) : (
+            candidates.map((c) => (
+              <View
+                key={c.id}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}
+              >
+                <MonoText style={{ flex: 1 }} numberOfLines={1}>
+                  {c.name}
+                </MonoText>
+                <Button
+                  variant="link"
+                  label="adicionar"
+                  disabled={busy}
+                  onPress={() => void apply([...ids, c.id])}
+                />
+              </View>
+            ))
+          )}
+        </View>
+      ) : null}
+      {error ? (
+        <TerminalLine tone="danger" accessibilityRole="alert">
+          {error}
+        </TerminalLine>
+      ) : null}
+    </View>
+  );
+}
