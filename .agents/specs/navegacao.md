@@ -1,6 +1,6 @@
 # Spec: Navegação e Conta (Fase 1b do roadmap)
 
-> Status: **rascunho** (aguardando aprovação). Regra: `.agents/rules/testing-workflow.md` (TDD
+> Status: **implementada** (falta só a verificação à mão, último critério de aceite). Regra: `.agents/rules/testing-workflow.md` (TDD
 > estrito, honeycomb). Roadmap: `v0.1-roadmap.md`, Fase 1b (entra antes da Fase 2).
 
 ## Objetivo
@@ -276,12 +276,33 @@ Reset de identidade (N2); log de acessos com histórico (só as sessões **ativa
 em aparelho novo; geolocalização por IP; edição de nome/foto; 2FA; notificações push; qualquer tela
 de sala, chat ou chamada (Fases 2 a 4); navegação do admin web.
 
+## Onde estão os testes
+
+| Linhas | Arquivo |
+| ------ | ------- |
+| 1 a 13 | `apps/server/src/features/account/account-sessions.int.spec.ts` (e `account-service.spec.ts`, `auth/routes.spec.ts` para o IP) |
+| 14 a 17 | `apps/server/src/features/account/session-revoke-ws.int.spec.ts` (e `shared/ws/connection-registry.spec.ts`, `gateway-failures.spec.ts`) |
+| 18 a 24 | `apps/server/src/features/users/vault.int.spec.ts` (e `users-service.spec.ts`) |
+| 25 a 28 | `packages/crypto-core/src/change-passphrase.spec.ts` |
+| 29 a 31 | `packages/client-core/src/navigation.spec.ts` |
+| 32 a 36 | `packages/client-core/src/device-label.spec.ts` (user-agents reais gravados no banco) |
+| 37 a 39 | `packages/client-core/src/sessions-store.spec.ts`, `account-api.spec.ts` |
+| 40 a 42 | `packages/client-core/src/preferences.spec.ts` |
+| 43 a 45 | `packages/client-core/src/idle-presence.spec.ts` |
+| Troca de frase (cliente) | `packages/client-core/src/change-vault-flow.spec.ts`, `shared-types/src/account-messages.spec.ts` |
+| Sessão encerrada derruba a conexão do cliente | `packages/client-core/src/realtime.spec.ts` (`onEnded`, 4401 e 4403) |
+| 46 a 50 | stories (`packages/ui`: `AppShell`, `NavItem`, `SessionsList`, `ChangePassphraseForm`; `packages/ui-native`: `Abas`, `Conta`, `Sessoes*`, `TrocarFraseSenha`) com o addon a11y em modo `error` |
+
+Mutação provada em cada fase (quebrar a regra e ver o teste falhar); o resumo está no PR de cada passo.
+As telas dos apps (desktop e mobile) só ligam stores e API aos componentes do design system; a lógica
+que decide algo está no `client-core` e é testada ali.
+
 ## Critérios de aceite
 
-- [ ] Todas as linhas 1 a 45 têm teste; 46 a 50 verificadas nas stories e à mão.
-- [ ] Cobertura não caiu abaixo do piso de nenhum pacote (e os pisos sobem se a cobertura subir).
-- [ ] `api.md`, `security-e2ee.md`, `e2ee-protocol`, `design-system.md` atualizados.
-- [ ] Roadmap: Fase 1b marcada no PR que entrega cada item.
+- [x] Todas as linhas 1 a 45 têm teste (mapa acima); 46 a 50 têm story (verificação visual à mão fica no último item).
+- [x] Cobertura não caiu abaixo do piso de nenhum pacote; subiram: server 96/96/93/92, `client-core` 99/98, `shared-types` 90/96.
+- [x] `api.md`, `security-e2ee.md`, `e2ee-protocol`, `design-system.md` atualizados.
+- [x] Roadmap: Fase 1b marcada no PR que entrega cada item.
 - [ ] Verificado à mão, um aparelho por vez: no desktop e no celular, navegar por todos os destinos;
       com duas sessões da mesma conta, ver as duas na lista, encerrar uma e vê-la cair na hora; trocar
       a frase-senha num aparelho e desbloquear o outro com a nova.

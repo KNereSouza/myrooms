@@ -16,6 +16,7 @@ Base local: `http://localhost:3000`. Tudo responde JSON (`content-type: applicat
 | GET    | `/auth/desktop.js`     | —                   | Script da página acima (a CSP não aceita script inline)  | `features/auth`    |
 | GET    | `/api/users/me`        | sessão              | `200 Me` (`meSchema`: perfil + cofre)                    | `features/users` |
 | POST   | `/api/users/me/keys`   | sessão              | `uploadKeysInputSchema` → `204`; `409` se já houver chaves | `features/users` |
+| PUT    | `/api/users/me/vault`  | sessão              | `changeVaultInputSchema` → `204`; troca a frase-senha (só o cofre) | `features/users` |
 | GET    | `/api/admin/allowlist` | sessão + admin      | `200 AllowedEmail[]` (mais recentes primeiro)            | `features/admin`   |
 | POST   | `/api/admin/allowlist` | sessão + admin      | `createAllowedEmailInputSchema` → `201 AllowedEmail`     | `features/admin`   |
 | DELETE | `/api/admin/allowlist/:id` | sessão + admin  | `204`                                                    | `features/admin`   |
@@ -155,6 +156,20 @@ Ordem: a atual primeiro, depois por `lastSeenAt` (mais recente antes). Expiradas
 | 404 | `DELETE :id` de sessão inexistente, mal formada **ou de outra pessoa** (`NOT_FOUND`, igual nos três) |
 | 409 | `DELETE :id` da sessão do próprio cookie (`CANNOT_REVOKE_CURRENT`): para sair, use o sign-out |
 
+### `PUT /api/users/me/vault`
+
+Troca da frase-senha. Corpo **estrito**: `{ currentEncryptedPrivateKey, encryptedPrivateKey, keySalt,
+keyParams }`; a chave pública não faz parte e qualquer campo a mais é recusado. Gerado no cliente
+por `changePassphrase` (`@myrooms/crypto-core`).
+
+| Status | Quando |
+| ------ | ------ |
+| 204 | Cofre trocado (a chave pública fica igual) |
+| 400 | `VALIDATION_ERROR` (corpo inválido ou com campo a mais); `INVALID_KEYS` (custo do KDF < 600.000, salt fora de 16–64 bytes, cofre de tamanho implausível) |
+| 401 / 403 | Sem sessão / banido |
+| 409 | `KEYS_NOT_SET` (ainda sem cofre); `VAULT_CHANGED` (`currentEncryptedPrivateKey` não é mais o cofre gravado: outro aparelho trocou antes) |
+| 429 | Mais de 5 tentativas por minuto |
+
 ### `/api/admin/allowlist`
 
 Quem pode **criar conta**. Remover um e-mail tira o convite, mas **não** apaga nem bane uma conta
@@ -205,8 +220,9 @@ Códigos de fechamento:
 
 | Código | Motivo                                    |
 | ------ | ----------------------------------------- |
-| 4401   | `UNAUTHORIZED`: sem sessão                |
-| 4403   | `ORIGIN_NOT_ALLOWED` ou `BANNED`          |
+| 4401   | `UNAUTHORIZED`: sem sessão no handshake   |
+| 4401   | `SESSION_REVOKED`: a sessão do socket foi encerrada (`DELETE /api/account/sessions`); o cliente vai ao login, sem reconectar |
+| 4403   | `ORIGIN_NOT_ALLOWED` ou `BANNED`. `BANNED` também é enviado, na hora, aos sockets abertos de quem um admin acabou de banir |
 
 O cliente pode enviar logo após o `open`: o server guarda as mensagens que chegam durante a
 validação da sessão e as processa em ordem quando ela termina.
