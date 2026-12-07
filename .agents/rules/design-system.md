@@ -119,6 +119,11 @@ Autenticação: `AuthLayout`, `LoginPanel`, `RegisterPanel`, `PassphraseSetupFor
 Navegação (web): `AppShell` (barra lateral fixa + área principal), `NavItem` (link com `aria-current` e `Badge`),
 `Badge`, `SubNav` (seções da Conta) e `PresenceChip` (presença própria + aviso de conexão). Conta: `SessionsList`
 (encerrar com `tem certeza?` na própria linha; a sessão atual é marcada em texto) e `ChangePassphraseForm`.
+Salas e chat (web): `RoomList` (salas com presença em texto nas DMs e não lidas `[3]`/`[99+]`), `ChatPanel`
+(título, estados abrindo/pronta/sem como abrir/erro), `MessageList` (região `log`: as próprias à direita com `você` e borda `fg`,
+`enviando...`, `[falhou]` + `[tentar de novo]`, "digitando...", histórico por rolagem), `Composer` (`Enter` envia, `Shift+Enter`
+quebra a linha, contador `n/4000`), `NewRoomForm` e `RoomMembersPanel` (remover com `tem certeza?`). Lógica pura em `chat-format`
+(`unreadLabel`, `messageTime`, `composerState`, `isSendKey`).
 O catálogo vivo é o Storybook. Via MCP, liste e consulte antes de criar algo novo.
 
 **Mobile (`@myrooms/ui-native`):** `Wordmark`, `Intro`, `Backdrop`, `CipherRain`, `Frosted`, `AuthLayout`, `LoginPanel`, `RegisterPanel`,
