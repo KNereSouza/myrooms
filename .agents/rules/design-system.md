@@ -124,6 +124,9 @@ Salas e chat (web): `RoomList` (salas com presença em texto nas DMs e não lida
 `enviando...`, `[falhou]` + `[tentar de novo]`, "digitando...", histórico por rolagem), `Composer` (`Enter` envia, `Shift+Enter`
 quebra a linha, contador `n/4000`), `NewRoomForm` e `RoomMembersPanel` (remover com `tem certeza?`). Lógica pura em `chat-format`
 (`unreadLabel`, `messageTime`, `composerState`, `isSendKey`).
+Salas e chat (mobile, `@myrooms/ui-native`): `RoomList`, `ChatPanel` (com `KeyboardAvoidingView`: o teclado empurra o compositor),
+`MessageList` (lista invertida; anuncia mensagem nova a leitores de tela), `Composer` (o `return` quebra a linha; `[enviar]` envia),
+`NewRoomForm` e `RoomMembersPanel` (remover com `tem certeza?` na própria linha). A formatação pura (`chat-format`) espelha a do web.
 O catálogo vivo é o Storybook. Via MCP, liste e consulte antes de criar algo novo.
 
 **Mobile (`@myrooms/ui-native`):** `Wordmark`, `Intro`, `Backdrop`, `CipherRain`, `Frosted`, `AuthLayout`, `LoginPanel`, `RegisterPanel`,

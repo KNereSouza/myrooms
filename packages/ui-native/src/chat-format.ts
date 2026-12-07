@@ -1,0 +1,45 @@
+/**
+ * Formatação do chat. Espelha `chat-format` do `@myrooms/ui` (o design system não importa domínio
+ * nem o outro pacote): mantenha os dois iguais.
+ */
+
+/** Limite do texto de uma mensagem (o mesmo do protocolo: 4.000 caracteres). */
+export const MESSAGE_LIMIT = 4000;
+
+/** Rótulo do contador de não lidas: nada para zero, `99+` a partir de 99 (o servidor para em 99). */
+export function unreadLabel(count: number): string | null {
+  if (count <= 0) {
+    return null;
+  }
+  return count >= 99 ? '99+' : String(count);
+}
+
+/** Hora e minuto locais (`09:05`) de uma data ISO. */
+export function messageTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return '--:--';
+  }
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
+/** Caracteres (pontos de código), como o limite do protocolo conta. */
+export function charCount(text: string): number {
+  return [...text].length;
+}
+
+export interface ComposerState {
+  count: number;
+  over: boolean;
+  blank: boolean;
+  canSend: boolean;
+}
+
+/** O que o compositor pode fazer com o texto atual. */
+export function composerState(text: string, limit: number = MESSAGE_LIMIT): ComposerState {
+  const count = charCount(text);
+  const over = count > limit;
+  const blank = text.trim() === '';
+  return { count, over, blank, canSend: !(over || blank) };
+}
