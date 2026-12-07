@@ -1,7 +1,7 @@
 /**
- * Feature `rooms` — ainda não implementada (v0.1 scaffold).
- * Escopo: ver .agents/specs/v0.1-core.md.
- * Para implementar, siga .agents/skills/create-feature/SKILL.md.
- * Contrato público: tudo o que outras partes do app precisarem deve ser exportado SOMENTE por aqui.
+ * Feature `rooms`: DMs e grupos com a RoomKey selada por membro e por versão (spec `salas-chat.md`).
+ * Contrato público: tudo o que outras partes do app precisarem sai SOMENTE por aqui.
  */
-export {};
+export { createRoomsService, type RoomsService } from './rooms-service';
+export { drizzleRoomsStore, type RoomsStore } from './rooms-store';
+export { type RoomsRoutesOptions, roomsRoutes } from './routes';

@@ -16,6 +16,7 @@ import {
   drizzleFriendsStore,
   friendsRoutes,
 } from './features/friends/index';
+import { createRoomsService, drizzleRoomsStore, roomsRoutes } from './features/rooms/index';
 import { createStorageService } from './features/storage/index';
 import { createUsersService, drizzleUsersStore, usersRoutes } from './features/users/index';
 import type { Db } from './shared/db/index';
@@ -133,7 +134,18 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
     kv,
   });
 
-  // Próximas features (roadmap): rooms, messages, storage, calls.
+  await app.register(roomsRoutes, {
+    prefix: '/api/rooms',
+    resolveSession: sessions,
+    service: createRoomsService({
+      store: drizzleRoomsStore(db),
+      notify: (userId, event) => registry.sendToUser(userId, event),
+      friendIds: (userId) => friendsStore.acceptedFriendIds(userId),
+    }),
+    kv,
+  });
+
+  // Próximas features (roadmap): messages, storage, calls.
 
   return app;
 }
