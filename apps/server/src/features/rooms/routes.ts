@@ -37,5 +37,10 @@ export const roomsRoutes: FastifyPluginCallback<RoomsRoutesOptions> = (app, opts
     return reply.status(204).send();
   });
 
+  app.put<{ Params: { id: string } }>('/:id/read', async (request, reply) => {
+    await opts.service.markRead(sessionUserId(request), request.params.id);
+    return reply.status(204).send();
+  });
+
   done();
 };

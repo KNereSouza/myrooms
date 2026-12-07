@@ -125,9 +125,11 @@ export const wsGateway: FastifyPluginAsync<WsGatewayOptions> = async (app, opts)
           }
           return;
         }
-        default:
-          // Features ainda não implementadas (rooms, messages, presence) — ver v0.1-core.md.
-          send({ type: 'error', code: 'NOT_IMPLEMENTED', message: event.type });
+        case 'typing':
+          await opts.chat
+            .typing(userId, event.roomId)
+            .catch((err: unknown) => request.log.warn({ err }, 'ws: falha ao avisar digitação'));
+          return;
       }
     };
     // Uma mensagem por vez, na ordem em que chegaram: o `pong` só sai depois de tudo o que veio
