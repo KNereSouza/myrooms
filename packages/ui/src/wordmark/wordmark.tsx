@@ -9,7 +9,7 @@ import { type CSSProperties, type HTMLAttributes, useEffect, useState } from 're
 import { cx } from '../lib/cx';
 
 export type WordmarkMode = 'reveal' | 'loop' | 'static';
-export type WordmarkSize = 'sm' | 'md' | 'lg';
+export type WordmarkSize = 'xs' | 'sm' | 'md' | 'lg';
 
 export interface WordmarkProps extends HTMLAttributes<HTMLDivElement> {
   /**
@@ -25,6 +25,7 @@ export interface WordmarkProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const SIZE: Record<WordmarkSize, string> = {
+  xs: 'text-[0.4rem]',
   sm: 'text-2xs',
   md: 'text-2xs sm:text-xs md:text-sm',
   lg: 'text-xs sm:text-sm md:text-lg lg:text-xl',

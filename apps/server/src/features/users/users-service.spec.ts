@@ -34,6 +34,14 @@ function memoryStore(): UsersStore & { saved: Map<string, UploadKeysInput> } {
       saved.set(userId, value);
       return Promise.resolve(true);
     },
+    replaceVault: (userId, expected, next) => {
+      const current = saved.get(userId);
+      if (!current || current.encryptedPrivateKey !== expected) {
+        return Promise.resolve(false);
+      }
+      saved.set(userId, { ...current, ...next });
+      return Promise.resolve(true);
+    },
   };
 }
 
@@ -98,5 +106,55 @@ describe('users-service.getMe', () => {
     await expect(createUsersService({ users: memoryStore() }).getMe('x')).rejects.toMatchObject({
       status: 404,
     });
+  });
+});
+
+describe('users-service.changeVault', () => {
+  it('usuário inexistente: 404', async () => {
+    const service = createUsersService({ users: memoryStore() });
+
+    const body = {
+      currentEncryptedPrivateKey: keys.encryptedPrivateKey,
+      encryptedPrivateKey: keys.encryptedPrivateKey,
+      keySalt: keys.keySalt,
+      keyParams: keys.keyParams,
+    };
+
+    await expect(service.changeVault('ninguem', body)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('troca o cofre e mantém a chave pública', async () => {
+    const store = memoryStore();
+    const service = createUsersService({ users: store });
+    await service.uploadKeys('u1', keys);
+    const next = await createIdentityBundle('outra-frase-senha-boa');
+
+    await service.changeVault('u1', {
+      currentEncryptedPrivateKey: keys.encryptedPrivateKey,
+      encryptedPrivateKey: next.upload.encryptedPrivateKey,
+      keySalt: next.upload.keySalt,
+      keyParams: next.upload.keyParams,
+    });
+
+    expect(store.saved.get('u1')).toMatchObject({
+      publicKey: keys.publicKey,
+      encryptedPrivateKey: next.upload.encryptedPrivateKey,
+    });
+  });
+
+  it('cofre atual diferente do informado: VAULT_CHANGED (409)', async () => {
+    const service = createUsersService({ users: memoryStore() });
+    await service.uploadKeys('u1', keys);
+    const next = await createIdentityBundle('outra-frase-senha-boa');
+
+    const attempt = service.changeVault('u1', {
+      currentEncryptedPrivateKey: next.upload.encryptedPrivateKey,
+      encryptedPrivateKey: next.upload.encryptedPrivateKey,
+      keySalt: next.upload.keySalt,
+      keyParams: next.upload.keyParams,
+    });
+
+    await expect(attempt).rejects.toBeInstanceOf(HttpError);
+    await expect(attempt).rejects.toMatchObject({ status: 409, code: 'VAULT_CHANGED' });
   });
 });

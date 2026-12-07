@@ -16,6 +16,7 @@ Base local: `http://localhost:3000`. Tudo responde JSON (`content-type: applicat
 | GET    | `/auth/desktop.js`     | —                   | Script da página acima (a CSP não aceita script inline)  | `features/auth`    |
 | GET    | `/api/users/me`        | sessão              | `200 Me` (`meSchema`: perfil + cofre)                    | `features/users` |
 | POST   | `/api/users/me/keys`   | sessão              | `uploadKeysInputSchema` → `204`; `409` se já houver chaves | `features/users` |
+| PUT    | `/api/users/me/vault`  | sessão              | `changeVaultInputSchema` → `204`; troca a frase-senha (só o cofre) | `features/users` |
 | GET    | `/api/admin/allowlist` | sessão + admin      | `200 AllowedEmail[]` (mais recentes primeiro)            | `features/admin`   |
 | POST   | `/api/admin/allowlist` | sessão + admin      | `createAllowedEmailInputSchema` → `201 AllowedEmail`     | `features/admin`   |
 | DELETE | `/api/admin/allowlist/:id` | sessão + admin  | `204`                                                    | `features/admin`   |
@@ -154,6 +155,20 @@ Ordem: a atual primeiro, depois por `lastSeenAt` (mais recente antes). Expiradas
 | 401 | Sem sessão |
 | 404 | `DELETE :id` de sessão inexistente, mal formada **ou de outra pessoa** (`NOT_FOUND`, igual nos três) |
 | 409 | `DELETE :id` da sessão do próprio cookie (`CANNOT_REVOKE_CURRENT`): para sair, use o sign-out |
+
+### `PUT /api/users/me/vault`
+
+Troca da frase-senha. Corpo **estrito**: `{ currentEncryptedPrivateKey, encryptedPrivateKey, keySalt,
+keyParams }`; a chave pública não faz parte e qualquer campo a mais é recusado. Gerado no cliente
+por `changePassphrase` (`@myrooms/crypto-core`).
+
+| Status | Quando |
+| ------ | ------ |
+| 204 | Cofre trocado (a chave pública fica igual) |
+| 400 | `VALIDATION_ERROR` (corpo inválido ou com campo a mais); `INVALID_KEYS` (custo do KDF < 600.000, salt fora de 16–64 bytes, cofre de tamanho implausível) |
+| 401 / 403 | Sem sessão / banido |
+| 409 | `KEYS_NOT_SET` (ainda sem cofre); `VAULT_CHANGED` (`currentEncryptedPrivateKey` não é mais o cofre gravado: outro aparelho trocou antes) |
+| 429 | Mais de 5 tentativas por minuto |
 
 ### `/api/admin/allowlist`
 

@@ -19,6 +19,15 @@ Consequências práticas:
 - Proibido persistir RoomKey/chave privada em claro em **qualquer** lugar: banco, Valkey, logs, S3, `localStorage`, AsyncStorage. Em memória apenas (stores Zustand não persistidas). No mobile, se precisar cache, use `expo-secure-store`.
 - Toda cifragem/decifragem usa **somente** `@myrooms/crypto-core`. Proibido implementar criptografia ad-hoc em app.
 
+### 1.1 Troca de frase-senha
+
+`PUT /api/users/me/vault` troca só o cofre (`encrypted_private_key`, `key_salt`, `key_params`). A
+chave pública **nunca** muda por essa rota (o corpo é estrito e a recusa se vier). O servidor confere
+o cofre novo com `validateKeyUpload` contra a chave pública já gravada e só grava se o cofre atual
+ainda for o informado em `currentEncryptedPrivateKey` (comparação atômica no `UPDATE`): outro
+aparelho que trocou antes causa `409 VAULT_CHANGED`. Limite de 5 tentativas por minuto por usuário.
+A frase (atual e nova) e as chaves continuam só no cliente.
+
 ## 2. Mídia (LiveKit)
 
 - E2EE de mídia via *Insertable Streams* (`ExternalE2EEKeyProvider` do `livekit-client`), com chave derivada da RoomKey. O SFU nunca tem a chave.

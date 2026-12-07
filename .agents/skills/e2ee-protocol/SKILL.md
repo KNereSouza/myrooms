@@ -63,6 +63,18 @@ const me = await api.fetchMe();                  // GET /api/users/me: cofre + k
 const privateKey = await c.unlockIdentity(passphrase, me); // falha = frase-senha errada
 ```
 
+### Trocar a frase-senha
+```ts
+const me = await api.fetchMe();
+// Lança PassphraseChangeError: WRONG_CURRENT | WEAK_NEW | SAME_AS_CURRENT (message pronta para a tela).
+const next = await c.changePassphrase({ current, next: nova, vault: me });
+await api.changeVault(next); // PUT /api/users/me/vault; 409 VAULT_CHANGED se outro aparelho trocou antes
+```
+Só o cofre é re-cifrado (salt novo, KEK nova, parâmetros atuais). **A chave privada e a pública não
+mudam**, então os envelopes das RoomKeys continuam válidos e nenhum outro aparelho precisa de nada:
+todos abrem o cofre novo com a frase nova. O corpo do `PUT` é estrito (sem `publicKey`) e leva
+`currentEncryptedPrivateKey`, que o servidor compara com o cofre gravado antes de trocar.
+
 ### Criar sala / adicionar membro
 ```ts
 const roomKey = await c.generateAesKey();

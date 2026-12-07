@@ -17,14 +17,27 @@ export interface RealtimeOptions {
   onEvent: (event: ServerWsEvent) => void;
   /** `true` ao abrir, `false` ao cair ou parar. */
   onConnection: (up: boolean) => void;
+  /**
+   * O servidor encerrou a conexão **de vez**: a sessão acabou (`session`, 4401: foi encerrada em
+   * outro aparelho) ou a conta foi banida (`banned`, 4403). Não reconectamos; o app vai ao login.
+   */
+  onEnded?: (reason: 'session' | 'banned') => void;
 }
 
 /** O servidor expira a presença em 60 s sem `ping`: mandamos a cada 25 s. */
 const PING_MS = 25_000;
 const BACKOFF_BASE_MS = 1000;
 const BACKOFF_MAX_MS = 30_000;
-/** Fechamento do servidor para usuário banido: tentar de novo não adianta. */
+/** Fechamentos do servidor que não se resolvem tentando de novo. */
+const CLOSE_SESSION_ENDED = 4401;
 const CLOSE_BANNED = 4403;
+
+function endedReason(code: number | undefined): 'session' | 'banned' | null {
+  if (code === CLOSE_SESSION_ENDED) {
+    return 'session';
+  }
+  return code === CLOSE_BANNED ? 'banned' : null;
+}
 
 /**
  * Conexão em tempo real do app (`/ws`). Vive no **processo main**, porque o cookie de sessão só
@@ -101,8 +114,10 @@ export function createRealtime(opts: RealtimeOptions) {
       socket = null;
       clearTimers();
       setUp(false);
-      if (code === CLOSE_BANNED) {
+      const ended = endedReason(code);
+      if (ended) {
         running = false;
+        opts.onEnded?.(ended);
       }
       if (running) {
         scheduleRetry();

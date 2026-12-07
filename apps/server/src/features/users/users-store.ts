@@ -11,6 +11,17 @@ export interface UsersStore {
   findMe(userId: string): Promise<MeRecord | null>;
   /** Grava as chaves só se o usuário ainda não tiver nenhuma. Retorna `false` se já tinha. */
   setKeysIfEmpty(userId: string, keys: UploadKeysInput): Promise<boolean>;
+  /**
+   * Troca o cofre (frase-senha nova) só se o cofre atual ainda for `expected`. Retorna `false` se
+   * mudou no meio (outro aparelho trocou antes). A chave pública nunca é tocada.
+   */
+  replaceVault(userId: string, expected: string, next: Vault): Promise<boolean>;
+}
+
+export interface Vault {
+  encryptedPrivateKey: string;
+  keySalt: string;
+  keyParams: string;
 }
 
 /**
@@ -49,6 +60,18 @@ export function drizzleUsersStore(db: Db): UsersStore {
           keyParams: keys.keyParams,
         })
         .where(and(eq(u.id, userId), isNull(u.publicKey)))
+        .returning({ id: u.id });
+      return updated.length > 0;
+    },
+    async replaceVault(userId, expected, next) {
+      const updated = await db
+        .update(u)
+        .set({
+          encryptedPrivateKey: next.encryptedPrivateKey,
+          keySalt: next.keySalt,
+          keyParams: next.keyParams,
+        })
+        .where(and(eq(u.id, userId), eq(u.encryptedPrivateKey, expected)))
         .returning({ id: u.id });
       return updated.length > 0;
     },

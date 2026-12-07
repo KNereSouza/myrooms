@@ -22,12 +22,22 @@ const bridge: MyroomsBridge = {
     respond: (id, action) => ipcRenderer.invoke(IPC.friendsRespond, id, action),
     remove: (id) => ipcRenderer.invoke(IPC.friendsRemove, id),
   },
+  account: {
+    listSessions: () => ipcRenderer.invoke(IPC.accountSessions),
+    revokeSession: (id) => ipcRenderer.invoke(IPC.accountRevokeSession, id),
+    revokeOthers: () => ipcRenderer.invoke(IPC.accountRevokeOthers),
+    changeVault: (input) => ipcRenderer.invoke(IPC.accountChangeVault, input),
+  },
+  system: {
+    idleSeconds: () => ipcRenderer.invoke(IPC.systemIdleSeconds),
+  },
   realtime: {
     start: () => ipcRenderer.invoke(IPC.realtimeStart),
     stop: () => ipcRenderer.invoke(IPC.realtimeStop),
     setPresence: (status) => ipcRenderer.invoke(IPC.realtimeSetPresence, status),
     onEvent: (cb) => subscribe(IPC.realtimeEvent, cb),
     onConnection: (cb) => subscribe(IPC.realtimeConnection, cb),
+    onEnded: (cb) => subscribe(IPC.realtimeEnded, cb),
   },
   media: {
     getSources: (options) => ipcRenderer.invoke(IPC.getSources, options),

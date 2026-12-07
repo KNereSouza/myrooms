@@ -1,9 +1,9 @@
 import { AccountCard as AccountCardView } from '@myrooms/ui';
 import { useSession } from '../../shared/api/index';
-import { useSignOut } from './use-sign-out';
+import { useSignOut } from '../auth/index';
 
-/** Quem está logado neste aparelho (cartão do design system) + saída. */
-export function AccountCard() {
+/** Quem está logado neste aparelho + saída. */
+export function ProfileSection() {
   const { user } = useSession();
   const signOut = useSignOut();
   if (!user) {
