@@ -33,8 +33,11 @@ export interface ChatSelf {
 
 export interface ChatDeps {
   api: RoomsApi;
-  /** Envia pelo WebSocket. `false` se não há conexão (nada foi enviado). */
-  send(event: ClientWsEvent): boolean;
+  /**
+   * Envia pelo WebSocket. `false` se não há conexão (nada foi enviado). Pode ser assíncrono (no
+   * desktop o socket vive no processo main, atrás de um IPC).
+   */
+  send(event: ClientWsEvent): boolean | Promise<boolean>;
   self(): ChatSelf | null;
   /** UUID novo (o id da mensagem é escolhido pelo cliente). Padrão: `crypto.randomUUID`. */
   uuid?: () => string;
@@ -255,7 +258,10 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
       }
       const context = { roomId: p.roomId, keyVersion: detail.keyVersion, senderId: self.id };
       const payload = await encryptMessage(key, context, p.text);
-      const sent = deps.send({
+      // Entra na fila **antes** de enviar: com o socket atrás de um IPC, o ack pode chegar antes da
+      // resposta do envio, e a fila precisa já ter o id para o ack tirá-lo.
+      unacked.push(id);
+      const sent = await deps.send({
         type: 'message.send',
         id,
         roomId: p.roomId,
@@ -263,9 +269,7 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
         ciphertext: payload.ciphertext,
         iv: payload.iv,
       });
-      if (sent) {
-        unacked.push(id);
-      } else {
+      if (!sent) {
         fail(id, OFFLINE);
       }
     };
@@ -547,7 +551,7 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
           return;
         }
         lastTypingSent.set(roomId, now);
-        deps.send({ type: 'typing', roomId });
+        void deps.send({ type: 'typing', roomId });
       },
 
       async changeMembers(roomId, members) {

@@ -1,4 +1,4 @@
-import type { ApiResult } from '@myrooms/client-core';
+import type { ApiResult, RoomsApi } from '@myrooms/client-core';
 
 /** Contrato do IPC bridge exposto em `window.myrooms` pelo preload. */
 export interface CaptureSource {
@@ -67,6 +67,8 @@ export interface MyroomsBridge {
     /** `DELETE /api/friends/:id`: desfaz, cancela o pedido ou desbloqueia. */
     remove(id: string): Promise<ApiResult<null>>;
   };
+  /** `/api/rooms/*`: salas, histórico e leitura. Só envelopes e mensagens cifradas passam por aqui. */
+  rooms: RoomsApi;
   account: {
     /** `GET /api/account/sessions`: sessões ativas (a atual primeiro). Nunca traz token. */
     listSessions(): Promise<ApiResult<import('@myrooms/shared-types').AccountSession[] | null>>;
@@ -86,6 +88,8 @@ export interface MyroomsBridge {
     start(): Promise<void>;
     stop(): Promise<void>;
     setPresence(status: import('@myrooms/shared-types').SettablePresence): Promise<void>;
+    /** Envia `message.send` ou `typing`. `false` se não há conexão aberta (nada foi enviado). */
+    send(event: import('@myrooms/shared-types').ClientWsEvent): Promise<boolean>;
     onEvent(cb: (event: import('@myrooms/shared-types').ServerWsEvent) => void): () => void;
     onConnection(cb: (up: boolean) => void): () => void;
     /** O servidor encerrou de vez: sessão encerrada em outro aparelho ou conta banida. */
@@ -111,9 +115,16 @@ export const IPC = {
   friendsRequest: 'friends:request',
   friendsRespond: 'friends:respond',
   friendsRemove: 'friends:remove',
+  roomsList: 'rooms:list',
+  roomsOpen: 'rooms:open',
+  roomsCreate: 'rooms:create',
+  roomsChangeMembers: 'rooms:change-members',
+  roomsMarkRead: 'rooms:mark-read',
+  roomsHistory: 'rooms:history',
   realtimeStart: 'realtime:start',
   realtimeStop: 'realtime:stop',
   realtimeSetPresence: 'realtime:set-presence',
+  realtimeSend: 'realtime:send',
   realtimeEvent: 'realtime:event',
   realtimeConnection: 'realtime:connection',
   realtimeEnded: 'realtime:ended',

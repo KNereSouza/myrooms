@@ -137,19 +137,21 @@ function fakeApi() {
   };
 }
 
-function setup(over: { self?: ChatDeps['self'] } = {}) {
+function setup(over: { self?: ChatDeps['self']; send?: ChatDeps['send'] } = {}) {
   const api = fakeApi();
   const sent: ClientWsEvent[] = [];
   const net = { up: true };
   const store = createChatStore({
     api,
-    send: (event) => {
-      if (!net.up) {
-        return false;
-      }
-      sent.push(event);
-      return true;
-    },
+    send:
+      over.send ??
+      ((event) => {
+        if (!net.up) {
+          return false;
+        }
+        sent.push(event);
+        return true;
+      }),
     self: over.self ?? (() => ({ id: me.id, publicKey: me.publicKey, privateKey: me.privateKey })),
     uuid,
   });
@@ -160,8 +162,12 @@ function setup(over: { self?: ChatDeps['self'] } = {}) {
 }
 
 /** Abre a sala com a RoomKey v1 e devolve a chave (para cifrar mensagens de teste). */
-async function openedRoom(history: EncryptedMessage[] = [], nextBefore: string | null = null) {
-  const t = setup();
+async function openedRoom(
+  history: EncryptedMessage[] = [],
+  nextBefore: string | null = null,
+  deps: { send?: ChatDeps['send'] } = {},
+) {
+  const t = setup(deps);
   const key = await generateAesKey();
   t.api.open.mockResolvedValue({ ok: true, data: await detail(me, [{ version: 1, key }]) });
   t.api.list.mockResolvedValue({ ok: true, data: [summary()] });
@@ -470,6 +476,53 @@ describe('64 a 66. enviar', () => {
     await pending;
 
     expect(t.sent[0]).toMatchObject({ id: failed?.id, roomId: ROOM });
+  });
+
+  it('envio assíncrono (IPC do desktop): o ack que chega antes da resposta do envio não embaralha a fila', async () => {
+    const releases: Array<(ok: boolean) => void> = [];
+    const wire: ClientWsEvent[] = [];
+    const t = await openedRoom([], null, {
+      send: (event) => {
+        wire.push(event);
+        return new Promise<boolean>((resolve) => releases.push(resolve));
+      },
+    });
+
+    const first = t.state().send(ROOM, 'um');
+    await vi.waitFor(() => expect(wire).toHaveLength(1));
+    const one = wire[0] as Extract<ClientWsEvent, { type: 'message.send' }>;
+    // O ack (message.new) chega ANTES de o envio devolver a resposta.
+    await t.state().handleEvent({
+      type: 'message.new',
+      message: {
+        ...one,
+        senderId: 'me',
+        attachmentKey: null,
+        attachmentMetaEncrypted: null,
+        createdAt: at(5),
+      },
+    });
+    releases[0]?.(true);
+    await first;
+
+    const second = t.state().send(ROOM, 'dois');
+    await vi.waitFor(() => expect(wire).toHaveLength(2));
+    releases[1]?.(true);
+    await second;
+    await t.state().handleEvent({ type: 'error', code: 'RATE_LIMITED', message: 'x' });
+
+    expect(t.view()?.messages.map((m) => m.status)).toEqual(['sent', 'failed']);
+  });
+
+  it('envio assíncrono que devolve false: "failed" como no envio síncrono', async () => {
+    const t = await openedRoom([], null, { send: () => Promise.resolve(false) });
+
+    await t.state().send(ROOM, 'oi');
+
+    expect(t.view()?.messages[0]).toMatchObject({
+      status: 'failed',
+      error: expect.stringMatching(/sem conexão/),
+    });
   });
 
   it('a conexão cair com envio pendente o marca "failed"; o message.new depois o corrige (linha 41)', async () => {

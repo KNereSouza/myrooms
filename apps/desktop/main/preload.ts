@@ -22,6 +22,14 @@ const bridge: MyroomsBridge = {
     respond: (id, action) => ipcRenderer.invoke(IPC.friendsRespond, id, action),
     remove: (id) => ipcRenderer.invoke(IPC.friendsRemove, id),
   },
+  rooms: {
+    list: () => ipcRenderer.invoke(IPC.roomsList),
+    open: (id) => ipcRenderer.invoke(IPC.roomsOpen, id),
+    create: (input) => ipcRenderer.invoke(IPC.roomsCreate, input),
+    changeMembers: (id, input) => ipcRenderer.invoke(IPC.roomsChangeMembers, id, input),
+    markRead: (id) => ipcRenderer.invoke(IPC.roomsMarkRead, id),
+    history: (id, query) => ipcRenderer.invoke(IPC.roomsHistory, id, query),
+  },
   account: {
     listSessions: () => ipcRenderer.invoke(IPC.accountSessions),
     revokeSession: (id) => ipcRenderer.invoke(IPC.accountRevokeSession, id),
@@ -35,6 +43,7 @@ const bridge: MyroomsBridge = {
     start: () => ipcRenderer.invoke(IPC.realtimeStart),
     stop: () => ipcRenderer.invoke(IPC.realtimeStop),
     setPresence: (status) => ipcRenderer.invoke(IPC.realtimeSetPresence, status),
+    send: (event) => ipcRenderer.invoke(IPC.realtimeSend, event),
     onEvent: (cb) => subscribe(IPC.realtimeEvent, cb),
     onConnection: (cb) => subscribe(IPC.realtimeConnection, cb),
     onEnded: (cb) => subscribe(IPC.realtimeEnded, cb),

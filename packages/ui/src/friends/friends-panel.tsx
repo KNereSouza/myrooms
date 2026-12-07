@@ -43,6 +43,8 @@ export interface FriendsPanelProps {
   onBlock: RowAction;
   /** Desfazer a amizade, cancelar um pedido enviado ou desbloquear. */
   onRemove: RowAction;
+  /** Abre (ou cria) a conversa com o amigo; recebe o id do **usuário**. Sem ela, não há `[conversar]`. */
+  onChat?: RowAction | undefined;
 }
 
 const PRESENCE_LABEL: Record<FriendPresence, string> = {
@@ -161,11 +163,21 @@ function IncomingSection({
   );
 }
 
-function FriendsSection({ rows, ask }: Pick<SectionProps, 'ask'> & { rows: FriendWithPresence[] }) {
+function FriendsSection({
+  rows,
+  ask,
+  run,
+  onChat,
+}: SectionProps & { rows: FriendWithPresence[]; onChat?: RowAction | undefined }) {
   return (
     <Section title="amigos" count={rows.length}>
       {rows.map((p) => (
         <Row key={p.id} person={p} presence={p.presence}>
+          {onChat ? (
+            <Button variant="link" size="sm" onClick={() => run(onChat, p.userId)}>
+              conversar
+            </Button>
+          ) : null}
           <Button variant="link" size="sm" onClick={() => ask({ person: p, kind: 'remove' })}>
             desfazer
           </Button>
@@ -258,7 +270,9 @@ export function FriendsPanel(props: FriendsPanelProps) {
       {props.incoming.length > 0 ? (
         <IncomingSection rows={props.incoming} run={run} ask={setPending} props={props} />
       ) : null}
-      {props.friends.length > 0 ? <FriendsSection rows={props.friends} ask={setPending} /> : null}
+      {props.friends.length > 0 ? (
+        <FriendsSection rows={props.friends} ask={setPending} run={run} onChat={props.onChat} />
+      ) : null}
       {props.outgoing.length > 0 ? (
         <RemovableSection
           title="pedidos enviados"

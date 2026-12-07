@@ -1,4 +1,4 @@
-import { badgeLabel } from '@myrooms/client-core';
+import { badgeLabel, totalUnread } from '@myrooms/client-core';
 import { AppShell, Backdrop, NavItem, ProfileOverview, Wordmark } from '@myrooms/ui';
 import { useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
@@ -19,7 +19,8 @@ const ITEMS = [
  * própria e o aviso de "sem conexão". As telas entram pelo `Outlet`.
  */
 export function Shell() {
-  const { friends, ownPresence, setOwnPresence } = useServices();
+  const { friends, chat, ownPresence, setOwnPresence } = useServices();
+  const unread = useStore(chat, (s) => totalUnread(s.rooms));
   const incoming = useStore(friends, (s) => s.friends.list.incoming.length);
   const connected = useStore(friends, (s) => s.connected);
   const { pathname } = useLocation();
@@ -40,7 +41,9 @@ export function Shell() {
         collapsed={collapsed}
         onCollapsedChange={setCollapsed}
         nav={ITEMS.map((item) => {
-          const badge = item.id === 'amigos' ? badgeLabel(incoming) : null;
+          const count = { amigos: incoming, salas: unread, conta: 0 }[item.id];
+          const badge = badgeLabel(count);
+          const noun = item.id === 'amigos' ? ['pedido', 'pedidos'] : ['não lida', 'não lidas'];
           return (
             <NavItem
               key={item.id}
@@ -48,7 +51,7 @@ export function Shell() {
               label={item.label}
               active={pathname === `/${item.id}` || pathname.startsWith(`/${item.id}/`)}
               badge={badge}
-              badgeDescription={incoming === 1 ? '1 pedido' : `${incoming} pedidos`}
+              badgeDescription={`${count} ${count === 1 ? noun[0] : noun[1]}`}
             />
           );
         })}

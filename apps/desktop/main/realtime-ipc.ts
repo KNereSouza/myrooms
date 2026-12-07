@@ -1,5 +1,5 @@
 import { createRealtime, toWebSocketUrl } from '@myrooms/client-core';
-import { settablePresenceSchema } from '@myrooms/shared-types';
+import { clientWsEventSchema, settablePresenceSchema } from '@myrooms/shared-types';
 import { BrowserWindow, ipcMain } from 'electron';
 import WebSocket from 'ws';
 import { authClient } from './auth';
@@ -36,6 +36,15 @@ export function registerRealtimeIpc(): void {
   ipcMain.handle(IPC.realtimeStop, (event) => {
     assertTrustedSender(event);
     realtime.stop();
+  });
+  ipcMain.handle(IPC.realtimeSend, (event, raw: unknown) => {
+    assertTrustedSender(event);
+    const chat = clientWsEventSchema.parse(raw);
+    // Só chat passa por aqui: ping e presença têm os seus canais.
+    if (chat.type !== 'message.send' && chat.type !== 'typing') {
+      throw new Error('evento não permitido');
+    }
+    return realtime.send(chat);
   });
   ipcMain.handle(IPC.realtimeSetPresence, (event, raw: unknown) => {
     assertTrustedSender(event);
