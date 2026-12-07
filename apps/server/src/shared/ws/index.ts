@@ -1,3 +1,4 @@
+export type { ChatHooks } from './chat-hooks';
 export { ConnectionRegistry, type WsSocket } from './connection-registry';
 export {
   isAllowedWsOrigin,

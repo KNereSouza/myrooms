@@ -33,7 +33,11 @@ export function roomsKit(t: TestApp) {
     a: Person,
     b: Person,
     status: 'accepted' | 'blocked' | 'pending' = 'accepted',
-  ) => t.db.insert(schema.friendships).values({ requesterId: a.id, addresseeId: b.id, status });
+  ) =>
+    t.db
+      .insert(schema.friendships)
+      .values({ requesterId: a.id, addresseeId: b.id, status })
+      .onConflictDoNothing();
 
   const env = (...who: Person[]) => who.map((p) => ({ userId: p.id, encryptedRoomKey: ENV }));
 
