@@ -116,10 +116,13 @@ Identidade: `Wordmark` (ASCII `my`/`rooms`; `reveal` = descriptografia + feixe, 
 `Intro` (tela de entrada), `Backdrop` (fundos) e `CipherRain` (a chuva, também usada pelo `Backdrop`).
 Autenticação: `AuthLayout`, `LoginPanel`, `RegisterPanel`, `PassphraseSetupForm`, `UnlockForm`,
 `ProviderButtons`. Telas: `AllowlistScreen` (admin), `AccountCard` e `FriendsPanel` (amigos, pedidos e presença; com `FriendRequestForm`; no mobile, `FriendsPanel` do `ui-native`, com confirmação na própria linha).
+Navegação (web): `AppShell` (barra lateral fixa + área principal), `NavItem` (link com `aria-current` e `Badge`),
+`Badge`, `SubNav` (seções da Conta) e `PresenceChip` (presença própria + aviso de conexão). Conta: `SessionsList`
+(encerrar com `tem certeza?` na própria linha; a sessão atual é marcada em texto) e `ChangePassphraseForm`.
 O catálogo vivo é o Storybook. Via MCP, liste e consulte antes de criar algo novo.
 
 **Mobile (`@myrooms/ui-native`):** `Wordmark`, `Intro`, `Backdrop`, `CipherRain`, `Frosted`, `AuthLayout`, `LoginPanel`, `RegisterPanel`,
-`PassphraseSetupForm`, `UnlockForm`, `AccountCard`, `Button`, `Input`, `Heading`, `TerminalLine`, `Loading`/`Cursor`, `MonoText` e
+`PassphraseSetupForm`, `UnlockForm`, `AccountCard`, `TabBar`, `ScreenHeader`, `MenuList`, `SessionsList`, `PresenceChip`, `Button`, `Input`, `Heading`, `TerminalLine`, `Loading`/`Cursor`, `MonoText` e
 `usePalette`. Mesmas props e mesma voz da versão web. A fonte é carregada pelo app com
 `expo-font` (`@expo-google-fonts/space-mono`), usando os nomes de `FONT`. Componente web novo
 que o mobile também usa? Crie o par nos dois pacotes.
