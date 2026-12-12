@@ -57,8 +57,13 @@ function Bubble({ message, onRetry }: { message: MessageItem; onRetry: (id: stri
       </p>
       <p
         className={cx(
-          'm-0 max-w-[85%] whitespace-pre-wrap break-words border px-3 py-2 text-left text-sm',
-          message.mine ? 'border-fg text-fg' : 'border-border text-fg',
+          'relative m-0 max-w-[85%] whitespace-pre-wrap break-words border px-3 py-2 text-left text-sm',
+          // Rabinho triangular no canto de cima: `before` é o contorno e `after` o miolo (cor do fundo).
+          'before:absolute before:-top-px before:h-0 before:w-0 before:border-t-8 before:content-[""]',
+          'after:absolute after:top-0 after:h-0 after:w-0 after:border-t-[7px] after:content-[""]',
+          message.mine
+            ? 'border-fg text-fg before:-right-[9px] before:border-r-8 before:border-t-fg before:border-r-transparent after:-right-2 after:border-r-8 after:border-t-bg after:border-r-transparent'
+            : 'border-border text-fg before:-left-[9px] before:border-l-8 before:border-t-border before:border-l-transparent after:-left-2 after:border-l-8 after:border-t-bg after:border-l-transparent',
           message.unreadable ? 'text-muted' : '',
         )}
       >

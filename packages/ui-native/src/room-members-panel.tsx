@@ -50,7 +50,13 @@ export function RoomMembersPanel({
     <View style={{ gap: spacing[4] }}>
       {onBack ? (
         <View style={{ flexDirection: 'row' }}>
-          <Button variant="link" label="voltar" onPress={onBack} />
+          <Button
+            variant="link"
+            label="<"
+            accessibilityLabel="voltar"
+            hitSlop={16}
+            onPress={onBack}
+          />
         </View>
       ) : null}
       <Heading level={2}>{`membros (${members.length})`}</Heading>

@@ -65,7 +65,13 @@ export function ChatPanel(props: ChatPanelProps) {
       <View style={{ gap: spacing[2] }}>
         {props.onBack ? (
           <View style={{ flexDirection: 'row' }}>
-            <Button variant="link" label="voltar" onPress={props.onBack} />
+            <Button
+              variant="link"
+              label="<"
+              accessibilityLabel="voltar"
+              hitSlop={16}
+              onPress={props.onBack}
+            />
           </View>
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>

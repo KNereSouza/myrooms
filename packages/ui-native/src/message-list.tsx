@@ -32,9 +32,49 @@ export interface MessageListProps {
   typing?: string | null | undefined;
 }
 
+const TAIL = 8;
+
+/**
+ * Rabinho triangular no canto de cima do balão: um triângulo na cor da borda e, por cima, outro na
+ * cor do fundo, 1 px menor, que abre a borda do balão onde o rabinho se junta a ele. `left` para
+ * quem recebe, `right` para as próprias mensagens.
+ */
+function Tail({ side, color }: { side: 'left' | 'right'; color: string }) {
+  const palette = usePalette();
+  const outward = side === 'left' ? 'borderLeftWidth' : 'borderRightWidth';
+  const base = { position: 'absolute', width: 0, height: 0, borderColor: 'transparent' } as const;
+  return (
+    <>
+      <View
+        pointerEvents="none"
+        style={{
+          ...base,
+          top: -1,
+          [side]: -(TAIL + 1),
+          borderTopWidth: TAIL,
+          [outward]: TAIL,
+          borderTopColor: color,
+        }}
+      />
+      <View
+        pointerEvents="none"
+        style={{
+          ...base,
+          top: 0,
+          [side]: -TAIL,
+          borderTopWidth: TAIL - 1,
+          [outward]: TAIL,
+          borderTopColor: palette.bg,
+        }}
+      />
+    </>
+  );
+}
+
 function Bubble({ message, onRetry }: { message: MessageItem; onRetry: (id: string) => void }) {
   const palette = usePalette();
   const who = message.mine ? 'você' : message.senderName;
+  const edge = message.mine ? palette.fg : palette.border;
   return (
     <View
       accessible
@@ -55,11 +95,12 @@ function Bubble({ message, onRetry }: { message: MessageItem; onRetry: (id: stri
         style={{
           maxWidth: '88%',
           borderWidth: 1,
-          borderColor: message.mine ? palette.fg : palette.border,
+          borderColor: edge,
           paddingVertical: spacing[2],
           paddingHorizontal: spacing[3],
         }}
       >
+        <Tail side={message.mine ? 'right' : 'left'} color={edge} />
         <MonoText tone={message.unreadable ? 'muted' : 'fg'}>{message.text}</MonoText>
       </View>
       {message.status === 'sending' ? (

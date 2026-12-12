@@ -5,6 +5,7 @@ import {
   isSendKey,
   MESSAGE_LIMIT,
   messageTime,
+  splitRooms,
   unreadLabel,
 } from './chat-format';
 
@@ -66,5 +67,26 @@ describe('isSendKey (Enter envia, Shift+Enter quebra linha)', () => {
     expect(isSendKey({ key: 'Enter', shiftKey: true, isComposing: false })).toBe(false);
     expect(isSendKey({ key: 'a', shiftKey: false, isComposing: false })).toBe(false);
     expect(isSendKey({ key: 'Enter', shiftKey: false, isComposing: true })).toBe(false);
+  });
+});
+
+describe('splitRooms (abas "mensagens diretas" e "salas em grupo")', () => {
+  const room = (id: string, kind: 'dm' | 'group', unread = 0) => ({ id, kind, unread });
+
+  it('separa por tipo, mantém a ordem e soma as não lidas de cada aba', () => {
+    const split = splitRooms([
+      room('a', 'dm', 2),
+      room('b', 'group', 0),
+      room('c', 'dm', 3),
+      room('d', 'group', 7),
+    ]);
+
+    expect(split.dm.map((r) => r.id)).toEqual(['a', 'c']);
+    expect(split.group.map((r) => r.id)).toEqual(['b', 'd']);
+    expect(split.unread).toEqual({ dm: 5, group: 7 });
+  });
+
+  it('lista vazia: abas vazias e zero não lidas', () => {
+    expect(splitRooms([])).toEqual({ dm: [], group: [], unread: { dm: 0, group: 0 } });
   });
 });

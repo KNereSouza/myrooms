@@ -76,7 +76,7 @@ describe('roomRows (linha 75)', () => {
 
   it('DM: nome e avatar da outra pessoa, presença dela, não lidas', () => {
     expect(roomRows([summary({ unreadCount: 3 })], 'me', presence)).toEqual([
-      { id: 'r1', title: 'Bia', avatarSeed: 'bia', presence: 'online', unread: 3 },
+      { id: 'r1', title: 'Bia', avatarSeed: 'bia', kind: 'dm', presence: 'online', unread: 3 },
     ]);
   });
 
@@ -95,8 +95,8 @@ describe('roomRows (linha 75)', () => {
       presence,
     );
     expect(rows).toEqual([
-      { id: 'g1', title: 'casa', avatarSeed: 'g1', unread: 0 },
-      { id: 'g2', title: 'sem nome', avatarSeed: 'g2', unread: 0 },
+      { id: 'g1', title: 'casa', avatarSeed: 'g1', kind: 'group', unread: 0 },
+      { id: 'g2', title: 'sem nome', avatarSeed: 'g2', kind: 'group', unread: 0 },
     ]);
   });
 });
@@ -206,5 +206,17 @@ describe('casos sem a outra pessoa ou sem detalhe', () => {
     expect(typingText(view({ detail: null, typing: ['bia'] }), 'me')).toBe(
       'alguém está digitando...',
     );
+  });
+});
+
+describe('roomRows: kind', () => {
+  it('DM e grupo saem com o tipo, para as abas da lista', () => {
+    const rows = roomRows(
+      [summary({ id: 'a' }), summary({ id: 'b', type: 'group', name: 'casa' })],
+      'me',
+      () => undefined,
+    );
+
+    expect(rows.map((r) => r.kind)).toEqual(['dm', 'group']);
   });
 });
