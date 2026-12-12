@@ -4,6 +4,7 @@ export type { ApiResult } from './api-result';
 export {
   type DownloadedFile,
   type DownloadResult,
+  FILE_TOO_BIG,
   formatFileSize,
   type StorageApi,
   safeFileName,
