@@ -1,14 +1,16 @@
 import { z } from 'zod';
 import { idSchema, uuidSchema } from './common';
 import { friendshipSchema } from './friends';
-import { encryptedMessageSchema, sendMessageInputSchema } from './messages';
+import { encryptedMessageSchema, hasBothOrNoAttachment, sendMessageBaseSchema } from './messages';
 import { roomSchema } from './rooms';
 import { presenceStatusSchema, settablePresenceSchema } from './users';
 
 /** Eventos cliente → servidor. */
 export const clientWsEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ping') }),
-  sendMessageInputSchema.extend({ type: z.literal('message.send') }),
+  sendMessageBaseSchema
+    .extend({ type: z.literal('message.send') })
+    .refine(hasBothOrNoAttachment, { message: 'anexo precisa da chave e dos metadados' }),
   z.object({ type: z.literal('typing'), roomId: uuidSchema }),
   z.object({ type: z.literal('presence.set'), status: settablePresenceSchema }),
 ]);

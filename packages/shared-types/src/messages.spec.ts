@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { messagesPageSchema, messagesQuerySchema, sendMessageInputSchema } from './messages';
+import {
+  ATTACHMENT_META_MAX_CHARS,
+  messagesPageSchema,
+  messagesQuerySchema,
+  sendMessageInputSchema,
+} from './messages';
 
 const ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const ROOM = '3b241101-e2bb-4255-8caf-4136c566a962';
@@ -29,6 +34,49 @@ describe('sendMessageInputSchema', () => {
   it('o limite de 16 KB vale no tamanho exato', () => {
     expect(
       sendMessageInputSchema.safeParse({ ...valid, ciphertext: 'A'.repeat(16_384) }).success,
+    ).toBe(true);
+  });
+});
+
+describe('sendMessageInputSchema com anexo', () => {
+  const File = '11111111-2222-4333-8444-555555555555';
+  const attachment = {
+    attachmentKey: `rooms/${ROOM}/${File}`,
+    attachmentMetaEncrypted: 'AAAA',
+  };
+
+  it('aceita os dois campos juntos', () => {
+    expect(sendMessageInputSchema.parse({ ...valid, ...attachment })).toMatchObject(attachment);
+  });
+
+  it('sem anexo continua valendo, e os campos não aparecem', () => {
+    expect(sendMessageInputSchema.parse(valid)).not.toHaveProperty('attachmentKey');
+  });
+
+  it.each([
+    ['só a chave', { attachmentKey: attachment.attachmentKey }],
+    ['só os metadados', { attachmentMetaEncrypted: 'AAAA' }],
+    ['chave fora do formato', { ...attachment, attachmentKey: 'rooms/x/y' }],
+    ['chave sem o prefixo rooms/', { ...attachment, attachmentKey: `${ROOM}/${File}` }],
+    ['metadados que não são Base64', { ...attachment, attachmentMetaEncrypted: '***' }],
+    ['metadados vazios', { ...attachment, attachmentMetaEncrypted: '' }],
+    [
+      'metadados acima de 2 KB',
+      { ...attachment, attachmentMetaEncrypted: 'A'.repeat(ATTACHMENT_META_MAX_CHARS + 4) },
+    ],
+    ['chave nula', { attachmentKey: null, attachmentMetaEncrypted: 'AAAA' }],
+  ])('recusa: %s', (_name, extra) => {
+    expect(sendMessageInputSchema.safeParse({ ...valid, ...extra }).success).toBe(false);
+  });
+
+  it('o limite dos metadados vale no tamanho exato (2.048)', () => {
+    expect(ATTACHMENT_META_MAX_CHARS).toBe(2048);
+    expect(
+      sendMessageInputSchema.safeParse({
+        ...valid,
+        ...attachment,
+        attachmentMetaEncrypted: 'A'.repeat(2048),
+      }).success,
     ).toBe(true);
   });
 });

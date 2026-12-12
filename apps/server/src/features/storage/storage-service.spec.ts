@@ -26,4 +26,12 @@ describe('storage-service', () => {
     // Regressão: checksum pré-calculado do corpo vazio quebra uploads reais.
     expect(put.url.toLowerCase()).not.toContain('x-amz-checksum');
   });
+
+  it('o PUT manda o tipo opaco; o GET não precisa de cabeçalho', async () => {
+    const put = await storage.presignPut('rooms/r/k', 1024);
+    const get = await storage.presignGet('rooms/r/k');
+
+    expect(put.headers).toEqual({ 'content-type': 'application/octet-stream' });
+    expect(get.headers).toEqual({});
+  });
 });

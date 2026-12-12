@@ -3,6 +3,9 @@ import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { PresignedUrl } from '@myrooms/shared-types';
 
+/** Tipo opaco: o bucket nunca sabe o que é o arquivo. */
+const OCTET_STREAM = 'application/octet-stream';
+
 export interface StorageConfig {
   endpoint?: string | undefined;
   region: string;
@@ -43,16 +46,16 @@ export function createStorageService(config: StorageConfig) {
         Bucket: config.bucket,
         Key: key,
         ContentLength: size,
-        ContentType: 'application/octet-stream',
+        ContentType: OCTET_STREAM,
       });
       const url = await getSignedUrl(client, command, { expiresIn: config.expiresInSeconds });
-      return { url, key, expiresAt: expiresAt() };
+      return { url, key, expiresAt: expiresAt(), headers: { 'content-type': OCTET_STREAM } };
     },
 
     async presignGet(key: string): Promise<PresignedUrl> {
       const command = new GetObjectCommand({ Bucket: config.bucket, Key: key });
       const url = await getSignedUrl(client, command, { expiresIn: config.expiresInSeconds });
-      return { url, key, expiresAt: expiresAt() };
+      return { url, key, expiresAt: expiresAt(), headers: {} };
     },
   };
 }

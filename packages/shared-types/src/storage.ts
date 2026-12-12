@@ -1,18 +1,33 @@
 import { z } from 'zod';
 import { uuidSchema } from './common';
 
+/** Até 100 MiB por anexo (o AES-GCM é de uma passada: o arquivo cabe na memória ao cifrar). */
 export const MAX_ATTACHMENT_BYTES = 100 * 1024 * 1024;
 
-export const presignUploadInputSchema = z.object({
-  roomId: uuidSchema,
-  /** Tamanho do blob já cifrado. */
-  size: z.number().int().positive().max(MAX_ATTACHMENT_BYTES),
-});
-export type PresignUploadInput = z.infer<typeof presignUploadInputSchema>;
+/** Chave opaca do objeto no bucket: `rooms/<roomId>/<uuid>`, sem nome nem extensão. */
+export const attachmentKeySchema = z
+  .string()
+  .regex(
+    /^rooms\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    'chave de anexo inválida',
+  );
+
+/** Pedido de URL assinada: enviar (`put`, tamanho do blob já cifrado) ou baixar (`get`). */
+export const presignInputSchema = z.discriminatedUnion('op', [
+  z.strictObject({
+    op: z.literal('put'),
+    roomId: uuidSchema,
+    size: z.number().int().positive().max(MAX_ATTACHMENT_BYTES),
+  }),
+  z.strictObject({ op: z.literal('get'), roomId: uuidSchema, key: attachmentKeySchema }),
+]);
+export type PresignInput = z.infer<typeof presignInputSchema>;
 
 export const presignedUrlSchema = z.object({
   url: z.url(),
   key: z.string(),
   expiresAt: z.iso.datetime({ offset: true }),
+  /** Cabeçalhos que o cliente precisa mandar na requisição (o `PUT` exige o tipo opaco). */
+  headers: z.record(z.string(), z.string()),
 });
 export type PresignedUrl = z.infer<typeof presignedUrlSchema>;
