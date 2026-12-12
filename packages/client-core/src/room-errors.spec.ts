@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { roomErrorMessage, sendErrorMessage } from './room-errors';
+import { roomErrorMessage, sendErrorMessage, storageErrorMessage } from './room-errors';
 
 describe('roomErrorMessage', () => {
   it.each([
@@ -30,5 +30,26 @@ describe('sendErrorMessage', () => {
     ['OUTRO', /não foi possível/],
   ])('%s', (code, expected) => {
     expect(sendErrorMessage(code)).toMatch(expected);
+  });
+});
+
+describe('storageErrorMessage', () => {
+  it.each([
+    ['upload', 'NOT_FRIENDS', 403, /amigos/],
+    ['upload', 'NOT_FOUND', 404, /sala/],
+    ['download', 'NOT_FOUND', 404, /não está mais disponível/],
+    ['upload', 'RATE_LIMITED', 429, /espere/],
+    ['download', undefined, 429, /espere/],
+    ['upload', undefined, 401, /sessão/],
+    ['upload', undefined, null, /enviar o arquivo/],
+    ['download', undefined, 500, /baixar/],
+  ] as const)('%s %s (%s)', (kind, code, status, expected) => {
+    expect(storageErrorMessage({ status, ...(code ? { code } : {}) }, kind)).toMatch(expected);
+  });
+});
+
+describe('sendErrorMessage de anexo', () => {
+  it('INVALID_ATTACHMENT: o arquivo não chegou', () => {
+    expect(sendErrorMessage('INVALID_ATTACHMENT')).toMatch(/arquivo/);
   });
 });
