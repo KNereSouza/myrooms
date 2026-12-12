@@ -37,7 +37,7 @@ Base local: `http://localhost:3000`. Tudo responde JSON (`content-type: applicat
 | POST   | `/api/storage/presign` | sessão (membro)     | `{ op: 'put', roomId, size }` (tamanho do blob cifrado: arquivo de até 100 MiB + 28 bytes de IV e tag) ou `{ op: 'get', roomId, key }` → `200 { url, key, expiresAt, headers }`: o `put` emite chave opaca `rooms/<roomId>/<uuid>` (o `PUT` precisa mandar `headers` e exatamente `size` bytes) e registra no Valkey quem pediu (TTL 1 h); o `get` só assina o anexo de uma mensagem da sala que a pessoa pode ler (versão ≥ a da entrada); `400 VALIDATION_ERROR`, `401`, `403 NOT_FRIENDS` (DM sem amizade, só no `put`), `404 NOT_FOUND` (igual para não membro, sala inexistente e anexo que não vale), `429 RATE_LIMITED` (30 por minuto) | `features/storage` |
 | GET    | `/ws`                  | sessão + `Origin`   | WebSocket (ver abaixo)                                   | `shared/ws`        |
 
-Rotas planejadas para a v0.1 (ainda não existem): `/api/calls/token`, `/api/calls/webhook`. Ver `v0.1-core.md`.
+Rotas planejadas para a v0.1 (ainda não existem; contrato em [`chamadas.md`](chamadas.md)): `POST /api/calls/token` (`{ roomId, keyVersion }` → `{ url, token, expiresAt }`), `POST /api/calls/webhook` (LiveKit, corpo cru assinado) e `GET /api/calls/active` (`{ calls: [{ roomId, participants }] }`).
 
 ### `GET /api/friends`
 
@@ -248,6 +248,8 @@ O texto nunca passa pelo servidor: ele recebe só `ciphertext` e `iv` (AES-256-G
 | `message.new { message }` | server → membros | gravada; vai a **todos** os aparelhos de todos os membros, inclusive de quem enviou. Retentativa do mesmo `id` devolve o `message.new` só a quem enviou |
 | `typing { roomId }` | cliente → server | está digitando; sem resposta nem erro para quem não é membro |
 | `typing { roomId, userId }` | server → outros membros | no máximo um por pessoa e sala a cada 2 s; quem digita não recebe; nada é gravado |
+| `call.updated { roomId, participants }` | server → membros | planejado (Fase 4): quem está na chamada da sala mudou; `participants` vazio = a chamada acabou. O schema já existe em `shared-types` (`call.started` saiu do contrato) |
+| `call.ended { roomId, reason }` | server → membros | planejado (Fase 4): o servidor encerrou a chamada; `reason` = `key_rotated` (a chave da sala mudou) ou `room_deleted` |
 | `error { code }` | server → quem enviou | `INVALID_EVENT` (corpo fora do schema), `INVALID_MESSAGE` (`id` já usado por outra pessoa ou sala), `INVALID_ATTACHMENT` (chave que o servidor não emitiu a quem envia para esta sala, já usada, ou objeto ausente ou de outro tamanho), `NOT_FOUND` (não é membro), `STALE_KEY_VERSION` (+ `currentKeyVersion`), `NOT_FRIENDS` (DM sem amizade), `RATE_LIMITED` (mais de 20 envios em 10 s) |
 
 ### Eventos de amizade (servidor → cliente)

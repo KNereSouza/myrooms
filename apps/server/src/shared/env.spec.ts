@@ -30,6 +30,22 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...base, BETTER_AUTH_SECRET: 'short' })).toThrow(/BETTER_AUTH_SECRET/);
   });
 
+  it('CALL_TOKEN_TTL_SECONDS: 120 por padrão, entre 30 e 600 (token de chamada é curto)', () => {
+    expect(loadEnv(base).CALL_TOKEN_TTL_SECONDS).toBe(120);
+    expect(loadEnv({ ...base, CALL_TOKEN_TTL_SECONDS: '300' }).CALL_TOKEN_TTL_SECONDS).toBe(300);
+    expect(() => loadEnv({ ...base, CALL_TOKEN_TTL_SECONDS: '29' })).toThrow();
+    expect(() => loadEnv({ ...base, CALL_TOKEN_TTL_SECONDS: '601' })).toThrow();
+  });
+
+  it('LIVEKIT_PUBLIC_URL: opcional; quando existe é ws ou wss; senão vale o LIVEKIT_URL', () => {
+    expect(loadEnv(base).LIVEKIT_PUBLIC_URL).toBeUndefined();
+    expect(loadEnv({ ...base, LIVEKIT_PUBLIC_URL: '' }).LIVEKIT_PUBLIC_URL).toBeUndefined();
+    expect(
+      loadEnv({ ...base, LIVEKIT_PUBLIC_URL: 'wss://live.exemplo.com' }).LIVEKIT_PUBLIC_URL,
+    ).toBe('wss://live.exemplo.com');
+    expect(() => loadEnv({ ...base, LIVEKIT_PUBLIC_URL: 'http://live.exemplo.com' })).toThrow();
+  });
+
   it('ATTACHMENT_ORPHAN_HOURS: 24 por padrão; nunca menos de 2 h (um upload pode levar 1 h)', () => {
     expect(loadEnv(base).ATTACHMENT_ORPHAN_HOURS).toBe(24);
     expect(loadEnv({ ...base, ATTACHMENT_ORPHAN_HOURS: '48' }).ATTACHMENT_ORPHAN_HOURS).toBe(48);

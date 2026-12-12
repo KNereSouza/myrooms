@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { callEndReasonSchema, callParticipantsSchema } from './calls';
 import { idSchema, uuidSchema } from './common';
 import { friendshipSchema } from './friends';
 import { encryptedMessageSchema, hasBothOrNoAttachment, sendMessageBaseSchema } from './messages';
@@ -33,8 +34,14 @@ export const serverWsEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('room.updated'), roomId: uuidSchema }),
   /** Você não é mais membro: tire a sala da lista. */
   z.object({ type: z.literal('room.removed'), roomId: uuidSchema }),
-  z.object({ type: z.literal('call.started'), roomId: uuidSchema, startedBy: idSchema }),
-  z.object({ type: z.literal('call.ended'), roomId: uuidSchema }),
+  /** Quem está na chamada da sala mudou (lista vazia: a chamada acabou). */
+  z.object({
+    type: z.literal('call.updated'),
+    roomId: uuidSchema,
+    participants: callParticipantsSchema,
+  }),
+  /** O servidor encerrou a chamada (chave trocada ou grupo excluído). */
+  z.object({ type: z.literal('call.ended'), roomId: uuidSchema, reason: callEndReasonSchema }),
   z.object({
     type: z.literal('error'),
     code: z.string(),
