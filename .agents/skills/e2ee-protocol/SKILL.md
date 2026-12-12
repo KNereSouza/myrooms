@@ -93,9 +93,20 @@ const body = JSON.parse(await c.decryptText(roomKey, { iv, ciphertext }));
 ```
 
 ### Anexo
-1. `fileKey = generateAesKey()`; cifra o arquivo com `encryptBytes(fileKey, bytes)` → `iv ‖ ct`.
-2. `presignPut({ roomId, size })` → `PUT` direto no bucket.
-3. Meta `{ name, mime, size, iv, fileKey: base64(exportAesKey(fileKey)) }` → `encryptText(roomKey, json)` → `attachmentMetaEncrypted`.
+Um anexo por mensagem; o arquivo inteiro é cifrado de uma passada (limite 100 MiB, `MAX_ATTACHMENT_BYTES`).
+Use as funções do `crypto-core` (`attachment-crypto`):
+1. `presignPut({ roomId, size: bytes.length + 28 })` (`ATTACHMENT_BLOB_OVERHEAD_BYTES`): devolve a URL e a
+   `attachmentKey` opaca (`rooms/<roomId>/<uuid>`), que entra no AAD do blob.
+2. `fileKey = generateAesKey()` (exportável, porque vai nos metadados) e
+   `blob = encryptAttachment(fileKey, { roomId, attachmentKey }, bytes)`: IV novo, **AAD**
+   `myrooms:file:v1:<roomId>:<attachmentKey>`, `blob = iv(12) ‖ ct`. `PUT` do blob direto no bucket.
+3. Metadados: `attachmentMetaEncrypted = encryptAttachmentMeta(roomKey, { roomId, keyVersion, senderId, attachmentKey }, { name, mime, size, fileKey })`:
+   JSON `{ v:1, name, mime, size, fileKey }` com **AAD** `myrooms:att-meta:v1:<roomId>:<keyVersion>:<senderId>:<attachmentKey>`
+   (até 2048 caracteres; nome até 255).
+4. Receber: `decryptAttachmentMeta(roomKey, contexto, encoded)` (RoomKey da versão da mensagem; a FileKey volta
+   **não exportável**) → `presignGet` → baixar o blob → `decryptAttachment(fileKey, { roomId, attachmentKey }, blob)` →
+   conferir que o tamanho claro bate com o `size` dos metadados.
+Nunca persista a FileKey nem os bytes claros; o nome vindo dos metadados é saneado antes de ir ao disco.
 
 ### Mídia (LiveKit)
 Use `ExternalE2EEKeyProvider` + worker E2EE do `livekit-client`; material de chave = bytes da RoomKey
