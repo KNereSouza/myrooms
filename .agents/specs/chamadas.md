@@ -1,6 +1,6 @@
 # Spec: Chamadas de voz, vídeo e tela com E2EE (Fase 4 do roadmap)
 
-> Status: **rascunho** (A1 a A7 abaixo esperam aprovação; D2 fechada). Regra:
+> Status: **aprovada** (A1 a A7 aprovadas; D2 fechada; o requisito de eco, A8 e os itens 62 a 67, veio de um pedido na aprovação, com o comportamento de segurança a confirmar). Regra:
 > `.agents/rules/testing-workflow.md` (TDD estrito, honeycomb). Roadmap: `v0.1-roadmap.md`, Fase 4.
 > Segurança: `security-e2ee.md` e a skill `e2ee-protocol` (seção "Mídia"). Base: `v0.1-core.md`
 > (LiveKit SFU), `salas-chat.md` (salas e RoomKey por versão) e `anexos.md` (padrão de limpeza e de testes).
@@ -25,6 +25,7 @@ entrar (token curto) e sabe quem está na chamada (webhook assinado); nunca vê 
 | C7 | Qualidade | presets do `@myrooms/media-core`: câmera 1080p30, tela **1080p60 a 6 Mbps**, voz Opus mono, áudio do sistema Opus estéreo 128 kbps |
 | C8 | iOS (**D2 fechada**) | voz e vídeo completos; **sem compartilhamento de tela** (vai para a v0.2). Android e desktop têm tudo |
 | C9 | Sem extras | sem gravação, sem canal de dados, sem chat dentro da chamada (o chat é o da sala) |
+| C11 | Sem eco ao compartilhar áudio | **o áudio das pessoas da chamada nunca volta para a chamada**: ao compartilhar o áudio do sistema, a captura exclui o áudio do próprio app (as vozes da sala) e leva só o resto (música, vídeo, jogo). Estratégia por plataforma nos itens 62 a 67 e 73 |
 | C10 | Visível ao LiveKit e ao servidor | `userId`, nome de exibição, sala, horários, quais tracks existem (mic, câmera, tela) e bitrate. **Não** o conteúdo de áudio nem de vídeo |
 
 ## Modelo de cifragem
@@ -144,30 +145,32 @@ O LiveKit de verdade fica nos adaptadores do desktop e do celular; a regra toda 
 | 59 | O worker E2EE (`livekit-client/e2ee-worker`) | abrir a chamada | empacotado pelo Vite; a CSP permite `worker-src 'self' blob:` e conectar ao `LIVEKIT_URL`; sem E2EE não há chamada |
 | 60 | Compartilhar tela | o renderer pede as fontes | o `main` devolve `id`, `nome`, tipo e miniatura pequena (`desktopCapturer`); a escolha volta ao `main` |
 | 61 | Há uma escolha recente | `getDisplayMedia` | `setDisplayMediaRequestHandler` concede **só** essa fonte e **uma vez**; sem escolha, **nega** |
-| 62 | Windows | compartilhar com áudio | `audio: 'loopback'` (áudio do sistema) |
-| 63 | macOS 14.2 ou mais | compartilhar com áudio | exige `NSAudioCaptureUsageDescription` no Info.plist e a permissão de áudio do sistema; sem ela a faixa nasce sem amostras, então o app **detecta** e diz `sem áudio do sistema` |
-| 64 | Linux, macOS antigo, ou permissão negada | compartilhar | só vídeo, com o aviso `sem áudio do sistema` |
-| 65 | macOS sem a permissão de Gravação de Tela | compartilhar | mensagem clara |
-| 66 | O áudio da própria chamada toca nas caixas | compartilhar com áudio do sistema | **não** volta para a chamada (eco) — ver R1 |
-| 67 | Em chamada | fechar a janela ou sair do app | desconecta e para as mídias |
+| 62 | Windows ou macOS 14.2 ou mais | compartilhar com áudio do sistema | o `getDisplayMedia` pede `audio: { restrictOwnAudio: true, suppressLocalAudioPlayback: true }`; o `main` concede `audio: 'loopback'` e o Electron (com o conserto do PR #52455) escolhe o dispositivo **sem o áudio do próprio app**, então a voz das pessoas da sala **não entra** na captura |
+| 63 | A faixa de áudio capturada | o adaptador confere `track.getSettings().restrictOwnAudio === true` | só então publica o áudio do sistema; se a confirmação não vier, **não publica o áudio** e mostra `sem áudio do sistema: não deu para separar a voz da chamada. use fones.` (o vídeo segue) |
+| 64 | macOS 14.2 ou mais | compartilhar com áudio | exige `NSAudioCaptureUsageDescription` no Info.plist e a permissão de áudio do sistema; sem ela a faixa nasce sem amostras, então o app **detecta** (nenhuma amostra em 2 s) e diz `sem áudio do sistema` |
+| 65 | Linux, macOS antigo, ou permissão negada | compartilhar | só vídeo, com o aviso `sem áudio do sistema` |
+| 66 | Dois aparelhos na sala, um compartilhando com áudio do sistema e caixas ligadas | os outros falam e a música toca | quem fala **não se ouve de volta**, e quem compartilha **não escuta eco** de ninguém; os outros ouvem só a música/vídeo e a voz de quem fala (roteiro à mão, com caixas e sem fones; **critério de aceite**) |
+| 67 | Microfone aberto durante a chamada | alguém fala nas caixas | o cancelamento de eco do microfone (`echoCancellation`) fica **ligado** nos presets de voz; o teste confere as opções de captura |
+| 68 | macOS sem a permissão de Gravação de Tela | compartilhar | mensagem clara |
+| 69 | Em chamada | fechar a janela ou sair do app | desconecta e para as mídias |
 
 ### Celular (Expo)
 
 | # | Dado | Quando | Então |
 | - | ---- | ------ | ----- |
-| 68 | Primeiro uso do microfone ou da câmera | entrar | a permissão é pedida **na hora** (não no início do app); negada: mensagem com atalho para os ajustes |
-| 69 | `registerGlobals()` e o `RNE2EEManager` com chave externa | iniciar a chamada | o E2EE liga antes de conectar (mesma regra do item 35) |
-| 70 | Android em chamada | app em segundo plano | **foreground service** (microfone e câmera) com notificação `em chamada` e `[sair]`; a chamada segue; ao sair, o serviço para |
-| 71 | Android | compartilhar tela | MediaProjection com foreground service do tipo `mediaProjection`; 1080p60 se o aparelho aguentar, senão o melhor possível; áudio do sistema só se o SDK suportar (R4) |
-| 72 | iOS | em chamada, app vai ao segundo plano | o áudio continua (`audio` e `voip` do `app.json`); o vídeo local pausa |
-| 73 | iOS | — | `[tela]` não existe (C8) |
-| 74 | Celular, app em segundo plano | o WebSocket do app fecha | a chamada **não** depende dele (é o LiveKit) |
+| 70 | Primeiro uso do microfone ou da câmera | entrar | a permissão é pedida **na hora** (não no início do app); negada: mensagem com atalho para os ajustes |
+| 71 | `registerGlobals()` e o `RNE2EEManager` com chave externa | iniciar a chamada | o E2EE liga antes de conectar (mesma regra do item 35) |
+| 72 | Android em chamada | app em segundo plano | **foreground service** (microfone e câmera) com notificação `em chamada` e `[sair]`; a chamada segue; ao sair, o serviço para |
+| 73 | Android | compartilhar tela | MediaProjection com foreground service do tipo `mediaProjection`; 1080p60 se o aparelho aguentar, senão o melhor possível; áudio do sistema só se o SDK suportar (R4) e **só mídia e jogos** (a voz da chamada usa o uso `VOICE_COMMUNICATION` do Android e fica de fora da captura); se não der para garantir a separação, **sem áudio** e o aviso do item 63 |
+| 74 | iOS | em chamada, app vai ao segundo plano | o áudio continua (`audio` e `voip` do `app.json`); o vídeo local pausa |
+| 75 | iOS | — | `[tela]` não existe (C8) |
+| 76 | Celular, app em segundo plano | o WebSocket do app fecha | a chamada **não** depende dele (é o LiveKit) |
 
 ## Riscos e pontos a verificar na fase
 
 | # | Risco | Como tratar |
 | - | ----- | ----------- |
-| R1 | **Eco:** o áudio do sistema inclui a voz dos outros, que voltaria para eles | testar `suppressLocalAudioPlayback` e as variantes de `loopback` no Windows; se não bastar, avisar `use fones` ao compartilhar com áudio |
+| R1 | **Eco:** o áudio do sistema incluiria a voz dos outros, que voltaria para eles | **C11 e itens 62 a 67.** Confirmar que o Electron 45 instalado traz o conserto do PR #52455 (backports 43 e 44 mesclados, rótulo 45) e que o `restrictOwnAudio` vale em Windows e macOS; senão, atualizar o Electron. Sem confirmação em tempo de execução, sem áudio do sistema (item 63) |
 | R2 | **UDP no emulador Android** (portas 50000 a 50100) e URL do LiveKit visível pelo celular | `LIVEKIT_PUBLIC_URL` com o IP da rede; testar no emulador e em aparelho real; documentar |
 | R3 | **Permissões do macOS** (câmera, microfone, gravação de tela, áudio do sistema) variam entre app empacotado e `pnpm dev` | testar nos dois; a mensagem de erro precisa ser distinta de "falha de rede" |
 | R4 | **RN:** E2EE com chave externa e áudio do sistema no Android | provar com 2 aparelhos antes de fechar a fase; se o SDK não suportar o áudio do sistema, é só vídeo e o app diz |
@@ -185,6 +188,7 @@ O LiveKit de verdade fica nos adaptadores do desktop e do celular; a regra toda 
 | A5 | LiveKit nos testes de integração | contêiner **real** (`livekit/livekit-server`, testcontainers) para token, sala e derrubada; o webhook é testado com requisições assinadas pelo próprio teste, e **um** teste de fumaça com o LiveKit chamando o host |
 | A6 | Várias telas ao mesmo tempo | **permitir** (o LiveKit suporta); a mais recente fica em destaque |
 | A7 | Nome no token | **sim**: o servidor já conhece o nome; o E2EE cobre a mídia, não metadados (C10) |
+| A8 | Compartilhar áudio quando a separação não é confirmada | **falhar fechado**: só vídeo, com o aviso `use fones` (item 63). Quem usa fones poderia ligar o áudio mesmo assim; fica para depois, se fizer falta |
 
 ## Contrato
 
@@ -216,11 +220,11 @@ empilhado (merge de cima para baixo). Celular: **um aparelho por vez**.
 | 5 | Server: encerrar a chamada na rotação e na exclusão da sala (24 a 28) | `calls-rooms.int.spec.ts` | integração |
 | 6 | `client-core`: `createCallStore`, API de chamadas e porta `CallTransport` (34 a 51) | specs com transporte falso | unitário |
 | 7 | Design system web: barra, grade, banner e seletor de fonte + stories (52 a 56) | stories com a11y | visual |
-| 8 | Desktop: adaptador LiveKit, voz e vídeo, E2EE com worker, permissões e CSP (58, 59, 67) | specs do adaptador + à mão | unitário + UI |
-| 9 | Desktop: compartilhar tela, seletor de fonte e áudio do sistema (60 a 66) | specs do `main` + à mão | unitário + UI |
+| 8 | Desktop: adaptador LiveKit, voz e vídeo, E2EE com worker, permissões e CSP (58, 59, 69) | specs do adaptador + à mão | unitário + UI |
+| 9 | Desktop: compartilhar tela, seletor de fonte e áudio do sistema sem eco (60 a 68) | specs do `main` + à mão | unitário + UI |
 | 10 | Design system nativo: os mesmos componentes + stories (57) | stories | visual |
-| 11 | Mobile: voz e vídeo, permissões, E2EE, iOS (68, 69, 72, 73, 74) | à mão, um aparelho por vez | UI |
-| 12 | Mobile Android: foreground service e compartilhar tela (70, 71) | à mão | UI |
+| 11 | Mobile: voz e vídeo, permissões, E2EE, iOS (70, 71, 74, 75, 76) | à mão, um aparelho por vez | UI |
+| 12 | Mobile Android: foreground service e compartilhar tela (72, 73) | à mão | UI |
 | 13 | Docs: `api.md`, `security-e2ee.md`, skill, `design-system.md`, ADR 013, roadmap, pisos | — | docs |
 
 ## Fora de escopo
@@ -235,6 +239,7 @@ pessoas; hospedagem do LiveKit em produção e TURN (Fase 5, D3).
 
 - [ ] Todas as linhas da tabela de comportamento têm teste (ou story/verificação à mão, nas de interface e de plataforma).
 - [ ] Chamada com vídeo e tela compartilhada entre desktop e Android, com E2EE ativo (roteiro à mão, um aparelho por vez).
+- [ ] **Sem eco ao compartilhar o áudio do sistema:** com caixas e sem fones, ninguém ouve a própria voz de volta e a música chega aos outros (item 66; desktop e, onde houver áudio, Android).
 - [ ] Com uma chave errada, o outro lado **não** ouve nem vê, e a interface diz `sem chave` (E2EE de verdade, não só ligado).
 - [ ] Rotação da chave ou remoção do grupo tira a pessoa da chamada em curso (itens 24 a 26).
 - [ ] Quem não é membro, ou foi removido, não consegue token (itens 5 e 25).
