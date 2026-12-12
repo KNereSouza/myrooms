@@ -39,6 +39,8 @@ export interface RoomsStore {
    * versão mudou no meio (outra troca ganhou).
    */
   changeMembers(roomId: string, expected: number, members: MemberKeyEnvelope[]): Promise<boolean>;
+  /** Apaga a sala; membros, envelopes e mensagens saem por cascata no banco. */
+  deleteRoom(roomId: string): Promise<void>;
 }
 
 type RoomRow = typeof schema.rooms.$inferSelect;
@@ -162,6 +164,10 @@ export function drizzleRoomsStore(db: Db): RoomsStore {
       }
       const [room] = await db.select().from(rooms).where(eq(rooms.id, roomId)).limit(1);
       return room ? { room: toRoom(room), memberIds: members.map((m) => m.userId) } : null;
+    },
+
+    async deleteRoom(roomId) {
+      await db.delete(rooms).where(eq(rooms.id, roomId));
     },
 
     changeMembers(roomId, expected, members) {

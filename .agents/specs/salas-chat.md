@@ -96,18 +96,34 @@ depois da mudança, com os envelopes da versão nova. O servidor calcula quem en
 
 | # | Dado | Quando | Então |
 | - | ---- | ------ | ----- |
-| 21 | S. Grupo v1 com Ana (dona), Bia, Edu | Ana adiciona Caio (amigo dela), `keyVersion: 2`, envelopes para as quatro | `204`; sala na v2; Caio tem **só** o envelope v2; as demais têm v1 e v2 |
+| 21 | S. Grupo v1 com Ana (admin), Bia, Edu | Ana adiciona Caio (amigo dela), `keyVersion: 2`, envelopes para as quatro | `204`; sala na v2; Caio tem **só** o envelope v2; as demais têm v1 e v2 |
 | 22 | S. Grupo v1 com Ana, Bia, Edu | Ana remove Edu, `keyVersion: 2`, envelopes para Ana e Bia | `204`; Edu deixa de ser membro e **perde** todos os envelopes; Ana e Bia têm v1 e v2 |
-| 23 | S. Quem não é a dona | tenta mudar os membros | `403 NOT_OWNER` (e `404` se nem é membro) |
+| 23 | S. Quem não é admin | tenta mudar os membros | `403 NOT_OWNER` (e `404` se nem é membro) |
 | 24 | S. `keyVersion` diferente de atual + 1 (dois donos-clientes ou aparelhos em corrida) | enviar | `409 KEY_VERSION_CONFLICT` com a versão atual; nada muda |
 | 25 | S. Lista de envelopes que não cobre exatamente os membros novos (falta alguém ou sobra) | enviar | `400 INVALID_MEMBERS`; nada muda |
-| 26 | S. A dona some da lista | enviar | `400 INVALID_MEMBERS` |
-| 27 | S. A pessoa nova não é amiga da dona | adicionar | `403 NOT_FRIENDS`; nada muda |
+| 26 | S. O admin some da lista | enviar | `400 INVALID_MEMBERS` |
+| 27 | S. A pessoa nova não é amiga do admin | adicionar | `403 NOT_FRIENDS`; nada muda |
 | 28 | S. A pessoa nova não tem cofre | adicionar | `409 MEMBER_KEYS_NOT_SET` |
 | 29 | S. DM | tentar mudar membros | `400 NOT_A_GROUP` |
 | 30 | S. Lista igual à atual (ninguém entra nem sai) | enviar | `400 INVALID_MEMBERS` (rotacionar sem mudar não existe nesta fase) |
 | 31 | S. Mudança aplicada | quem entrou e quem ficou estão conectados | quem entrou recebe `room.created`; quem ficou, `room.updated { roomId }` (buscar chaves e membros de novo); quem saiu, `room.removed { roomId }` |
 | 32 | S. Edu foi removido | tenta abrir, listar mensagens ou enviar | `404 NOT_FOUND` / sala some da lista; o WebSocket dele para de receber a sala |
+
+### Excluir grupo (`DELETE /api/rooms/:id`)
+
+Só o admin exclui, e só grupos. Excluir **não gira chave**: apaga a sala inteira para todo mundo
+(membros, envelopes e mensagens, por cascata no banco). Adicionada depois do fechamento da fase,
+a pedido (decisão S1, parte "excluir"; sair do grupo e trocar de admin seguem fora).
+
+| # | Dado | Quando | Então |
+| - | ---- | ------ | ----- |
+| 32a | S. Grupo com Ana (admin), Bia, Edu e mensagens | Ana exclui | `204`; sala, membros, envelopes e mensagens somem do banco |
+| 32b | S. Bia é membro, mas não o admin | exclui | `403 NOT_OWNER`; nada muda |
+| 32c | S. Quem nem é membro, ou id mal formado | exclui | `404 NOT_FOUND` (igual nos dois casos, sem revelar que a sala existe) |
+| 32d | S. DM | tenta excluir | `400 NOT_A_GROUP` (DMs não se excluem) |
+| 32e | S. Todos os membros conectados (inclusive outro aparelho do admin) | exclui | cada um recebe `room.removed { roomId }` |
+| 32f | S. Grupo excluído | Bia abre, lista mensagens ou envia | `404 NOT_FOUND` / `NOT_MEMBER`; a sala some da lista |
+| 32g | S. Sem sessão | exclui | `401` |
 
 ### Mensagens (WebSocket `/ws`)
 
@@ -243,7 +259,7 @@ empilhado (merge de cima para baixo).
 
 | # | Decisão | Recomendação |
 | - | ------- | ------------ |
-| S1 | Sair do grupo e transferir a dona | fora desta fase: quem sai não pode girar a chave com segurança (já a conhece). Entra com um "pedido de rotação" que a dona atende |
+| S1 | Sair do grupo e transferir o admin | **excluir o grupo** (só o admin) já existe (`DELETE /api/rooms/:id`, 32a–32g). Sair e transferir seguem fora: quem sai não pode girar a chave com segurança (já a conhece). Entra com um "pedido de rotação" que o admin atende |
 | S2 | Editar, apagar e reagir a mensagens; confirmação de leitura por pessoa | fora desta fase (o modelo cifrado tem de definir o que "apagar" significa para quem já recebeu) |
 | S3 | Verificação de identidade das chaves (número de segurança) | antes da v0.1 final; sem isso o servidor poderia entregar uma chave pública trocada |
 | S4 | Persistir histórico decifrado no aparelho (busca, abrir offline) | não: só em memória (regra do `security-e2ee.md`) |
@@ -251,16 +267,16 @@ empilhado (merge de cima para baixo).
 
 ## Fora de escopo
 
-Anexos e `attachment_*` (Fase 3); chamadas (Fase 4); sair do grupo e trocar de dona (S1); editar,
+Anexos e `attachment_*` (Fase 3); chamadas (Fase 4); sair do grupo e trocar de admin (S1); editar,
 apagar e reações (S2); número de segurança (S3); busca no texto; menções; push com o app fechado;
 confirmações de leitura por pessoa; DMs com bloqueio que apaguem o histórico.
 
 ## Critérios de aceite
 
-- [ ] Todas as linhas 1 a 74 têm teste; 75 a 82 verificadas nas stories e à mão.
-- [ ] Cobertura não caiu abaixo do piso de nenhum pacote (e os pisos sobem se a cobertura subir).
-- [ ] Teste prova que o banco só tem ciphertext (linha 42) e que quem foi removido não lê mensagens novas (linhas 22 e 32).
-- [ ] `api.md`, `security-e2ee.md`, `e2ee-protocol`, `design-system.md` atualizados; ADR 011.
-- [ ] Roadmap: Fase 2 marcada no PR que entrega cada item.
+- [x] Todas as linhas 1 a 74 têm teste; 75 a 82 verificadas nas stories e à mão.
+- [x] Cobertura não caiu abaixo do piso de nenhum pacote (e os pisos sobem se a cobertura subir).
+- [x] Teste prova que o banco só tem ciphertext (linha 42) e que quem foi removido não lê mensagens novas (linhas 22 e 32).
+- [x] `api.md`, `security-e2ee.md`, `e2ee-protocol`, `design-system.md` atualizados; ADR 011.
+- [x] Roadmap: Fase 2 marcada no PR que entrega cada item.
 - [ ] Verificado à mão, um aparelho por vez: duas pessoas conversam entre desktop e celular; criar
       grupo, adicionar e remover alguém e ver que a pessoa removida não lê o que vem depois.

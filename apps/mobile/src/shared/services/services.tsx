@@ -1,10 +1,18 @@
-import type { FriendsStoreState, PreferencesState, SessionsState } from '@myrooms/client-core';
+import type {
+  ChatState,
+  FriendsStoreState,
+  PreferencesState,
+  SessionsState,
+} from '@myrooms/client-core';
 import type { OwnPresence } from '@myrooms/ui-native';
 import { createContext, useContext } from 'react';
 import type { StoreApi } from 'zustand';
 
 /** O que as telas recebem do shell: stores e ações compartilhadas (uma instância por sessão). */
 export interface AppServices {
+  /** Id da pessoa logada (vazio só enquanto a sessão carrega). */
+  selfId: string;
+  chat: StoreApi<ChatState>;
   friends: StoreApi<FriendsStoreState>;
   sessions: StoreApi<SessionsState>;
   preferences: StoreApi<PreferencesState>;

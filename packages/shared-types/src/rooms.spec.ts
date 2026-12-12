@@ -3,6 +3,7 @@ import {
   changeMembersInputSchema,
   createRoomInputSchema,
   envelopeSchema,
+  GROUP_MEMBERS,
   roomDetailSchema,
   roomSchema,
   roomSummarySchema,
@@ -176,4 +177,8 @@ describe('contratos de resposta', () => {
       false,
     );
   });
+});
+
+it('GROUP_MEMBERS: o piso e o teto dos grupos que os clientes usam', () => {
+  expect(GROUP_MEMBERS).toEqual({ min: 2, max: 50 });
 });
