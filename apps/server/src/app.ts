@@ -23,7 +23,11 @@ import {
   messagesRoutes,
 } from './features/messages/index';
 import { createRoomsService, drizzleRoomsStore, roomsRoutes } from './features/rooms/index';
-import { createStorageService } from './features/storage/index';
+import {
+  createPresignService,
+  createStorageService,
+  storageRoutes,
+} from './features/storage/index';
 import { createUsersService, drizzleUsersStore, usersRoutes } from './features/users/index';
 import type { Db } from './shared/db/index';
 import type { Env } from './shared/env';
@@ -76,8 +80,9 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
   const friendsStore = drizzleFriendsStore(db);
   const roomsStore = drizzleRoomsStore(db);
   const notify = (userId: string, event: ServerWsEvent) => registry.sendToUser(userId, event);
+  const messagesStore = drizzleMessagesStore(db);
   const messages = createMessagesService({
-    store: drizzleMessagesStore(db),
+    store: messagesStore,
     rooms: roomsStore,
     kv,
     friendIds: (userId) => friendsStore.acceptedFriendIds(userId),
@@ -170,7 +175,20 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
     service: messages,
   });
 
-  // Próximas features (roadmap): storage, calls.
+  await app.register(storageRoutes, {
+    prefix: '/api/storage',
+    resolveSession: sessions,
+    service: createPresignService({
+      storage,
+      rooms: roomsStore,
+      attachments: messagesStore,
+      friendIds: (userId) => friendsStore.acceptedFriendIds(userId),
+      kv,
+    }),
+    kv,
+  });
+
+  // Próxima feature (roadmap): calls.
 
   return app;
 }

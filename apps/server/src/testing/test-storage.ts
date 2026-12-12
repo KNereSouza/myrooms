@@ -38,4 +38,14 @@ export async function startTestStorage(options: { expiresInSeconds?: number } = 
   return { storage, client, bucket, endpoint, put };
 }
 
+/** Variáveis de ambiente que apontam o app de teste para o bucket deste `TestStorage`. */
+export const s3Env = (s: { endpoint: string; bucket: string }): Record<string, string> => ({
+  S3_ENDPOINT: s.endpoint,
+  S3_BUCKET_NAME: s.bucket,
+  S3_REGION: S3_TEST.region,
+  S3_ACCESS_KEY_ID: S3_TEST.accessKeyId,
+  S3_SECRET_ACCESS_KEY: S3_TEST.secretAccessKey,
+  S3_FORCE_PATH_STYLE: 'true',
+});
+
 export type TestStorage = Awaited<ReturnType<typeof startTestStorage>>;

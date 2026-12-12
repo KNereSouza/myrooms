@@ -34,10 +34,10 @@ Base local: `http://localhost:3000`. Tudo responde JSON (`content-type: applicat
 | DELETE | `/api/rooms/:id`       | sessão (admin)       | `204`: exclui o grupo (membros, envelopes e mensagens); `403 NOT_OWNER`, `400 NOT_A_GROUP`, `404`; evento `room.removed` a todos os membros | `features/rooms` |
 | PUT    | `/api/rooms/:id/read`  | sessão (membro)     | `204`: marca a sala como lida agora (zera o `unreadCount` só de quem leu); `404` se não for membro | `features/rooms` |
 | GET    | `/api/rooms/:id/messages` | sessão (membro)  | `?before=<messageId>&limit=1..100` (padrão 50) → `200 { messages, nextBefore }`: da mais nova para a mais antiga, só de `keyVersion` ≥ a da primeira chave de quem pede; `nextBefore` é `null` na última página; `400` (limite ou cursor inválido), `404` (não é membro) | `features/messages` |
+| POST   | `/api/storage/presign` | sessão (membro)     | `{ op: 'put', roomId, size }` (tamanho do blob cifrado, ≤ 100 MiB) ou `{ op: 'get', roomId, key }` → `200 { url, key, expiresAt, headers }`: o `put` emite chave opaca `rooms/<roomId>/<uuid>` (o `PUT` precisa mandar `headers` e exatamente `size` bytes) e registra no Valkey quem pediu (TTL 1 h); o `get` só assina o anexo de uma mensagem da sala que a pessoa pode ler (versão ≥ a da entrada); `400 VALIDATION_ERROR`, `401`, `403 NOT_FRIENDS` (DM sem amizade, só no `put`), `404 NOT_FOUND` (igual para não membro, sala inexistente e anexo que não vale), `429 RATE_LIMITED` (30 por minuto) | `features/storage` |
 | GET    | `/ws`                  | sessão + `Origin`   | WebSocket (ver abaixo)                                   | `shared/ws`        |
 
-Rotas planejadas para a v0.1 (ainda não existem): `/api/storage/presign`, `/api/calls/token`,
-`/api/calls/webhook`. Ver `v0.1-core.md`.
+Rotas planejadas para a v0.1 (ainda não existem): `/api/calls/token`, `/api/calls/webhook`. Ver `v0.1-core.md`.
 
 ### `GET /api/friends`
 

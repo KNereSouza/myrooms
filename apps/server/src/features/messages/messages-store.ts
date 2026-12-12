@@ -21,6 +21,8 @@ export interface MessagesStore {
   ): Promise<EncryptedMessage[] | null>;
   /** A menor versão de chave que a pessoa tem na sala (de quando entrou). */
   firstKeyVersion(roomId: string, userId: string): Promise<number>;
+  /** Versão da chave da mensagem **desta sala** que usa o anexo; `null` se nenhuma usa. */
+  attachmentKeyVersion(roomId: string, attachmentKey: string): Promise<number | null>;
 }
 
 type Row = typeof schema.messages.$inferSelect;
@@ -85,6 +87,15 @@ export function drizzleMessagesStore(db: Db): MessagesStore {
         .orderBy(desc(m.createdAt), desc(m.id))
         .limit(limit + 1);
       return rows.map(toMessage);
+    },
+
+    async attachmentKeyVersion(roomId, attachmentKey) {
+      const [row] = await db
+        .select({ keyVersion: m.keyVersion })
+        .from(m)
+        .where(and(eq(m.roomId, roomId), eq(m.attachmentKey, attachmentKey)))
+        .limit(1);
+      return row?.keyVersion ?? null;
     },
 
     async firstKeyVersion(roomId, userId) {
