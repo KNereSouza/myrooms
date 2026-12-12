@@ -3,12 +3,14 @@ import { clientWsEventSchema, NATIVE_WS_ORIGIN, type ServerWsEvent } from '@myro
 import { fromNodeHeaders } from 'better-auth/node';
 import type { FastifyPluginAsync } from 'fastify';
 import type { SessionResolver } from '../middleware/index';
+import type { ChatHooks } from './chat-hooks';
 import type { ConnectionRegistry } from './connection-registry';
 import type { PresenceHooks } from './presence-hooks';
 
 export interface WsGatewayOptions {
   resolveSession: SessionResolver;
   presence: PresenceHooks;
+  chat: ChatHooks;
   registry: ConnectionRegistry;
   /** Origens web aceitas no handshake (mesma lista do CORS). */
   allowedOrigins: readonly string[];
@@ -108,9 +110,26 @@ export const wsGateway: FastifyPluginAsync<WsGatewayOptions> = async (app, opts)
             .set(userId, event.status)
             .catch((err: unknown) => request.log.warn({ err }, 'ws: falha ao mudar presença'));
           return;
-        default:
-          // Features ainda não implementadas (rooms, messages, presence) — ver v0.1-core.md.
-          send({ type: 'error', code: 'NOT_IMPLEMENTED', message: event.type });
+        case 'message.send': {
+          const { type: _type, ...input } = event;
+          const failure = await opts.chat.send(userId, input).catch((err: unknown) => {
+            request.log.error({ err }, 'ws: falha ao enviar mensagem');
+            return {
+              type: 'error',
+              code: 'INTERNAL',
+              message: 'não foi possível enviar a mensagem',
+            } satisfies ServerWsEvent;
+          });
+          if (failure) {
+            send(failure);
+          }
+          return;
+        }
+        case 'typing':
+          await opts.chat
+            .typing(userId, event.roomId)
+            .catch((err: unknown) => request.log.warn({ err }, 'ws: falha ao avisar digitação'));
+          return;
       }
     };
     // Uma mensagem por vez, na ordem em que chegaram: o `pong` só sai depois de tudo o que veio
