@@ -1,6 +1,7 @@
 import { opacity } from '@myrooms/design-tokens';
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
+import { AttachmentChip } from './attachment-chip';
 import { composerState, MESSAGE_LIMIT } from './chat-format';
 import { Frosted } from './frosted';
 import { MonoText } from './mono-text';
@@ -16,6 +17,68 @@ export interface ComposerProps {
   onTyping?: (() => void) | undefined;
   disabled?: boolean | undefined;
   limit?: number | undefined;
+  /** Mostra o `[+]`; a tela abre o seletor de arquivos (o app escolhe, o compositor só mostra). */
+  onAttach?: (() => void) | undefined;
+  /** O arquivo escolhido: vira a etiqueta acima do campo e a legenda passa a ser opcional. */
+  attachment?: { name: string; sizeLabel: string } | null | undefined;
+  /** Tira o arquivo escolhido. */
+  onRemoveAttachment?: (() => void) | undefined;
+  /** Por que o arquivo escolhido não serve (ex.: grande demais), em texto. */
+  attachmentError?: string | null | undefined;
+}
+
+/** Abaixo do campo: o contador `n/4000` (quando há texto) e o erro, em texto. */
+function Notes({
+  state,
+  limit,
+  problem,
+}: {
+  state: ReturnType<typeof composerState>;
+  limit: number;
+  problem: string | null | undefined;
+}) {
+  return (
+    <>
+      {state.count > 0 ? (
+        <MonoText size="xs" tone={state.over ? 'danger' : 'muted'} style={{ textAlign: 'right' }}>
+          {`${state.count}/${limit}${state.over ? ' [acima do limite]' : ''}`}
+        </MonoText>
+      ) : null}
+      {problem ? (
+        <TerminalLine tone="danger" accessibilityRole="alert">
+          {problem}
+        </TerminalLine>
+      ) : null}
+    </>
+  );
+}
+
+/** O `[+]` ao lado do campo: do mesmo tamanho do `↵` (quadrado, 44x44). */
+function AttachButton({ onPress, disabled }: { onPress: () => void; disabled: boolean }) {
+  const palette = usePalette();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="anexar arquivo"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        width: CONTROL,
+        height: CONTROL,
+        alignSelf: 'flex-end',
+        opacity: disabled ? opacity.disabled : 1,
+        borderWidth: 1,
+        borderColor: pressed ? palette.fg : palette.border,
+      })}
+    >
+      <Frosted style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <MonoText tone="muted" allowFontScaling={false}>
+          [+]
+        </MonoText>
+      </Frosted>
+    </Pressable>
+  );
 }
 
 /**
@@ -27,15 +90,20 @@ export function Composer({
   onTyping,
   disabled = false,
   limit = MESSAGE_LIMIT,
+  onAttach,
+  attachment,
+  onRemoveAttachment,
+  attachmentError,
 }: ComposerProps) {
   const palette = usePalette();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
-  const state = composerState(text, limit);
+  const state = composerState(text, limit, Boolean(attachment));
   const sendable = !(disabled || busy) && state.canSend;
   const border = focused ? palette.fg : palette.border;
+  const problem = error ?? attachmentError;
 
   const submit = async () => {
     if (!state.canSend || busy || disabled) {
@@ -52,7 +120,16 @@ export function Composer({
 
   return (
     <View style={{ gap: spacing[2] }}>
+      {attachment ? (
+        <AttachmentChip
+          name={attachment.name}
+          sizeLabel={attachment.sizeLabel}
+          disabled={busy}
+          onRemove={() => onRemoveAttachment?.()}
+        />
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing[3] }}>
+        {onAttach ? <AttachButton onPress={onAttach} disabled={disabled || busy} /> : null}
         <Frosted
           style={{
             flex: 1,
@@ -67,7 +144,7 @@ export function Composer({
             multiline
             editable={!disabled}
             value={text}
-            placeholder="escreva uma mensagem"
+            placeholder={attachment ? 'legenda (opcional)' : 'escreva uma mensagem'}
             placeholderTextColor={palette.muted}
             selectionColor={palette.fg}
             onFocus={() => setFocused(true)}
@@ -124,16 +201,7 @@ export function Composer({
           </Frosted>
         </Pressable>
       </View>
-      {state.count > 0 ? (
-        <MonoText size="xs" tone={state.over ? 'danger' : 'muted'} style={{ textAlign: 'right' }}>
-          {`${state.count}/${limit}${state.over ? ' [acima do limite]' : ''}`}
-        </MonoText>
-      ) : null}
-      {error ? (
-        <TerminalLine tone="danger" accessibilityRole="alert">
-          {error}
-        </TerminalLine>
-      ) : null}
+      <Notes state={state} limit={limit} problem={problem} />
     </View>
   );
 }

@@ -49,6 +49,8 @@ export const envSchema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().min(1),
   S3_FORCE_PATH_STYLE: z.stringbool().default(false),
   S3_PRESIGN_EXPIRES_SECONDS: z.coerce.number().int().min(30).max(3600).default(300),
+  /** `storage:sweep`: só apaga órfãos mais velhos que isso (no mínimo 2 h: um envio leva até 1 h). */
+  ATTACHMENT_ORPHAN_HOURS: z.coerce.number().int().min(2).max(720).default(24),
 });
 
 export type Env = z.infer<typeof envSchema>;

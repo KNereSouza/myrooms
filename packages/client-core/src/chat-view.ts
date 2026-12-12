@@ -1,5 +1,6 @@
 import type { PresenceStatus, PublicUser, RoomDetail, RoomSummary } from '@myrooms/shared-types';
-import type { ChatMessage, RoomView } from './chat-store';
+import { formatFileSize } from './attachments';
+import type { AttachmentTransfer, ChatMessage, RoomView } from './chat-store';
 import { roomTitle, typingLabel } from './room-title';
 
 /** Presença de uma pessoa (a lista de amigos sabe; quem não está nela fica `undefined`). */
@@ -67,6 +68,16 @@ export function chatSubtitle(detail: RoomDetail, selfId: string, presenceOf: Pre
   return `[${PRESENCE_TEXT[presence]}]`;
 }
 
+/** O cartão do anexo como a tela o mostra (o nome é sempre texto, nunca link). */
+export interface AttachmentRowModel {
+  name: string;
+  /** "2,3 MB"; vazio quando o anexo é ilegível. */
+  sizeLabel: string;
+  unreadable: boolean;
+  transfer: AttachmentTransfer;
+  error?: string;
+}
+
 export interface MessageRowModel {
   id: string;
   senderName: string;
@@ -77,6 +88,17 @@ export interface MessageRowModel {
   status: ChatMessage['status'];
   unreadable: boolean;
   error?: string;
+  attachment?: AttachmentRowModel;
+}
+
+function attachmentRow(a: NonNullable<ChatMessage['attachment']>): AttachmentRowModel {
+  return {
+    name: a.name,
+    sizeLabel: a.unreadable ? '' : formatFileSize(a.size),
+    unreadable: a.unreadable,
+    transfer: a.transfer,
+    ...(a.error ? { error: a.error } : {}),
+  };
 }
 
 /** Mensagens da conversa com o nome de quem enviou resolvido pelos membros da sala. */
@@ -91,6 +113,7 @@ export function messageRows(view: RoomView, selfId: string): MessageRowModel[] {
     status: m.status,
     unreadable: m.unreadable,
     ...(m.error ? { error: m.error } : {}),
+    ...(m.attachment ? { attachment: attachmentRow(m.attachment) } : {}),
   }));
 }
 

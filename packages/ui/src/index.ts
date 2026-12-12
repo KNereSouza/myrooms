@@ -36,10 +36,20 @@ export {
 } from './button/button';
 export { Card, type CardProps } from './card/card';
 export {
+  AttachmentCard,
+  type AttachmentCardProps,
+  type AttachmentItem,
+  type AttachmentTransfer,
+} from './chat/attachment-card';
+export { AttachmentChip, type AttachmentChipProps } from './chat/attachment-chip';
+export {
+  attachmentIssue,
   type ComposerState,
   charCount,
   composerState,
+  fileSizeLabel,
   isSendKey,
+  MAX_FILE_BYTES,
   MESSAGE_LIMIT,
   messageTime,
   unreadLabel,

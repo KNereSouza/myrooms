@@ -1,5 +1,7 @@
 import {
+  decryptAttachmentMeta,
   decryptMessage,
+  encryptAttachmentMeta,
   encryptMessage,
   generateAesKey,
   importPublicKey,
@@ -16,9 +18,18 @@ import type {
   RoomSummary,
   ServerWsEvent,
 } from '@myrooms/shared-types';
-import { GROUP_MEMBERS } from '@myrooms/shared-types';
+import { GROUP_MEMBERS, MAX_ATTACHMENT_BYTES } from '@myrooms/shared-types';
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { roomErrorMessage, sendErrorMessage } from './room-errors';
+import {
+  type AttachmentRef,
+  type DownloadResult,
+  downloadAttachment,
+  FILE_TOO_BIG,
+  type StorageApi,
+  type UploadedAttachment,
+  uploadAttachment,
+} from './attachments';
+import { roomErrorMessage, sendErrorMessage, storageErrorMessage } from './room-errors';
 import type { RoomsApi } from './rooms-api';
 
 /** Texto que aparece no lugar de uma mensagem que não decifra. */
@@ -42,9 +53,34 @@ export interface ChatDeps {
   self(): ChatSelf | null;
   /** UUID novo (o id da mensagem é escolhido pelo cliente). Padrão: `crypto.randomUUID`. */
   uuid?: () => string;
+  /** Anexos: URL assinada e blob direto no bucket. Sem isso, `attach` e `download` recusam. */
+  storage?: StorageApi;
 }
 
 export type MessageStatus = 'sending' | 'sent' | 'failed';
+
+/** `idle`: ainda não baixado (só o cartão); o resto acompanha o `download`. */
+export type AttachmentTransfer = 'idle' | 'downloading' | 'ready' | 'failed';
+
+/** O cartão do anexo: nome, tipo e tamanho vêm dos metadados decifrados (o blob não é baixado). */
+export interface ChatAttachment {
+  name: string;
+  mime: string;
+  /** Tamanho do arquivo claro, em bytes. */
+  size: number;
+  /** Os metadados não abriram: o cartão vira "[anexo ilegível]". */
+  unreadable: boolean;
+  transfer: AttachmentTransfer;
+  /** Só em `failed`: o que aconteceu, na voz da marca. */
+  error?: string;
+}
+
+/** O arquivo escolhido para enviar (bytes em claro; só existem no aparelho de quem envia). */
+export interface OutgoingFile {
+  name: string;
+  mime: string;
+  bytes: Uint8Array<ArrayBuffer>;
+}
 
 export interface ChatMessage {
   id: string;
@@ -58,6 +94,8 @@ export interface ChatMessage {
   status: MessageStatus;
   /** Só em `failed`: o que aconteceu, na voz da marca. */
   error?: string;
+  /** Só nas mensagens com anexo. */
+  attachment?: ChatAttachment;
 }
 
 export type RoomLoad = 'loading' | 'ready' | 'unreadable' | 'error';
@@ -96,6 +134,13 @@ export interface ChatState {
   closeRoom(): void;
   /** Devolve `null` se a mensagem foi aceita para envio, ou a mensagem do erro. */
   send(roomId: string, text: string): Promise<string | null>;
+  /**
+   * Envia um arquivo (cifrado no aparelho) com legenda opcional. `null` se foi aceito para envio, ou
+   * a mensagem do erro.
+   */
+  attach(roomId: string, file: OutgoingFile, caption: string): Promise<string | null>;
+  /** Baixa e decifra o anexo de uma mensagem. Os bytes só passam por aqui: nada fica no estado. */
+  download(roomId: string, messageId: string): Promise<DownloadResult>;
   retry(roomId: string, messageId: string): Promise<void>;
   loadOlder(roomId: string): Promise<void>;
   /** A pessoa está digitando (no máximo um aviso a cada 2 s). */
@@ -117,7 +162,28 @@ const NOT_OPEN = 'essa sala não está aberta.';
 const NO_VAULT = 'desbloqueie o cofre para continuar.';
 const NO_KEYS = 'alguém ainda não criou a frase-senha.';
 const TOO_FEW = `um grupo precisa de pelo menos ${GROUP_MEMBERS.min} pessoas.`;
+const TOO_LONG = 'mensagem longa demais (máximo 4.000 caracteres).';
 const OFFLINE = 'sem conexão. toque em [tentar de novo].';
+const NO_FILES = 'anexos indisponíveis agora.';
+const NO_ATTACHMENT = 'esse anexo não está disponível.';
+const ALREADY_DOWNLOADING = 'esse anexo já está sendo baixado.';
+const MAX_NAME_CHARS = 255;
+const UNREADABLE_ATTACHMENT: ChatAttachment = {
+  name: '',
+  mime: '',
+  size: 0,
+  unreadable: true,
+  transfer: 'idle',
+};
+
+/** Um envio em andamento (o arquivo e a chave do upload só existem se for com anexo). */
+interface Pending {
+  roomId: string;
+  text: string;
+  retried: boolean;
+  file?: OutgoingFile;
+  upload?: UploadedAttachment;
+}
 
 const keyId = (roomId: string, version: number) => `${roomId}:${version}`;
 const byTime = (a: ChatMessage, b: ChatMessage) =>
@@ -143,6 +209,35 @@ function memberChangeBlock(open: boolean, count: number, people: unknown): strin
     return TOO_FEW;
   }
   return people ? null : NO_KEYS;
+}
+
+/** Os campos de anexo do `message.send`: a chave do objeto e os metadados cifrados com a RoomKey. */
+async function attachmentFields(
+  roomKey: CryptoKey,
+  context: { roomId: string; keyVersion: number; senderId: string },
+  p: Pending,
+): Promise<{ attachmentKey: string; attachmentMetaEncrypted: string } | Record<string, never>> {
+  if (!p.file || !p.upload) {
+    return {};
+  }
+  const { attachmentKey, fileKey } = p.upload;
+  return {
+    attachmentKey,
+    attachmentMetaEncrypted: await encryptAttachmentMeta(
+      roomKey,
+      { ...context, attachmentKey },
+      { name: p.file.name, mime: p.file.mime, size: p.file.bytes.length, fileKey },
+    ),
+  };
+}
+
+/** Tira de um mapa (id → { roomId }) tudo o que é da sala. */
+function forgetRoom<T extends { roomId: string }>(map: Map<string, T>, roomId: string): void {
+  for (const [id, entry] of [...map]) {
+    if (entry.roomId === roomId) {
+      map.delete(id);
+    }
+  }
 }
 
 const freshView = (): RoomView => ({
@@ -176,7 +271,12 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
   const typingTimers = new Map<string, ReturnType<typeof setTimeout>>();
   const lastTypingSent = new Map<string, number>();
   /** Envios em andamento, para reenviar (STALE_KEY_VERSION, tentar de novo). */
-  const pending = new Map<string, { roomId: string; text: string; retried: boolean }>();
+  const pending = new Map<string, Pending>();
+  /** Arquivos a enviar, guardados até a mensagem ser confirmada (para o "tentar de novo"). */
+  const outbox = new Map<string, { roomId: string; file: OutgoingFile }>();
+  /** FileKey e dados de cada anexo recebido, por id da mensagem. Só em memória; some no `lock`. */
+  const files = new Map<string, AttachmentRef>();
+  const downloading = new Set<string>();
   /** Ids enviados e ainda sem resposta, na ordem: o `error` do servidor vale para o primeiro. */
   let unacked: string[] = [];
 
@@ -208,7 +308,46 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
       }
     };
 
+    /** O cartão de uma mensagem com anexo (a FileKey fica em `files`); `null` se não tem anexo. */
+    const describeAttachment = async (
+      m: EncryptedMessage,
+      key: CryptoKey | undefined,
+    ): Promise<ChatAttachment | null> => {
+      files.delete(m.id);
+      if (!m.attachmentKey) {
+        return null;
+      }
+      try {
+        if (!key || !m.attachmentMetaEncrypted) {
+          throw new Error('sem chave');
+        }
+        const { name, mime, size, fileKey } = await decryptAttachmentMeta(
+          key,
+          {
+            roomId: m.roomId,
+            keyVersion: m.keyVersion,
+            senderId: m.senderId,
+            attachmentKey: m.attachmentKey,
+          },
+          m.attachmentMetaEncrypted,
+        );
+        files.set(m.id, {
+          roomId: m.roomId,
+          attachmentKey: m.attachmentKey,
+          fileKey,
+          name,
+          mime,
+          size,
+        });
+        return { name, mime, size, unreadable: false, transfer: 'idle' };
+      } catch {
+        return UNREADABLE_ATTACHMENT;
+      }
+    };
+
     const decrypt = async (m: EncryptedMessage): Promise<ChatMessage> => {
+      const key = keyring.get(keyId(m.roomId, m.keyVersion));
+      const attachment = await describeAttachment(m, key);
       const base = {
         id: m.id,
         roomId: m.roomId,
@@ -216,8 +355,8 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
         createdAt: m.createdAt,
         keyVersion: m.keyVersion,
         status: 'sent' as const,
+        ...(attachment ? { attachment } : {}),
       };
-      const key = keyring.get(keyId(m.roomId, m.keyVersion));
       try {
         if (!key) {
           throw new Error('sem chave');
@@ -232,6 +371,23 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
         return { ...base, text: UNREADABLE_TEXT, unreadable: true };
       }
     };
+
+    /** Muda o estado do download do cartão (e limpa o erro anterior). */
+    const setTransfer = (
+      roomId: string,
+      id: string,
+      transfer: AttachmentTransfer,
+      error?: string,
+    ) =>
+      patchView(roomId, (v) => ({
+        messages: v.messages.map((m) => {
+          if (m.id !== id || !m.attachment) {
+            return m;
+          }
+          const { error: _cleared, ...rest } = m.attachment;
+          return { ...m, attachment: error ? { ...rest, transfer, error } : { ...rest, transfer } };
+        }),
+      }));
 
     /** Abre os envelopes da sala com a chave privada; o que não abre fica de fora. */
     const applyDetail = async (roomId: string, detail: RoomDetail) => {
@@ -273,6 +429,7 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
       }
       const context = { roomId: p.roomId, keyVersion: detail.keyVersion, senderId: self.id };
       const payload = await encryptMessage(key, context, p.text);
+      const attachment = await attachmentFields(key, context, p);
       // Entra na fila **antes** de enviar: com o socket atrás de um IPC, o ack pode chegar antes da
       // resposta do envio, e a fila precisa já ter o id para o ack tirá-lo.
       unacked.push(id);
@@ -283,9 +440,45 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
         keyVersion: detail.keyVersion,
         ciphertext: payload.ciphertext,
         iv: payload.iv,
+        ...attachment,
       });
       if (!sent) {
         fail(id, OFFLINE);
+      }
+    };
+
+    /**
+     * Envio com arquivo: sobe o blob (URL nova, FileKey nova) e só então manda a mensagem. Se a
+     * conexão cair, a sala sair ou o cofre trancar no meio, o envio deixa de existir e nada segue.
+     */
+    const sendWithFile = async (
+      id: string,
+      p: Pending,
+      file: OutgoingFile,
+      storage: StorageApi,
+    ) => {
+      const result = await uploadAttachment(storage, p.roomId, file.bytes);
+      if (pending.get(id) !== p) {
+        return;
+      }
+      if (!result.ok) {
+        fail(id, result.error);
+        return;
+      }
+      p.upload = result.upload;
+      try {
+        await transmit(id);
+      } catch {
+        fail(id, storageErrorMessage({ status: null }, 'upload'));
+      }
+    };
+
+    const dispatch = async (id: string) => {
+      const p = pending.get(id);
+      if (p?.file && deps.storage) {
+        await sendWithFile(id, p, p.file, deps.storage);
+      } else {
+        await transmit(id);
       }
     };
 
@@ -335,6 +528,7 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
       const mine = message.senderId === self?.id;
       unacked = unacked.filter((u) => u !== message.id);
       pending.delete(message.id);
+      outbox.delete(message.id);
       const view = get().views[message.roomId];
       if (!get().rooms.some((r) => r.id === message.roomId)) {
         await get().loadRooms();
@@ -374,6 +568,8 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
       for (const id of [...keyring.keys()].filter((k) => k.startsWith(`${roomId}:`))) {
         keyring.delete(id);
       }
+      forgetRoom(files, roomId);
+      forgetRoom(outbox, roomId);
       set((s) => {
         const { [roomId]: _gone, ...views } = s.views;
         return {
@@ -411,6 +607,69 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
       members.every((m) => m.publicKey !== null)
         ? members.map((m) => ({ id: m.id, publicKey: m.publicKey as string }))
         : null;
+
+    /** Baixa e decifra; se o cofre trancar no meio, descarta o resultado (nada de bytes depois do `lock`). */
+    const runDownload = async (
+      messageId: string,
+      ref: AttachmentRef,
+      storage: StorageApi,
+    ): Promise<DownloadResult> => {
+      downloading.add(messageId);
+      setTransfer(ref.roomId, messageId, 'downloading');
+      const result = await downloadAttachment(storage, ref);
+      downloading.delete(messageId);
+      if (files.get(messageId) !== ref) {
+        return { ok: false, error: NO_ATTACHMENT };
+      }
+      setTransfer(
+        ref.roomId,
+        messageId,
+        result.ok ? 'ready' : 'failed',
+        result.ok ? undefined : result.error,
+      );
+      return result;
+    };
+
+    /** Põe a mensagem (com ou sem arquivo) na tela como "enviando" e a despacha. */
+    const enqueue = async (roomId: string, text: string, file?: OutgoingFile) => {
+      const self = deps.self();
+      const view = get().views[roomId];
+      if (!self || view?.load !== 'ready' || !view.detail) {
+        return NOT_OPEN;
+      }
+      const id = newId();
+      pending.set(id, { roomId, text, retried: false, ...(file ? { file } : {}) });
+      if (file) {
+        outbox.set(id, { roomId, file });
+      }
+      patchView(roomId, (v) => ({
+        messages: upsert(v.messages, [
+          {
+            id,
+            roomId,
+            senderId: self.id,
+            text,
+            unreadable: false,
+            createdAt: new Date(Date.now()).toISOString(),
+            keyVersion: view.detail?.keyVersion ?? 0,
+            status: 'sending',
+            ...(file
+              ? {
+                  attachment: {
+                    name: file.name,
+                    mime: file.mime,
+                    size: file.bytes.length,
+                    unreadable: false,
+                    transfer: 'idle' as const,
+                  },
+                }
+              : {}),
+          },
+        ]),
+      }));
+      await dispatch(id);
+      return null;
+    };
 
     /** Reconectou: a lista e a sala aberta podem ter perdido eventos; busca de novo. */
     const resync = () => {
@@ -495,32 +754,36 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
           return null;
         }
         if ([...body].length > MAX_MESSAGE_CHARS) {
-          return 'mensagem longa demais (máximo 4.000 caracteres).';
+          return TOO_LONG;
         }
-        const self = deps.self();
-        const view = get().views[roomId];
-        if (!self || view?.load !== 'ready' || !view.detail) {
-          return NOT_OPEN;
+        return await enqueue(roomId, body);
+      },
+
+      async attach(roomId, file, caption) {
+        if (!deps.storage) {
+          return NO_FILES;
         }
-        const id = newId();
-        const { keyVersion } = view.detail;
-        pending.set(id, { roomId, text: body, retried: false });
-        patchView(roomId, (v) => ({
-          messages: upsert(v.messages, [
-            {
-              id,
-              roomId,
-              senderId: self.id,
-              text: body,
-              unreadable: false,
-              createdAt: new Date(Date.now()).toISOString(),
-              keyVersion,
-              status: 'sending',
-            },
-          ]),
-        }));
-        await transmit(id);
-        return null;
+        if (file.bytes.length > MAX_ATTACHMENT_BYTES) {
+          return FILE_TOO_BIG;
+        }
+        const body = caption.trim();
+        if ([...body].length > MAX_MESSAGE_CHARS) {
+          return TOO_LONG;
+        }
+        const name = [...file.name.trim()].slice(0, MAX_NAME_CHARS).join('') || 'arquivo';
+        const mime = [...file.mime].slice(0, MAX_NAME_CHARS).join('');
+        return await enqueue(roomId, body, { name, mime, bytes: file.bytes });
+      },
+
+      async download(roomId, messageId) {
+        const ref = files.get(messageId);
+        if (!deps.storage || ref?.roomId !== roomId) {
+          return { ok: false, error: NO_ATTACHMENT };
+        }
+        if (downloading.has(messageId)) {
+          return { ok: false, error: ALREADY_DOWNLOADING };
+        }
+        return await runDownload(messageId, ref, deps.storage);
       },
 
       async retry(roomId, messageId) {
@@ -528,14 +791,20 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
         if (message?.status !== 'failed') {
           return;
         }
-        pending.set(messageId, { roomId, text: message.text, retried: false });
+        const outgoing = outbox.get(messageId);
+        pending.set(messageId, {
+          roomId,
+          text: message.text,
+          retried: false,
+          ...(outgoing ? { file: outgoing.file } : {}),
+        });
         const { error: _cleared, ...clean } = message;
         patchView(roomId, (v) => ({
           messages: v.messages.map((m) =>
             m.id === messageId ? { ...clean, status: 'sending' } : m,
           ),
         }));
-        await transmit(messageId);
+        await dispatch(messageId);
       },
 
       async loadOlder(roomId) {
@@ -640,6 +909,9 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
 
       lock() {
         keyring.clear();
+        files.clear();
+        outbox.clear();
+        downloading.clear();
         pending.clear();
         unacked = [];
         lastTypingSent.clear();
