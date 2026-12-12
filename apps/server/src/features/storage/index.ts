@@ -14,3 +14,8 @@ export {
   type StorageService,
   type StoredObject,
 } from './storage-service';
+export {
+  createUploadRegistry,
+  type UploadInfo,
+  type UploadRegistry,
+} from './upload-registry';

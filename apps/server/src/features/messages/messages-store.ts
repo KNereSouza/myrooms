@@ -6,7 +6,7 @@ import { schema } from '../../shared/db/index';
 /** Persistência de `messages`. Só blobs cifrados e metadados de roteamento. */
 export interface MessagesStore {
   findById(id: string): Promise<EncryptedMessage | null>;
-  /** Grava; `null` se o `id` já existe (retentativa ou corrida). */
+  /** Grava; `null` se o `id` ou o `attachmentKey` já existem (retentativa ou corrida). */
   insert(senderId: string, input: SendMessageInput): Promise<EncryptedMessage | null>;
   /**
    * Página do histórico, da mais nova para a mais antiga, só de `keyVersion >= minKeyVersion`.
@@ -59,6 +59,8 @@ export function drizzleMessagesStore(db: Db): MessagesStore {
           keyVersion: input.keyVersion,
           ciphertext: input.ciphertext,
           iv: input.iv,
+          attachmentKey: input.attachmentKey ?? null,
+          attachmentMetaEncrypted: input.attachmentMetaEncrypted ?? null,
         })
         .onConflictDoNothing()
         .returning();

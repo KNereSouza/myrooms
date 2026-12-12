@@ -1,11 +1,7 @@
 import { type PresignedUrl, presignInputSchema } from '@myrooms/shared-types';
 import { HttpError } from '../../shared/http/index';
-import type { Kv } from '../../shared/kv/index';
 import type { StorageService } from './storage-service';
-
-/** Quanto tempo o Valkey lembra quem pediu uma chave de envio (o anexo precisa ser enviado antes). */
-export const UPLOAD_TTL_SECONDS = 3600;
-export const uploadKey = (objectKey: string) => `upload:${objectKey}`;
+import type { UploadRegistry } from './upload-registry';
 
 export interface PresignServiceDeps {
   storage: Pick<StorageService, 'buildObjectKey' | 'presignPut' | 'presignGet'>;
@@ -23,7 +19,8 @@ export interface PresignServiceDeps {
   };
   /** Ids dos amigos aceitos: uma DM só aceita envios enquanto a amizade existir. */
   friendIds: (userId: string) => Promise<string[]>;
-  kv: Kv;
+  /** Lembra quem pediu cada chave de envio (o `message.send` confere). */
+  uploads: Pick<UploadRegistry, 'record'>;
 }
 
 /** Um 404 só, para sala que não existe, quem não é membro e anexo que não vale: não revela nada. */
@@ -34,7 +31,7 @@ const notFound = () => new HttpError(404, 'NOT_FOUND', 'não encontrado');
  * os bytes (cifrados no aparelho) vão direto do cliente para o bucket.
  */
 export function createPresignService(deps: PresignServiceDeps) {
-  const { storage, rooms, attachments, friendIds, kv } = deps;
+  const { storage, rooms, attachments, friendIds, uploads } = deps;
 
   const dmStillFriends = async (userId: string, memberIds: string[]) => {
     const other = memberIds.find((id) => id !== userId);
@@ -51,12 +48,7 @@ export function createPresignService(deps: PresignServiceDeps) {
     }
     const key = storage.buildObjectKey(roomId);
     const url = await storage.presignPut(key, size);
-    await kv.set(
-      uploadKey(key),
-      JSON.stringify({ userId, roomId, size }),
-      'EX',
-      UPLOAD_TTL_SECONDS,
-    );
+    await uploads.record(key, { userId, roomId, size });
     return url;
   };
 

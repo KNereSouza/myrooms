@@ -244,11 +244,11 @@ O texto nunca passa pelo servidor: ele recebe só `ciphertext` e `iv` (AES-256-G
 
 | Evento | Direção | Quando |
 | ------ | ------- | ------ |
-| `message.send { id, roomId, keyVersion, ciphertext, iv }` | cliente → server | enviar; o `id` é escolhido pelo cliente (UUID), então reenviar é idempotente |
+| `message.send { id, roomId, keyVersion, ciphertext, iv, attachmentKey?, attachmentMetaEncrypted? }` | cliente → server | enviar; o `id` é escolhido pelo cliente (UUID), então reenviar é idempotente. Anexo: os dois campos juntos ou nenhum (`attachmentKey` = a chave emitida por `POST /api/storage/presign` a quem envia, para esta sala; o objeto precisa estar no bucket com o tamanho pedido; cada chave serve a uma mensagem só; metadados cifrados até 2 KB) |
 | `message.new { message }` | server → membros | gravada; vai a **todos** os aparelhos de todos os membros, inclusive de quem enviou. Retentativa do mesmo `id` devolve o `message.new` só a quem enviou |
 | `typing { roomId }` | cliente → server | está digitando; sem resposta nem erro para quem não é membro |
 | `typing { roomId, userId }` | server → outros membros | no máximo um por pessoa e sala a cada 2 s; quem digita não recebe; nada é gravado |
-| `error { code }` | server → quem enviou | `INVALID_EVENT` (corpo fora do schema), `INVALID_MESSAGE` (`id` já usado por outra pessoa ou sala), `NOT_FOUND` (não é membro), `STALE_KEY_VERSION` (+ `currentKeyVersion`), `NOT_FRIENDS` (DM sem amizade), `RATE_LIMITED` (mais de 20 envios em 10 s) |
+| `error { code }` | server → quem enviou | `INVALID_EVENT` (corpo fora do schema), `INVALID_MESSAGE` (`id` já usado por outra pessoa ou sala), `INVALID_ATTACHMENT` (chave que o servidor não emitiu a quem envia para esta sala, já usada, ou objeto ausente ou de outro tamanho), `NOT_FOUND` (não é membro), `STALE_KEY_VERSION` (+ `currentKeyVersion`), `NOT_FRIENDS` (DM sem amizade), `RATE_LIMITED` (mais de 20 envios em 10 s) |
 
 ### Eventos de amizade (servidor → cliente)
 
