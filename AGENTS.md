@@ -50,6 +50,7 @@ pnpm arch                    # fronteiras da arquitetura (dependency-cruiser)
 pnpm knip                    # arquivos/exports/dependências mortos
 pnpm test:coverage           # cobertura com piso por pacote (falha abaixo; ver testing-workflow.md)
 pnpm agents:verify           # critério de aceite (o mesmo do pre-push)
+pnpm --filter @myrooms/server storage:sweep [--dry-run] [--hours <n>]   # apaga anexos órfãos do bucket (mín. 2 h; padrão ATTACHMENT_ORPHAN_HOURS=24)
 pnpm --filter @myrooms/ui storybook   # Storybook do design system em :6006 (MCP em :6006/mcp)
 pnpm --filter @myrooms/ui-native storybook   # Storybook do mobile em :6007 (aparece como "Mobile" no :6006)
 pnpm app <up|mac|android|ios|down|doctor> [--no-build]   # atalho para subir/rodar tudo (scripts/app.mjs)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createStorageService } from './storage-service';
+import { createStorageService, deletedCount, toStored } from './storage-service';
 
 const storage = createStorageService({
   endpoint: 'http://localhost:8333',
@@ -33,5 +33,35 @@ describe('storage-service', () => {
 
     expect(put.headers).toEqual({ 'content-type': 'application/octet-stream' });
     expect(get.headers).toEqual({});
+  });
+});
+
+describe('toStored', () => {
+  it('copia chave, tamanho e data do item do S3', () => {
+    const at = new Date('2026-01-02T03:04:05Z');
+
+    expect(toStored({ Key: 'rooms/a/b', Size: 12, LastModified: at })).toEqual({
+      key: 'rooms/a/b',
+      size: 12,
+      lastModified: at,
+    });
+  });
+
+  it('campos que faltam viram vazio, zero e a data zero (nunca undefined)', () => {
+    expect(toStored({})).toEqual({ key: '', size: 0, lastModified: new Date(0) });
+  });
+});
+
+describe('deletedCount', () => {
+  it('conta os apagados que o S3 confirma', () => {
+    expect(deletedCount({ Deleted: [{}, {}, {}] }, 5)).toBe(3);
+  });
+
+  it('sem lista de apagados, vale o tamanho do lote enviado', () => {
+    expect(deletedCount({}, 5)).toBe(5);
+  });
+
+  it('qualquer erro do S3 no lote lança, com a contagem', () => {
+    expect(() => deletedCount({ Errors: [{}, {}] }, 5)).toThrow('2 objeto(s)');
   });
 });
