@@ -35,6 +35,35 @@ export {
   type ButtonVariant,
 } from './button/button';
 export { Card, type CardProps } from './card/card';
+export {
+  type ComposerState,
+  charCount,
+  composerState,
+  isSendKey,
+  MESSAGE_LIMIT,
+  messageTime,
+  unreadLabel,
+} from './chat/chat-format';
+export { ChatPanel, type ChatPanelProps, type ChatPanelState } from './chat/chat-panel';
+export { Composer, type ComposerProps } from './chat/composer';
+export {
+  type MessageItem,
+  MessageList,
+  type MessageListProps,
+  type MessageState,
+} from './chat/message-list';
+export { NewRoomForm, type NewRoomFormProps, type PersonOption } from './chat/new-room-form';
+export {
+  RoomList,
+  type RoomListItem,
+  type RoomListProps,
+  type RoomPresence,
+} from './chat/room-list';
+export {
+  type RoomMemberRow,
+  RoomMembersPanel,
+  type RoomMembersPanelProps,
+} from './chat/room-members-panel';
 export { Chip, ChipGroup, type ChipGroupProps, type ChipProps } from './chip/chip';
 export { CipherRain, type CipherRainProps } from './cipher-rain/cipher-rain';
 export { ConfirmDialog, type ConfirmDialogProps } from './dialog/confirm-dialog';
