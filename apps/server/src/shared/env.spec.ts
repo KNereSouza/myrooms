@@ -29,4 +29,11 @@ describe('loadEnv', () => {
   it('falha com segredo curto', () => {
     expect(() => loadEnv({ ...base, BETTER_AUTH_SECRET: 'short' })).toThrow(/BETTER_AUTH_SECRET/);
   });
+
+  it('ATTACHMENT_ORPHAN_HOURS: 24 por padrão; nunca menos de 2 h (um upload pode levar 1 h)', () => {
+    expect(loadEnv(base).ATTACHMENT_ORPHAN_HOURS).toBe(24);
+    expect(loadEnv({ ...base, ATTACHMENT_ORPHAN_HOURS: '48' }).ATTACHMENT_ORPHAN_HOURS).toBe(48);
+    expect(() => loadEnv({ ...base, ATTACHMENT_ORPHAN_HOURS: '1' })).toThrow();
+    expect(() => loadEnv({ ...base, ATTACHMENT_ORPHAN_HOURS: '1000' })).toThrow();
+  });
 });

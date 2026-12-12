@@ -149,6 +149,37 @@ describe('messageRows (linha 76)', () => {
   it('sem os detalhes da sala ainda: lista vazia', () => {
     expect(messageRows(view({ detail: null }), 'me')).toEqual([]);
   });
+
+  it('anexo (spec anexos 38 e 39): nome, tamanho legível e estado; mensagem comum não tem cartão', () => {
+    const card = { name: 'planta.pdf', mime: 'application/pdf', size: 2411724, unreadable: false };
+    const rows = messageRows(
+      view({
+        messages: [
+          message({ id: 'a' }),
+          message({ id: 'b', attachment: { ...card, transfer: 'idle' } }),
+          message({
+            id: 'c',
+            attachment: { ...card, transfer: 'failed', error: 'arquivo corrompido.' },
+          }),
+          message({
+            id: 'd',
+            attachment: { name: '', mime: '', size: 0, unreadable: true, transfer: 'idle' },
+          }),
+        ],
+      }),
+      'me',
+    );
+
+    expect(rows[0]).not.toHaveProperty('attachment');
+    expect(rows[1]?.attachment).toEqual({
+      name: 'planta.pdf',
+      sizeLabel: '2,3 MB',
+      unreadable: false,
+      transfer: 'idle',
+    });
+    expect(rows[2]?.attachment).toMatchObject({ transfer: 'failed', error: 'arquivo corrompido.' });
+    expect(rows[3]?.attachment).toMatchObject({ unreadable: true, sizeLabel: '' });
+  });
 });
 
 describe('typingText (linha 70)', () => {

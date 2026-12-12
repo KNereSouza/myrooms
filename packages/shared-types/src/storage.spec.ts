@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_ATTACHMENT_BYTES, presignedUrlSchema, presignInputSchema } from './storage';
+import {
+  ATTACHMENT_BLOB_OVERHEAD_BYTES,
+  MAX_ATTACHMENT_BYTES,
+  presignedUrlSchema,
+  presignInputSchema,
+} from './storage';
 
 const ROOM = '3b241101-e2bb-4255-8caf-4136c566a962';
 const FILE = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
@@ -28,14 +33,14 @@ describe('presignInputSchema', () => {
     });
   });
 
-  it('o limite de tamanho vale no valor exato', () => {
-    expect(
-      presignInputSchema.safeParse({ op: 'put', roomId: ROOM, size: MAX_ATTACHMENT_BYTES }).success,
-    ).toBe(true);
-    expect(
-      presignInputSchema.safeParse({ op: 'put', roomId: ROOM, size: MAX_ATTACHMENT_BYTES + 1 })
-        .success,
-    ).toBe(false);
+  it('o blob de um arquivo de exatamente 100 MiB cabe (iv 12 + tag 16 a mais)', () => {
+    expect(ATTACHMENT_BLOB_OVERHEAD_BYTES).toBe(28);
+    const max = MAX_ATTACHMENT_BYTES + ATTACHMENT_BLOB_OVERHEAD_BYTES;
+
+    expect(presignInputSchema.safeParse({ op: 'put', roomId: ROOM, size: max }).success).toBe(true);
+    expect(presignInputSchema.safeParse({ op: 'put', roomId: ROOM, size: max + 1 }).success).toBe(
+      false,
+    );
   });
 
   it.each([

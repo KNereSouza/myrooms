@@ -33,6 +33,7 @@ export function roomErrorMessage(failure: RoomFailure): string {
 }
 
 const SEND_BY_CODE: Record<string, string> = {
+  INVALID_ATTACHMENT: 'o arquivo não chegou. tente de novo.',
   NOT_FRIENDS: 'vocês não são mais amigos.',
   RATE_LIMITED: 'muitas mensagens. espere um instante.',
   NOT_FOUND: 'você não está mais nessa sala.',
@@ -42,4 +43,27 @@ const SEND_BY_CODE: Record<string, string> = {
 /** Mensagem para um `error` do WebSocket em resposta a um envio. */
 export function sendErrorMessage(code: string): string {
   return SEND_BY_CODE[code] ?? 'não foi possível enviar. tente de novo.';
+}
+
+const UPLOAD_FAILED = 'não foi possível enviar o arquivo. tente de novo.';
+const DOWNLOAD_FAILED = 'não foi possível baixar. tente de novo.';
+const STORAGE_RATE = 'muitos envios. espere um instante.';
+
+/** Mensagem para uma falha de `POST /api/storage/presign`, ao enviar ou ao baixar um anexo. */
+export function storageErrorMessage(failure: RoomFailure, kind: 'upload' | 'download'): string {
+  if (failure.code === 'NOT_FRIENDS') {
+    return 'vocês não são mais amigos.';
+  }
+  if (failure.code === 'NOT_FOUND') {
+    return kind === 'upload'
+      ? 'você não está mais nessa sala.'
+      : 'esse arquivo não está mais disponível.';
+  }
+  if (failure.code === 'RATE_LIMITED' || failure.status === 429) {
+    return STORAGE_RATE;
+  }
+  if (failure.status === 401 || failure.status === 403) {
+    return 'sua sessão expirou. entre de novo.';
+  }
+  return kind === 'upload' ? UPLOAD_FAILED : DOWNLOAD_FAILED;
 }
