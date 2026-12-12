@@ -22,6 +22,13 @@
       "when": 1796560644716,
       "tag": "0002_friendships_pair_undirected",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796604272063,
+      "tag": "0003_salas_chaves_por_versao",
+      "breakpoints": true
     }
   ]
 }

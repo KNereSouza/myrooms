@@ -53,7 +53,11 @@ export function TabBar({ tabs, activeId, onSelect }: TabBarProps) {
           >
             <MonoText size="sm" tone={selected ? 'fg' : 'muted'} bold={selected}>
               {selected ? `[${tab.label}]` : tab.label}
-              {tab.badge ? ` ${tab.badge}` : ''}
+              {tab.badge ? (
+                <MonoText size="sm" tone="notify" bold={selected}>
+                  {` ${tab.badge}`}
+                </MonoText>
+              ) : null}
             </MonoText>
           </Pressable>
         );
