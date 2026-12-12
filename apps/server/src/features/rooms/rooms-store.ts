@@ -29,6 +29,8 @@ export interface RoomsStore {
   /** Sala vista por um membro; `null` se não é membro (ou a sala não existe). */
   detailFor(roomId: string, userId: string): Promise<RoomDetail | null>;
   listFor(userId: string): Promise<RoomSummary[]>;
+  /** Marca a sala como lida agora para o membro; `false` se não é membro. */
+  markRead(roomId: string, userId: string): Promise<boolean>;
   /** A sala e os ids dos membros, vistos por um membro; `null` se não é membro. */
   roomFor(roomId: string, userId: string): Promise<{ room: Room; memberIds: string[] } | null>;
   /**
@@ -37,6 +39,8 @@ export interface RoomsStore {
    * versão mudou no meio (outra troca ganhou).
    */
   changeMembers(roomId: string, expected: number, members: MemberKeyEnvelope[]): Promise<boolean>;
+  /** Apaga a sala; membros, envelopes e mensagens saem por cascata no banco. */
+  deleteRoom(roomId: string): Promise<void>;
 }
 
 type RoomRow = typeof schema.rooms.$inferSelect;
@@ -141,6 +145,15 @@ export function drizzleRoomsStore(db: Db): RoomsStore {
       return { ...toRoom(mine.room), members, keys };
     },
 
+    async markRead(roomId, userId) {
+      const [row] = await db
+        .update(roomMembers)
+        .set({ lastReadAt: sql`now()` })
+        .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId)))
+        .returning({ userId: roomMembers.userId });
+      return row !== undefined;
+    },
+
     async roomFor(roomId, userId) {
       const members = await db
         .select({ userId: roomMembers.userId })
@@ -151,6 +164,10 @@ export function drizzleRoomsStore(db: Db): RoomsStore {
       }
       const [room] = await db.select().from(rooms).where(eq(rooms.id, roomId)).limit(1);
       return room ? { room: toRoom(room), memberIds: members.map((m) => m.userId) } : null;
+    },
+
+    async deleteRoom(roomId) {
+      await db.delete(rooms).where(eq(rooms.id, roomId));
     },
 
     changeMembers(roomId, expected, members) {

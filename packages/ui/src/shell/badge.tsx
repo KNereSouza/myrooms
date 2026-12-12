@@ -6,13 +6,13 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   label: string | null | undefined;
 }
 
-/** Contador ao lado de um destino: `[3]`. Texto, sem cor de alerta (a cor `accent` é da marca). */
+/** Contador ao lado de um destino: `[3]`, na cor `notify` (sempre com o número: a cor não vai sozinha). */
 export function Badge({ label, className, ...rest }: BadgeProps) {
   if (!label) {
     return null;
   }
   return (
-    <span className={cx('text-xs text-fg', className)} {...rest}>
+    <span className={cx('text-xs text-notify', className)} {...rest}>
       {`[${label}]`}
     </span>
   );

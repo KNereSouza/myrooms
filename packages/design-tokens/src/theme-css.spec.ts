@@ -35,9 +35,9 @@ describe('theme.css', () => {
 });
 
 describe('contraste (WCAG)', () => {
-  it.each(THEMES)('fg, accent, danger e ok passam 4.5:1 sobre bg no tema %s', (theme) => {
+  it.each(THEMES)('fg, accent, danger, ok e notify passam 4.5:1 sobre bg no tema %s', (theme) => {
     const c = colors[theme];
-    for (const token of ['fg', 'accent', 'danger', 'ok'] as const) {
+    for (const token of ['fg', 'accent', 'danger', 'ok', 'notify'] as const) {
       expect(contrastRatio(c[token], c.bg), `${token}/${theme}`).toBeGreaterThanOrEqual(4.5);
     }
   });
@@ -51,6 +51,15 @@ describe('contraste (WCAG)', () => {
     for (const theme of THEMES) {
       const c = colors[theme];
       expect(contrastRatio(c.danger, c.ok), theme).toBeGreaterThan(1.1);
+    }
+  });
+
+  it('notify é uma cor própria (nunca igual a danger, ok ou accent); só a cor não basta, e por isso vem com símbolo', () => {
+    for (const theme of THEMES) {
+      const c = colors[theme];
+      for (const other of ['danger', 'ok', 'accent', 'fg', 'muted'] as const) {
+        expect(c.notify, `${other}/${theme}`).not.toBe(c[other]);
+      }
     }
   });
 });

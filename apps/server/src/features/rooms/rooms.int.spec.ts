@@ -131,7 +131,7 @@ describe('criar DM', () => {
 });
 
 describe('criar grupo', () => {
-  it('6. amiga de duas pessoas cria o grupo: 201, dona e três membros', async () => {
+  it('6. amiga de duas pessoas cria o grupo: 201, admin e três membros', async () => {
     const [ana, bia, edu] = [await person('ana'), await person('bia'), await person('edu')];
     await befriend(ana, bia);
     await befriend(edu, ana);

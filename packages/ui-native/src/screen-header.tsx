@@ -18,7 +18,13 @@ export function ScreenHeader({ title, onBack, right }: ScreenHeaderProps) {
     <View style={{ gap: spacing[2] }}>
       {onBack ? (
         <View style={{ flexDirection: 'row' }}>
-          <Button variant="link" label="voltar" onPress={onBack} />
+          <Button
+            variant="link"
+            label="<"
+            accessibilityLabel="voltar"
+            hitSlop={16}
+            onPress={onBack}
+          />
         </View>
       ) : null}
       <View

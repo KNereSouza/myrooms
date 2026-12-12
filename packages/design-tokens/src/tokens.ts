@@ -13,7 +13,7 @@ export type ThemeName = (typeof THEMES)[number];
 /** Preferência do usuário: um tema fixo ou seguir o sistema operacional. */
 export type ThemePreference = ThemeName | 'system';
 
-export type ColorToken = 'bg' | 'fg' | 'muted' | 'border' | 'accent' | 'danger' | 'ok';
+export type ColorToken = 'bg' | 'fg' | 'muted' | 'border' | 'accent' | 'danger' | 'ok' | 'notify';
 
 export const colors: Record<ThemeName, Record<ColorToken, string>> = {
   light: {
@@ -24,6 +24,7 @@ export const colors: Record<ThemeName, Record<ColorToken, string>> = {
     accent: '#404040',
     danger: '#b91c1c',
     ok: '#15803d',
+    notify: '#b45309',
   },
   dark: {
     bg: '#0a0a0a',
@@ -33,6 +34,7 @@ export const colors: Record<ThemeName, Record<ColorToken, string>> = {
     accent: '#a3a3a3',
     danger: '#f87171',
     ok: '#4ade80',
+    notify: '#fbbf24',
   },
 };
 
@@ -51,6 +53,9 @@ export const colorUsage: Record<ColorToken, string> = {
   ok:
     'EXTENSÃO myrooms. Conectado, E2EE verificado, microfone aberto/falando. Só texto/borda, ' +
     'nunca preenchimento; sempre com rótulo textual.',
+  notify:
+    'EXTENSÃO myrooms. Mensagem nova ou não lida (o `*` das listas e os contadores). Só ' +
+    'texto/borda, nunca preenchimento; sempre acompanhada de símbolo ou número, nunca só a cor.',
 };
 
 export const fontFamily = {

@@ -56,7 +56,7 @@ const conflict = (currentKeyVersion: number) =>
 /** Quem gerencia fica na lista e a lista precisa mudar alguma coisa (quem entra ou sai). */
 function assertValidChange(ownerId: string, current: string[], next: string[]): void {
   if (!next.includes(ownerId)) {
-    throw new HttpError(400, 'INVALID_MEMBERS', 'a dona precisa continuar na sala');
+    throw new HttpError(400, 'INVALID_MEMBERS', 'o admin precisa continuar na sala');
   }
   const same = next.length === current.length && next.every((u) => current.includes(u));
   if (same) {
@@ -107,7 +107,7 @@ export function createRoomsService(deps: RoomsServiceDeps) {
     return detail(winner.id, actorId);
   };
 
-  /** A sala de um grupo que a pessoa dona gerencia: 404 se não é membro, 403/400 nos demais casos. */
+  /** A sala de um grupo que a pessoa admin gerencia: 404 se não é membro, 403/400 nos demais casos. */
   const loadManaged = async (actorId: string, rawId: string) => {
     const id = uuidSchema.safeParse(rawId);
     const found = id.success ? await store.roomFor(id.data, actorId) : null;
@@ -115,10 +115,10 @@ export function createRoomsService(deps: RoomsServiceDeps) {
       throw notFound();
     }
     if (found.room.ownerId !== actorId) {
-      throw new HttpError(403, 'NOT_OWNER', 'só a dona da sala gerencia os membros');
+      throw new HttpError(403, 'NOT_OWNER', 'só o admin da sala pode fazer isso');
     }
     if (found.room.type !== 'group') {
-      throw new HttpError(400, 'NOT_A_GROUP', 'só grupos têm membros gerenciáveis');
+      throw new HttpError(400, 'NOT_A_GROUP', 'só grupos podem ser gerenciados');
     }
     return found;
   };
@@ -193,6 +193,22 @@ export function createRoomsService(deps: RoomsServiceDeps) {
         throw conflict(await currentVersion(room.id, actorId, room.keyVersion));
       }
       announce(actorId, { ...room, keyVersion: data.keyVersion }, memberIds, next);
+    },
+
+    /** Exclui o grupo (só o admin). Todos os membros, inclusive o admin em outros aparelhos, são avisados. */
+    async remove(actorId: string, rawId: string): Promise<void> {
+      const { room, memberIds } = await loadManaged(actorId, rawId);
+      await store.deleteRoom(room.id);
+      for (const userId of memberIds) {
+        notify(userId, { type: 'room.removed', roomId: room.id });
+      }
+    },
+
+    async markRead(userId: string, rawId: string): Promise<void> {
+      const id = uuidSchema.safeParse(rawId);
+      if (!id.success || !(await store.markRead(id.data, userId))) {
+        throw notFound();
+      }
     },
 
     list: (userId: string): Promise<RoomSummary[]> => store.listFor(userId),
