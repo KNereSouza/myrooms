@@ -29,6 +29,7 @@ function createStores(self: SelfRef) {
     chat: createChatStore({
       api: window.myrooms.rooms,
       send: (event) => window.myrooms.realtime.send(event),
+      storage: window.myrooms.storage,
       self: () => {
         const me = self.current;
         const privateKey = useCryptoSession.getState().privateKey;

@@ -122,11 +122,11 @@ Navegação (web): `AppShell` (barra lateral fixa + área principal), `NavItem` 
 Salas e chat (web): `RoomList` (salas com presença em texto nas DMs e não lidas `[3]`/`[99+]`), `ChatPanel`
 (título, estados abrindo/pronta/sem como abrir/erro), `MessageList` (região `log`: as próprias à direita com `você` e borda `fg`,
 `enviando...`, `[falhou]` + `[tentar de novo]`, "digitando...", histórico por rolagem), `Composer` (`Enter` envia, `Shift+Enter`
-quebra a linha, contador `n/4000`), `NewRoomForm` e `RoomMembersPanel` (remover com `tem certeza?`). Lógica pura em `chat-format`
-(`unreadLabel`, `messageTime`, `composerState`, `isSendKey`).
+quebra a linha, contador `n/4000`), `NewRoomForm` e `RoomMembersPanel` (remover com `tem certeza?`). Anexos: `Composer` com `canAttach` ganha o `[+]` (40x40, simétrico ao `↵`) e a `AttachmentChip` (`[arquivo] nome · 2,3 MB [x]`, acima do campo; a legenda é opcional); `AttachmentCard` no balão (`[arquivo] nome · 2,3 MB` + `[baixar]`; o estado `baixando...`, `pronto` ou `[falhou]` + motivo é sempre texto; nome sempre texto, cortado no fim; `[anexo ilegível]` quando não abre). Lógica pura em `chat-format`
+(`unreadLabel`, `messageTime`, `composerState`, `isSendKey`, `fileSizeLabel`, `attachmentIssue`).
 Salas e chat (mobile, `@myrooms/ui-native`): `RoomList` (duas seções que abrem e fecham, separadas por uma linha: `> mensagens diretas (n) *` e `> salas em grupo (n) *`; `(n)` é a quantidade, `*` marca mensagem nova, a aberta vira `v`), `ChatPanel` (o teclado é da tela que o hospeda: `KeyboardAvoidingView` com `padding` na raiz, nos dois sistemas),
 `MessageList` (lista invertida; anuncia mensagem nova a leitores de tela), `Composer` (o `return` quebra a linha; `[enviar]` envia),
-`NewRoomForm` e `RoomMembersPanel` (remover com `tem certeza?` na própria linha). A formatação pura (`chat-format`) espelha a do web.
+`NewRoomForm` e `RoomMembersPanel` (remover com `tem certeza?` na própria linha). Anexos: `Composer` com `onAttach` ganha o `[+]` (44x44, simétrico ao `↵`), `attachment` mostra a `AttachmentChip` acima do campo (o seletor de arquivos é do app; o compositor só mostra) e `attachmentError` o motivo em texto; `AttachmentCard` no balão (`baixando...`, `pronto`, `[falhou]` sempre em texto; `[anexo ilegível]`). O balão deixou de ser um único elemento acessível: só quem fala e o texto são, para `[baixar]` e `[tentar de novo]` continuarem alcançáveis por leitor de tela. A formatação pura (`chat-format`, inclui `fileSizeLabel` e `attachmentIssue`) espelha a do web.
 O catálogo vivo é o Storybook. Via MCP, liste e consulte antes de criar algo novo.
 
 **Mobile (`@myrooms/ui-native`):** `Wordmark`, `Intro`, `Backdrop`, `CipherRain`, `Frosted`, `AuthLayout`, `LoginPanel`, `RegisterPanel`,

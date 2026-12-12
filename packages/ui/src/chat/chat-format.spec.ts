@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  attachmentIssue,
   charCount,
   composerState,
+  fileSizeLabel,
   isSendKey,
+  MAX_FILE_BYTES,
   MESSAGE_LIMIT,
   messageTime,
   sectionTitle,
@@ -58,6 +61,45 @@ describe('composerState (linha 77)', () => {
   });
   it('o limite é configurável', () => {
     expect(composerState('abcd', 3)).toMatchObject({ over: true, canSend: false });
+  });
+  it('com arquivo escolhido, o texto (a legenda) pode ficar em branco', () => {
+    expect(composerState('  ', MESSAGE_LIMIT, true)).toMatchObject({ blank: true, canSend: true });
+    expect(composerState('', MESSAGE_LIMIT, true).canSend).toBe(true);
+  });
+  it('com arquivo, a legenda acima do limite ainda bloqueia', () => {
+    expect(composerState('abcd', 3, true)).toMatchObject({ over: true, canSend: false });
+  });
+});
+
+describe('fileSizeLabel (spec anexos, linha 46)', () => {
+  it.each([
+    [0, '0 B'],
+    [1023, '1023 B'],
+    [1024, '1 KB'],
+    [1536, '1,5 KB'],
+    [Math.round(2.34 * 1024 * 1024), '2,3 MB'],
+    [100 * 1024 * 1024, '100 MB'],
+    [1024 ** 3, '1 GB'],
+  ])('%i bytes → %s', (bytes, label) => {
+    expect(fileSizeLabel(bytes)).toBe(label);
+  });
+});
+
+describe('attachmentIssue (spec anexos, linha 45)', () => {
+  it('100 MiB é o limite padrão e vale no valor exato', () => {
+    expect(MAX_FILE_BYTES).toBe(100 * 1024 * 1024);
+    expect(attachmentIssue({ size: MAX_FILE_BYTES })).toBeNull();
+    expect(attachmentIssue({ size: MAX_FILE_BYTES + 1 })).toBe(
+      'arquivo grande demais (máx. 100 MB).',
+    );
+  });
+  it('o limite é configurável e o texto o acompanha', () => {
+    expect(attachmentIssue({ size: 3 * 1024 * 1024 }, 2 * 1024 * 1024)).toBe(
+      'arquivo grande demais (máx. 2 MB).',
+    );
+  });
+  it('arquivo vazio (0 byte) é aceito', () => {
+    expect(attachmentIssue({ size: 0 })).toBeNull();
   });
 });
 
