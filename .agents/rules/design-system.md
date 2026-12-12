@@ -119,6 +119,14 @@ Autenticação: `AuthLayout`, `LoginPanel`, `RegisterPanel`, `PassphraseSetupFor
 Navegação (web): `AppShell` (barra lateral fixa + área principal), `NavItem` (link com `aria-current` e `Badge`),
 `Badge`, `SubNav` (seções da Conta) e `PresenceChip` (presença própria + aviso de conexão). Conta: `SessionsList`
 (encerrar com `tem certeza?` na própria linha; a sessão atual é marcada em texto) e `ChangePassphraseForm`.
+Salas e chat (web): `RoomList` (salas com presença em texto nas DMs e não lidas `[3]`/`[99+]`), `ChatPanel`
+(título, estados abrindo/pronta/sem como abrir/erro), `MessageList` (região `log`: as próprias à direita com `você` e borda `fg`,
+`enviando...`, `[falhou]` + `[tentar de novo]`, "digitando...", histórico por rolagem), `Composer` (`Enter` envia, `Shift+Enter`
+quebra a linha, contador `n/4000`), `NewRoomForm` e `RoomMembersPanel` (remover com `tem certeza?`). Lógica pura em `chat-format`
+(`unreadLabel`, `messageTime`, `composerState`, `isSendKey`).
+Salas e chat (mobile, `@myrooms/ui-native`): `RoomList` (duas seções que abrem e fecham, separadas por uma linha: `> mensagens diretas (n) *` e `> salas em grupo (n) *`; `(n)` é a quantidade, `*` marca mensagem nova, a aberta vira `v`), `ChatPanel` (o teclado é da tela que o hospeda: `KeyboardAvoidingView` com `padding` na raiz, nos dois sistemas),
+`MessageList` (lista invertida; anuncia mensagem nova a leitores de tela), `Composer` (o `return` quebra a linha; `[enviar]` envia),
+`NewRoomForm` e `RoomMembersPanel` (remover com `tem certeza?` na própria linha). A formatação pura (`chat-format`) espelha a do web.
 O catálogo vivo é o Storybook. Via MCP, liste e consulte antes de criar algo novo.
 
 **Mobile (`@myrooms/ui-native`):** `Wordmark`, `Intro`, `Backdrop`, `CipherRain`, `Frosted`, `AuthLayout`, `LoginPanel`, `RegisterPanel`,
@@ -150,3 +158,7 @@ que o mobile também usa? Crie o par nos dois pacotes.
 - `[copiar]` copia o que está no campo `frase-senha`. Falha de cópia vira uma linha `danger`.
 - Todo campo de senha tem `[ver]` / `[ocultar]` dentro dele (`Input revealable`); os dois campos
   da criação compartilham o estado, e o gerador os revela.
+
+Voltar é sempre `[<]` (rótulo acessível "voltar"). Os balões de mensagem têm um rabinho triangular no canto de cima (lado de quem fala: esquerda para quem recebe, direita para as próprias).
+
+Notificação (mensagem nova, contadores de não lidas) usa o token `notify` (âmbar), sempre junto de símbolo ou número, nunca só a cor.

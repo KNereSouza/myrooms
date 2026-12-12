@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { ServerWsEvent } from '@myrooms/shared-types';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { schema } from '../../shared/db/index';
 import { type KitPerson, roomsKit } from '../../testing/rooms-kit';
@@ -201,9 +201,7 @@ describe('enviar', () => {
     await anaWs.settle();
 
     const columns = await t.db.execute<{ name: string }>(
-      // biome-ignore lint/style/useNamingConvention: coluna do catálogo do Postgres
-      (await import('drizzle-orm'))
-        .sql`select column_name as name from information_schema.columns where table_name = 'messages'`,
+      sql`select column_name as name from information_schema.columns where table_name = 'messages'`,
     );
 
     expect(columns.rows.map((c) => c.name).sort()).toEqual(

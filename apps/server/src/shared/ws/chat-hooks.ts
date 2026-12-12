@@ -7,4 +7,6 @@ import type { SendMessageInput, ServerWsEvent } from '@myrooms/shared-types';
 export interface ChatHooks {
   /** `message.send`. Devolve o evento de erro para quem enviou, ou `null` se deu certo. */
   send(userId: string, input: SendMessageInput): Promise<ServerWsEvent | null>;
+  /** `typing`: avisa os outros membros (sem erro para quem não é membro). */
+  typing(userId: string, roomId: string): Promise<void>;
 }

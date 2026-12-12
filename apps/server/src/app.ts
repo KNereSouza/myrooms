@@ -108,7 +108,10 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
   await app.register(wsGateway, {
     resolveSession: sessions,
     registry,
-    chat: { send: (userId, input) => messages.send(userId, input) },
+    chat: {
+      send: (userId, input) => messages.send(userId, input),
+      typing: (userId, roomId) => messages.typing(userId, roomId),
+    },
     presence: createPresenceService({
       kv,
       store: friendsStore,
