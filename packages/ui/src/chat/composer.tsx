@@ -14,7 +14,7 @@ export interface ComposerProps {
 }
 
 /**
- * Compositor: `Enter` envia, `Shift+Enter` quebra a linha, `↵` também envia (quadrado, da altura do campo). O contador
+ * Compositor: `Enter` envia, `Shift+Enter` quebra a linha, `↵` também envia (sempre quadrado, 1x1; só o campo cresce). O contador
  * `n/4000` aparece à direita quando há texto; passando do limite o texto avisa e o envio fica desligado.
  */
 export function Composer({
@@ -63,7 +63,7 @@ export function Composer({
       }}
       noValidate
     >
-      <div className="flex items-stretch gap-3">
+      <div className="flex items-end gap-3">
         <textarea
           aria-label="mensagem"
           aria-invalid={state.over ? true : undefined}
@@ -85,7 +85,7 @@ export function Composer({
           title="enviar (Enter)"
           brackets={false}
           disabled={disabled || busy || !state.canSend}
-          className="min-h-10 w-10 shrink-0 px-0 py-0"
+          className="h-10 w-10 shrink-0 px-0 py-0 text-2xl"
         >
           ↵
         </Button>

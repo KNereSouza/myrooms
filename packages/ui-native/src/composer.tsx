@@ -52,7 +52,7 @@ export function Composer({
 
   return (
     <View style={{ gap: spacing[2] }}>
-      <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: spacing[3] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing[3] }}>
         <Frosted
           style={{
             flex: 1,
@@ -97,14 +97,18 @@ export function Composer({
           onPress={() => void submit()}
           style={({ pressed }) => ({
             width: CONTROL,
-            minHeight: CONTROL,
+            height: CONTROL,
+            // Sempre 1x1: quando o campo cresce, só ele cresce; o botão fica embaixo, do mesmo tamanho.
+            alignSelf: 'flex-end',
             opacity: sendable ? 1 : opacity.disabled,
             borderWidth: 1,
             borderColor: pressed ? palette.fg : palette.border,
           })}
         >
           <Frosted style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <MonoText tone="muted">↵</MonoText>
+            <MonoText tone="muted" size="2xl">
+              ↵
+            </MonoText>
           </Frosted>
         </Pressable>
       </View>
