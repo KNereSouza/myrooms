@@ -5,8 +5,10 @@ import {
   isSendKey,
   MESSAGE_LIMIT,
   messageTime,
+  sectionTitle,
   splitRooms,
   unreadLabel,
+  unreadMark,
 } from './chat-format';
 
 describe('unreadLabel (linha 75)', () => {
@@ -88,5 +90,22 @@ describe('splitRooms (abas "mensagens diretas" e "salas em grupo")', () => {
 
   it('lista vazia: abas vazias e zero não lidas', () => {
     expect(splitRooms([])).toEqual({ dm: [], group: [], unread: { dm: 0, group: 0 } });
+  });
+});
+
+describe('sectionTitle (cabeçalho das seções da lista de salas)', () => {
+  it('fechada ">", aberta "v"; (n) é a quantidade; "*" só com mensagem nova', () => {
+    expect(sectionTitle('mensagens diretas', 2, false, 0)).toBe('> mensagens diretas (2)');
+    expect(sectionTitle('mensagens diretas', 2, true, 0)).toBe('v mensagens diretas (2)');
+    expect(sectionTitle('salas em grupo', 0, false, 3)).toBe('> salas em grupo (0) *');
+    expect(sectionTitle('salas em grupo', 4, true, 120)).toBe('v salas em grupo (4) *');
+  });
+});
+
+describe('unreadMark (símbolo na linha da sala)', () => {
+  it('nada sem mensagem nova; "*" e a contagem (99+ no teto)', () => {
+    expect(unreadMark(0)).toBeNull();
+    expect(unreadMark(3)).toBe('* 3');
+    expect(unreadMark(99)).toBe('* 99+');
   });
 });

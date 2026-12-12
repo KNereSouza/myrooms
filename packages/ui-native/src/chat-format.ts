@@ -64,3 +64,14 @@ export function splitRooms<T extends { kind: RoomKind; unread: number }>(
   }
   return split;
 }
+
+/** Cabeçalho de uma seção da lista: `> mensagens diretas (2) *` (fechada) ou `v ...` (aberta). */
+export function sectionTitle(label: string, count: number, open: boolean, unread: number): string {
+  return `${open ? 'v' : '>'} ${label} (${count})${unread > 0 ? ' *' : ''}`;
+}
+
+/** Marca de mensagem nova na linha da sala: `* 3` (ou `* 99+`); `null` sem não lidas. */
+export function unreadMark(unread: number): string | null {
+  const label = unreadLabel(unread);
+  return label ? `* ${label}` : null;
+}

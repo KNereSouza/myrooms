@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Button } from './button';
-import { type RoomKind, splitRooms, unreadLabel } from './chat-format';
+import { type RoomKind, sectionTitle, splitRooms, unreadMark } from './chat-format';
 import { Loading } from './loading';
 import { MonoText } from './mono-text';
 import { TerminalLine } from './terminal-line';
@@ -49,7 +49,7 @@ function describe(room: RoomListItem): string {
 
 function Row({ room, onSelect }: { room: RoomListItem; onSelect: (id: string) => void }) {
   const palette = usePalette();
-  const unread = unreadLabel(room.unread);
+  const unread = unreadMark(room.unread);
   return (
     <Pressable
       accessibilityRole="button"
@@ -76,12 +76,12 @@ function Row({ room, onSelect }: { room: RoomListItem; onSelect: (id: string) =>
           </MonoText>
         ) : null}
       </View>
-      {unread ? <MonoText size="xs">{`[${unread}]`}</MonoText> : null}
+      {unread ? <MonoText size="xs">{unread}</MonoText> : null}
     </Pressable>
   );
 }
 
-const TABS: Array<{ kind: RoomKind; label: string; empty: string }> = [
+const SECTIONS: Array<{ kind: RoomKind; label: string; empty: string }> = [
   {
     kind: 'dm',
     label: 'mensagens diretas',
@@ -90,22 +90,15 @@ const TABS: Array<{ kind: RoomKind; label: string; empty: string }> = [
   { kind: 'group', label: 'salas em grupo', empty: 'nenhuma sala em grupo ainda.' },
 ];
 
-function Body({
-  loaded,
-  error,
+function Rows({
   rooms,
   empty,
   onSelect,
-}: Omit<RoomListProps, 'onNew'> & { empty: string }) {
-  if (!loaded) {
-    return error ? (
-      <TerminalLine tone="danger" accessibilityRole="alert">
-        {error}
-      </TerminalLine>
-    ) : (
-      <Loading />
-    );
-  }
+}: {
+  rooms: RoomListItem[];
+  empty: string;
+  onSelect: (id: string) => void;
+}) {
   if (rooms.length === 0) {
     return <TerminalLine>{empty}</TerminalLine>;
   }
@@ -118,59 +111,79 @@ function Body({
   );
 }
 
-/** As duas abas: a ativa vai entre colchetes e em `fg`; o contador de não lidas é texto. */
-function Tabs({
-  active,
+/** Cabeçalho da seção: `> mensagens diretas (2) *`; aberta vira `v`. Tocar abre ou fecha. */
+function SectionHeader({
+  label,
+  count,
   unread,
-  onChange,
+  open,
+  onToggle,
 }: {
-  active: RoomKind;
-  unread: Record<RoomKind, number>;
-  onChange: (kind: RoomKind) => void;
+  label: string;
+  count: number;
+  unread: number;
+  open: boolean;
+  onToggle: () => void;
 }) {
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: spacing[6] }}>
-      {TABS.map((tab) => {
-        const selected = tab.kind === active;
-        const count = unreadLabel(unread[tab.kind]);
-        const reading = count
-          ? `, ${unread[tab.kind] >= 99 ? 'mais de 98' : unread[tab.kind]} não lidas`
-          : '';
-        return (
-          <Pressable
-            key={tab.kind}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            accessibilityLabel={`${tab.label}${reading}`}
-            hitSlop={8}
-            onPress={() => onChange(tab.kind)}
-            style={{ minHeight: 40, justifyContent: 'center' }}
-          >
-            <MonoText size="xs" tone={selected ? 'fg' : 'muted'} bold={selected}>
-              {selected ? `[${tab.label}]` : tab.label}
-              {count ? ` ${count}` : ''}
-            </MonoText>
-          </Pressable>
-        );
-      })}
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open }}
+      accessibilityLabel={`${label}, ${count}${unread > 0 ? ', com mensagens novas' : ''}`}
+      onPress={onToggle}
+      style={{ minHeight: 48, justifyContent: 'center' }}
+    >
+      <MonoText bold={open} tone={open ? 'fg' : 'muted'}>
+        {sectionTitle(label, count, open, unread)}
+      </MonoText>
+    </Pressable>
   );
 }
 
 /**
- * Lista de salas (mobile), em duas abas: "mensagens diretas" e "salas em grupo". Cada linha tem
- * nome, presença em texto nas DMs e o contador `[3]` / `[99+]`; a linha toda é o alvo do toque
- * (mínimo 48 de altura). `nova sala` fica na aba dos grupos.
+ * Lista de salas (mobile) em duas seções que abrem e fecham, separadas por uma linha:
+ * `> mensagens diretas (n) *` e `> salas em grupo (n) *`. `(n)` é a quantidade e `*` marca mensagem
+ * nova; a seção aberta vira `v` e mostra as salas (presença em texto nas DMs e `* 3` nas não lidas).
+ * A linha toda é o alvo do toque (mínimo 48 de altura). `nova sala` fica no fim.
  */
-export function RoomList({ onNew, ...body }: RoomListProps) {
-  const [tab, setTab] = useState<RoomKind>('dm');
-  const split = splitRooms(body.rooms);
-  const current = TABS.find((t) => t.kind === tab) ?? TABS[0];
+export function RoomList({ onNew, loaded, error, rooms, onSelect }: RoomListProps) {
+  const palette = usePalette();
+  const [open, setOpen] = useState<RoomKind | null>('dm');
+  const split = splitRooms(rooms);
+
+  if (!loaded) {
+    return error ? (
+      <TerminalLine tone="danger" accessibilityRole="alert">
+        {error}
+      </TerminalLine>
+    ) : (
+      <Loading />
+    );
+  }
   return (
     <View style={{ gap: spacing[3] }}>
-      <Tabs active={tab} unread={split.unread} onChange={setTab} />
-      <Body {...body} rooms={split[tab]} empty={current?.empty ?? ''} />
-      {onNew && tab === 'group' ? (
+      {SECTIONS.map((section, index) => (
+        <View
+          key={section.kind}
+          style={
+            index > 0
+              ? { borderTopWidth: 1, borderTopColor: palette.border, paddingTop: spacing[1] }
+              : undefined
+          }
+        >
+          <SectionHeader
+            label={section.label}
+            count={split[section.kind].length}
+            unread={split.unread[section.kind]}
+            open={open === section.kind}
+            onToggle={() => setOpen(open === section.kind ? null : section.kind)}
+          />
+          {open === section.kind ? (
+            <Rows rooms={split[section.kind]} empty={section.empty} onSelect={onSelect} />
+          ) : null}
+        </View>
+      ))}
+      {onNew ? (
         <View style={{ flexDirection: 'row' }}>
           <Button variant="link" label="nova sala" onPress={onNew} />
         </View>

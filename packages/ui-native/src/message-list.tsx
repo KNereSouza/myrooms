@@ -32,42 +32,56 @@ export interface MessageListProps {
   typing?: string | null | undefined;
 }
 
-const TAIL = 8;
+const TAIL = 12;
 
 /**
- * Rabinho triangular no canto de cima do balão: um triângulo na cor da borda e, por cima, outro na
- * cor do fundo, 1 px menor, que abre a borda do balão onde o rabinho se junta a ele. `left` para
- * quem recebe, `right` para as próprias mensagens.
+ * Rabinho triangular no canto de cima do balão. Fica numa caixa própria, ao lado do balão e
+ * sobrepondo 1 px da borda dele (o Android corta o que é desenhado fora dos limites de uma View).
+ * Um triângulo na cor da borda e, por cima, outro na cor do fundo, 1 px menor, que abre a borda do
+ * balão onde o rabinho se junta a ele. `left` para quem recebe, `right` para as próprias.
  */
 function Tail({ side, color }: { side: 'left' | 'right'; color: string }) {
   const palette = usePalette();
-  const outward = side === 'left' ? 'borderLeftWidth' : 'borderRightWidth';
-  const base = { position: 'absolute', width: 0, height: 0, borderColor: 'transparent' } as const;
+  const left = side === 'left';
+  const inner = TAIL - 2; // 2 px a menos: a diagonal do contorno fica com ~1,4 px de espessura.
+  const triangle = {
+    position: 'absolute',
+    width: 0,
+    height: 0,
+    borderColor: 'transparent',
+  } as const;
+  const edge = left ? 'borderLeftWidth' : 'borderRightWidth';
   return (
-    <>
+    <View
+      pointerEvents="none"
+      style={{
+        width: TAIL + 1,
+        height: TAIL,
+        zIndex: 1,
+        [left ? 'marginRight' : 'marginLeft']: -1,
+      }}
+    >
       <View
-        pointerEvents="none"
         style={{
-          ...base,
-          top: -1,
-          [side]: -(TAIL + 1),
+          ...triangle,
+          top: 0,
+          left: left ? 0 : 1,
           borderTopWidth: TAIL,
-          [outward]: TAIL,
+          [edge]: TAIL,
           borderTopColor: color,
         }}
       />
       <View
-        pointerEvents="none"
         style={{
-          ...base,
-          top: 0,
-          [side]: -TAIL,
-          borderTopWidth: TAIL - 1,
-          [outward]: TAIL,
+          ...triangle,
+          top: 1,
+          left: left ? TAIL + 1 - inner : 0,
+          borderTopWidth: inner,
+          [edge]: inner,
           borderTopColor: palette.bg,
         }}
       />
-    </>
+    </View>
   );
 }
 
@@ -91,17 +105,20 @@ function Bubble({ message, onRetry }: { message: MessageItem; onRetry: (id: stri
         </MonoText>
         {` · ${message.time}`}
       </MonoText>
-      <View
-        style={{
-          maxWidth: '88%',
-          borderWidth: 1,
-          borderColor: edge,
-          paddingVertical: spacing[2],
-          paddingHorizontal: spacing[3],
-        }}
-      >
-        <Tail side={message.mine ? 'right' : 'left'} color={edge} />
-        <MonoText tone={message.unreadable ? 'muted' : 'fg'}>{message.text}</MonoText>
+      <View style={{ flexDirection: 'row', maxWidth: '94%' }}>
+        {message.mine ? null : <Tail side="left" color={edge} />}
+        <View
+          style={{
+            flexShrink: 1,
+            borderWidth: 1,
+            borderColor: edge,
+            paddingVertical: spacing[2],
+            paddingHorizontal: spacing[3],
+          }}
+        >
+          <MonoText tone={message.unreadable ? 'muted' : 'fg'}>{message.text}</MonoText>
+        </View>
+        {message.mine ? <Tail side="right" color={edge} /> : null}
       </View>
       {message.status === 'sending' ? (
         <MonoText size="xs" tone="muted">
