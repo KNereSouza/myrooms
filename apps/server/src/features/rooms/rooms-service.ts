@@ -20,6 +20,8 @@ export interface RoomsServiceDeps {
   notify: Notify;
   /** Ids dos amigos **aceitos** (sem pendentes nem bloqueados): quem pode entrar em salas. */
   friendIds: (userId: string) => Promise<string[]>;
+  /** Apaga os anexos da sala excluída (nunca lança: o que sobrar a varredura limpa). */
+  purgeFiles: (roomId: string) => Promise<void>;
 }
 
 const notFound = () => new HttpError(404, 'NOT_FOUND', 'sala não encontrada');
@@ -72,7 +74,7 @@ export const dmPairKey = (a: string, b: string) => (a < b ? `${a}:${b}` : `${b}:
  * dos envelopes; o conteúdo deles é opaco (a RoomKey só existe nos clientes).
  */
 export function createRoomsService(deps: RoomsServiceDeps) {
-  const { store, notify, friendIds } = deps;
+  const { store, notify, friendIds, purgeFiles } = deps;
 
   const detail = async (roomId: string, userId: string): Promise<RoomDetail> => {
     const found = await store.detailFor(roomId, userId);
@@ -199,6 +201,7 @@ export function createRoomsService(deps: RoomsServiceDeps) {
     async remove(actorId: string, rawId: string): Promise<void> {
       const { room, memberIds } = await loadManaged(actorId, rawId);
       await store.deleteRoom(room.id);
+      await purgeFiles(room.id);
       for (const userId of memberIds) {
         notify(userId, { type: 'room.removed', roomId: room.id });
       }

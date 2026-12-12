@@ -25,6 +25,7 @@ import {
 import { createRoomsService, drizzleRoomsStore, roomsRoutes } from './features/rooms/index';
 import {
   createPresignService,
+  createRoomPurger,
   createStorageService,
   createUploadRegistry,
   storageRoutes,
@@ -172,6 +173,7 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
       store: roomsStore,
       notify: (userId, event) => registry.sendToUser(userId, event),
       friendIds: (userId) => friendsStore.acceptedFriendIds(userId),
+      purgeFiles: createRoomPurger({ storage, logger: app.log }),
     }),
     kv,
   });

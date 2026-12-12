@@ -31,6 +31,7 @@ function setup(existingAfterLoss: EncryptedMessage | null) {
     page: vi.fn<MessagesStore['page']>(),
     firstKeyVersion: vi.fn<MessagesStore['firstKeyVersion']>(),
     attachmentKeyVersion: vi.fn<MessagesStore['attachmentKeyVersion']>(),
+    usedAttachmentKeys: vi.fn<MessagesStore['usedAttachmentKeys']>(),
   };
   const consume = vi.fn(() => Promise.resolve());
   const kv = {

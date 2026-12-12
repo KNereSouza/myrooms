@@ -1,5 +1,5 @@
 import type { EncryptedMessage, SendMessageInput } from '@myrooms/shared-types';
-import { and, desc, eq, gte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import type { Db } from '../../shared/db/index';
 import { schema } from '../../shared/db/index';
 
@@ -21,6 +21,8 @@ export interface MessagesStore {
   ): Promise<EncryptedMessage[] | null>;
   /** A menor versão de chave que a pessoa tem na sala (de quando entrou). */
   firstKeyVersion(roomId: string, userId: string): Promise<number>;
+  /** Dentre as chaves de anexo dadas, as que alguma mensagem (de qualquer sala) usa. */
+  usedAttachmentKeys(keys: string[]): Promise<string[]>;
   /** Versão da chave da mensagem **desta sala** que usa o anexo; `null` se nenhuma usa. */
   attachmentKeyVersion(roomId: string, attachmentKey: string): Promise<number | null>;
 }
@@ -89,6 +91,17 @@ export function drizzleMessagesStore(db: Db): MessagesStore {
         .orderBy(desc(m.createdAt), desc(m.id))
         .limit(limit + 1);
       return rows.map(toMessage);
+    },
+
+    async usedAttachmentKeys(keys) {
+      if (keys.length === 0) {
+        return [];
+      }
+      const rows = await db
+        .select({ key: m.attachmentKey })
+        .from(m)
+        .where(inArray(m.attachmentKey, keys));
+      return rows.flatMap((r) => (r.key === null ? [] : [r.key]));
     },
 
     async attachmentKeyVersion(roomId, attachmentKey) {

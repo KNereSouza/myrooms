@@ -7,6 +7,7 @@ export {
   type PresignService,
   type PresignServiceDeps,
 } from './presign-service';
+export { createRoomPurger } from './purge';
 export { type StorageRoutesOptions, storageRoutes } from './routes';
 export {
   createStorageService,
@@ -14,6 +15,7 @@ export {
   type StorageService,
   type StoredObject,
 } from './storage-service';
+export { parseSweepArgs, sweepOrphans } from './sweep';
 export {
   createUploadRegistry,
   type UploadInfo,
