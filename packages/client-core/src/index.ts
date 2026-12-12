@@ -1,8 +1,18 @@
 export { type AccountApiOptions, createAccountApi } from './account-api';
 export { apiCall, toWebSocketUrl } from './api-call';
 export type { ApiResult } from './api-result';
+export {
+  type DownloadedFile,
+  type DownloadResult,
+  FILE_TOO_BIG,
+  formatFileSize,
+  type StorageApi,
+  safeFileName,
+} from './attachments';
 export { type ChangeVaultDeps, changeVaultFlow } from './change-vault-flow';
 export {
+  type AttachmentTransfer,
+  type ChatAttachment,
   type ChatDeps,
   type ChatMessage,
   type ChatSelf,
@@ -10,11 +20,13 @@ export {
   createChatStore,
   type MessageStatus,
   type NewRoom,
+  type OutgoingFile,
   type RoomLoad,
   type RoomView,
   UNREADABLE_TEXT,
 } from './chat-store';
 export {
+  type AttachmentRowModel,
   canManageMembers,
   chatSubtitle,
   type MessageRowModel,
@@ -52,8 +64,14 @@ export {
   type ThemePreference,
 } from './preferences';
 export { createRealtime, type RealtimeOptions, type RealtimeSocket } from './realtime';
-export { type RoomFailure, roomErrorMessage, sendErrorMessage } from './room-errors';
+export {
+  type RoomFailure,
+  roomErrorMessage,
+  sendErrorMessage,
+  storageErrorMessage,
+} from './room-errors';
 export { roomTitle, typingLabel, UNNAMED_ROOM } from './room-title';
 export { createRoomsApi, type RoomsApi, type RoomsApiOptions } from './rooms-api';
 export { type AccountApi, createSessionsStore, type SessionsState } from './sessions-store';
+export { createStorageApi, type StorageApiOptions } from './storage-api';
 export { fromWebSocket, type WebSocketLike } from './web-socket-adapter';

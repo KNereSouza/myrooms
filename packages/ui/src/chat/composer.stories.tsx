@@ -39,3 +39,46 @@ export const OverLimit: Story = {
     }
   },
 };
+
+/** Com `canAttach`, o `[+]` abre o seletor de arquivos. O `↵` continua quadrado, 1x1. */
+export const CanAttach: Story = { args: { canAttach: true } };
+
+function pick(canvasElement: HTMLElement, file: File) {
+  const input = canvasElement.querySelector<HTMLInputElement>('input[type=file]');
+  if (input) {
+    const data = new DataTransfer();
+    data.items.add(file);
+    input.files = data.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+}
+
+/** Arquivo escolhido: a etiqueta mostra nome e tamanho com `[x]`, e dá para enviar sem legenda. */
+export const FileChosen: Story = {
+  args: { canAttach: true },
+  play: ({ canvasElement }) => {
+    pick(canvasElement, new File([new Uint8Array(2_411_724)], 'planta-da-casa.pdf'));
+  },
+};
+
+/** O arquivo passa do máximo: o motivo aparece em texto e nada fica escolhido. */
+export const FileTooBig: Story = {
+  args: { canAttach: true, maxFileBytes: 1024 },
+  play: ({ canvasElement }) => {
+    pick(canvasElement, new File([new Uint8Array(4096)], 'grande.bin'));
+  },
+};
+
+/** Nome longo corta no fim na etiqueta. */
+export const FileWithLongName: Story = {
+  args: { canAttach: true },
+  play: ({ canvasElement }) => {
+    pick(
+      canvasElement,
+      new File(
+        [new Uint8Array(10)],
+        'relatorio-trimestral-de-vendas-regiao-sul-com-todos-os-anexos-e-observacoes-finais-v12-revisado.xlsx',
+      ),
+    );
+  },
+};

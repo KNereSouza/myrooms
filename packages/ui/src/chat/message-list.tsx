@@ -3,6 +3,7 @@ import { Button } from '../button/button';
 import { cx } from '../lib/cx';
 import { Loading } from '../loading/loading';
 import { TerminalLine } from '../terminal-line/terminal-line';
+import { AttachmentCard, type AttachmentItem } from './attachment-card';
 
 export type MessageState = 'sending' | 'sent' | 'failed';
 
@@ -18,6 +19,8 @@ export interface MessageItem {
   unreadable?: boolean | undefined;
   /** Só em `failed`: o motivo, na voz da marca. */
   error?: string | undefined;
+  /** Só nas mensagens com anexo (o texto é a legenda e pode ser vazio). */
+  attachment?: AttachmentItem | undefined;
 }
 
 export interface MessageListProps {
@@ -27,6 +30,8 @@ export interface MessageListProps {
   loadingOlder: boolean;
   onLoadOlder: () => void;
   onRetry: (id: string) => void;
+  /** Baixar o anexo de uma mensagem. */
+  onDownload?: ((id: string) => void) | undefined;
   /** "Bia está digitando...", já pronto; `null` quando ninguém digita. */
   typing?: string | null | undefined;
   /** Nome acessível da região (`conversa com Bia`). */
@@ -44,7 +49,15 @@ const STATUS_TEXT: Record<MessageState, string | null> = {
   failed: null,
 };
 
-function Bubble({ message, onRetry }: { message: MessageItem; onRetry: (id: string) => void }) {
+function Bubble({
+  message,
+  onRetry,
+  onDownload,
+}: {
+  message: MessageItem;
+  onRetry: (id: string) => void;
+  onDownload?: ((id: string) => void) | undefined;
+}) {
   const who = message.mine ? 'você' : message.senderName;
   const status = STATUS_TEXT[message.status];
   return (
@@ -55,20 +68,30 @@ function Bubble({ message, onRetry }: { message: MessageItem; onRetry: (id: stri
         <span className={message.mine ? 'font-bold text-fg' : ''}>{who}</span>
         {` · ${message.time}`}
       </p>
-      <p
-        className={cx(
-          'relative m-0 max-w-[85%] whitespace-pre-wrap break-words border px-3 py-2 text-left text-sm',
-          // Rabinho triangular no canto de cima: `before` é o contorno e `after` o miolo (cor do fundo).
-          'before:absolute before:-top-px before:h-0 before:w-0 before:border-t-[12px] before:content-[""]',
-          'after:absolute after:top-0 after:h-0 after:w-0 after:border-t-[10px] after:content-[""]',
-          message.mine
-            ? 'border-fg text-fg before:-right-[13px] before:border-r-[12px] before:border-t-fg before:border-r-transparent after:-right-[10px] after:border-r-[10px] after:border-t-bg after:border-r-transparent'
-            : 'border-border text-fg before:-left-[13px] before:border-l-[12px] before:border-t-border before:border-l-transparent after:-left-[10px] after:border-l-[10px] after:border-t-bg after:border-l-transparent',
-          message.unreadable ? 'text-muted' : '',
-        )}
-      >
-        {message.text}
-      </p>
+      {message.text || !message.attachment ? (
+        <p
+          className={cx(
+            'relative m-0 max-w-[85%] whitespace-pre-wrap break-words border px-3 py-2 text-left text-sm',
+            // Rabinho triangular no canto de cima: `before` é o contorno e `after` o miolo (cor do fundo).
+            'before:absolute before:-top-px before:h-0 before:w-0 before:border-t-[12px] before:content-[""]',
+            'after:absolute after:top-0 after:h-0 after:w-0 after:border-t-[10px] after:content-[""]',
+            message.mine
+              ? 'border-fg text-fg before:-right-[13px] before:border-r-[12px] before:border-t-fg before:border-r-transparent after:-right-[10px] after:border-r-[10px] after:border-t-bg after:border-r-transparent'
+              : 'border-border text-fg before:-left-[13px] before:border-l-[12px] before:border-t-border before:border-l-transparent after:-left-[10px] after:border-l-[10px] after:border-t-bg after:border-l-transparent',
+            message.unreadable ? 'text-muted' : '',
+          )}
+        >
+          {message.text}
+        </p>
+      ) : null}
+      {message.attachment ? (
+        <AttachmentCard
+          attachment={message.attachment}
+          mine={message.mine}
+          canDownload={message.status === 'sent' && onDownload !== undefined}
+          onDownload={() => onDownload?.(message.id)}
+        />
+      ) : null}
       {status ? <span className="text-xs text-muted">{status}</span> : null}
       {message.status === 'failed' ? (
         <span className="flex items-center gap-2 text-xs">
@@ -95,6 +118,7 @@ export function MessageList({
   loadingOlder,
   onLoadOlder,
   onRetry,
+  onDownload,
   typing,
   label,
 }: MessageListProps) {
@@ -162,7 +186,7 @@ export function MessageList({
         ) : (
           <ul className="m-0 flex list-none flex-col gap-4 p-0">
             {messages.map((m) => (
-              <Bubble key={m.id} message={m} onRetry={onRetry} />
+              <Bubble key={m.id} message={m} onRetry={onRetry} onDownload={onDownload} />
             ))}
           </ul>
         )}

@@ -61,6 +61,14 @@ async function trio() {
 }
 
 describe('put', () => {
+  it('o blob de um arquivo de exatamente 100 MiB (100 MiB + 28 bytes) é aceito', async () => {
+    const { ana, room } = await trio();
+
+    const res = await put(ana, room.id, 100 * 1024 * 1024 + 28);
+
+    expect(res.statusCode).toBe(200);
+  });
+
   it('1. membro: 200 com chave opaca da sala, validade de ~300 s e um PUT real que grava', async () => {
     const { ana, room } = await trio();
     const body = bytes(4096);
@@ -115,7 +123,10 @@ describe('put', () => {
     ['size zero', { op: 'put', size: 0 }],
     ['size negativo', { op: 'put', size: -5 }],
     ['size fracionário', { op: 'put', size: 1.5 }],
-    ['size acima de 100 MiB', { op: 'put', size: 100 * 1024 * 1024 + 1 }],
+    [
+      'blob acima de 100 MiB + 28 (arquivo de mais de 100 MiB)',
+      { op: 'put', size: 100 * 1024 * 1024 + 29 },
+    ],
     ['size em texto', { op: 'put', size: '10' }],
     ['sem size', { op: 'put' }],
     ['op desconhecido', { op: 'delete', size: 10 }],
