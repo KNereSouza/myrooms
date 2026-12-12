@@ -43,7 +43,7 @@ export const memberKeyEnvelopeSchema = z.object({
 });
 export type MemberKeyEnvelope = z.infer<typeof memberKeyEnvelopeSchema>;
 
-/** Tamanho de um grupo: de 2 a 50 pessoas (contando a dona). */
+/** Tamanho de um grupo: de 2 a 50 pessoas (contando o admin). */
 export const GROUP_MEMBERS = { min: 2, max: 50 } as const;
 
 /** Lista de membros com envelopes, sem repetir ninguém. */

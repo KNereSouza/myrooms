@@ -102,7 +102,7 @@ export interface ChatState {
   typing(roomId: string): void;
   /** Troca a lista **completa** de membros (gera a RoomKey nova). `null` se deu certo. */
   changeMembers(roomId: string, members: PublicUser[]): Promise<string | null>;
-  /** Exclui o grupo para todos (só a dona). `null` se deu certo. */
+  /** Exclui o grupo para todos (só o admin). `null` se deu certo. */
   removeRoom(roomId: string): Promise<string | null>;
   handleEvent(event: ServerWsEvent): Promise<void>;
   setConnected(up: boolean): void;

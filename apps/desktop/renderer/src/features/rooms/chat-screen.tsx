@@ -37,7 +37,7 @@ export function ChatScreen() {
 
   const view = state.views[roomId];
 
-  // A sala sumiu (excluída pela dona, ou você foi removido): volta para a lista.
+  // A sala sumiu (excluída pelo admin, ou você foi removido): volta para a lista.
   useEffect(() => {
     if (view) {
       hadView.current = true;

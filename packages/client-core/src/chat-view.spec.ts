@@ -168,7 +168,7 @@ describe('membros (linha 79)', () => {
     expect(canManageMembers(detail(), 'me')).toBe(false);
   });
 
-  it('memberRows marca quem é a dona', () => {
+  it('memberRows marca quem é admin', () => {
     expect(memberRows(group)).toEqual([
       { id: 'me', name: 'Ana', owner: true },
       { id: 'bia', name: 'Bia', owner: false },

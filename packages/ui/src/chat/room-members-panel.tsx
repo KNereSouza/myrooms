@@ -21,7 +21,7 @@ export interface RoomMembersPanelProps {
   minMembers?: number | undefined;
   /** Troca a lista **completa** de membros. Devolve `null` se deu certo, ou o texto do erro. */
   onChange: (memberIds: string[]) => Promise<string | null>;
-  /** Exclui o grupo para todos (só a dona vê o botão). Devolve `null` se deu certo, ou o texto do erro. */
+  /** Exclui o grupo para todos (só o admin vê o botão). Devolve `null` se deu certo, ou o texto do erro. */
   onDelete?: (() => Promise<string | null>) | undefined;
 }
 
@@ -56,7 +56,7 @@ export function RoomMembersPanel({
             <Card variant="stripe" className="flex items-center gap-3 py-2">
               <AsciiAvatar seed={m.id} name={m.name} size="sm" />
               <span className="flex-1 truncate text-sm text-fg">{m.name}</span>
-              {m.owner ? <span className="text-xs text-muted">[dona]</span> : null}
+              {m.owner ? <span className="text-xs text-muted">[admin]</span> : null}
               {canManage && !m.owner && !atMinimum ? (
                 <Button variant="link" size="sm" disabled={busy} onClick={() => setRemoving(m)}>
                   remover

@@ -112,7 +112,7 @@ Use `ExternalE2EEKeyProvider` + worker E2EE do `livekit-client`; material de cha
 
 ## Rotação / remoção de membro
 
-Adicionar **ou** remover membro ⇒ a dona gera uma **nova RoomKey** (`key_version` + 1), sela para
+Adicionar **ou** remover membro ⇒ o admin gera uma **nova RoomKey** (`key_version` + 1), sela para
 **todos** os membros da lista nova e envia tudo de uma vez em `PUT /api/rooms/:id/members` (o servidor
 confere por comparação e troca atômica: `409 KEY_VERSION_CONFLICT` se a versão já mudou). Quem fica
 mantém os envelopes das versões antigas (lê o histórico); quem entra recebe só a versão em que

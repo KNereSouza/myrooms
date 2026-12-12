@@ -49,7 +49,7 @@ async function trio() {
 }
 
 describe('excluir grupo', () => {
-  it('32a. a dona exclui: sala, membros, envelopes e mensagens somem do banco', async () => {
+  it('32a. o admin exclui: sala, membros, envelopes e mensagens somem do banco', async () => {
     const { ana, bia, room } = await trio();
     await t.db.insert(schema.messages).values({
       id: randomUUID(),
@@ -69,7 +69,7 @@ describe('excluir grupo', () => {
     expect(await count('messages', room.id)).toBe(0);
   });
 
-  it('32b. quem é membro mas não a dona: 403 NOT_OWNER e nada muda', async () => {
+  it('32b. quem é membro mas não o admin: 403 NOT_OWNER e nada muda', async () => {
     const { bia, room } = await trio();
 
     const res = await del(bia, room.id);
@@ -113,7 +113,7 @@ describe('excluir grupo', () => {
 });
 
 describe('depois de excluir', () => {
-  it('32e. todos os membros conectados (inclusive outro aparelho da dona) recebem room.removed', async () => {
+  it('32e. todos os membros conectados (inclusive outro aparelho do admin) recebem room.removed', async () => {
     const { ana, bia, edu, room } = await trio();
     const sockets = await Promise.all([ana, bia, edu].map((p) => openSocket(base, p.headers)));
 

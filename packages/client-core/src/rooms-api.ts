@@ -20,7 +20,7 @@ export interface RoomsApi {
   open(id: string): Promise<ApiResult<RoomDetail | null>>;
   create(input: CreateRoomInput): Promise<ApiResult<RoomDetail | null>>;
   changeMembers(id: string, input: ChangeMembersInput): Promise<ApiResult<null>>;
-  /** Exclui o grupo (só a dona). */
+  /** Exclui o grupo (só o admin). */
   remove(id: string): Promise<ApiResult<null>>;
   markRead(id: string): Promise<ApiResult<null>>;
   history(

@@ -184,7 +184,7 @@ export const NovaSala: Story = {
   ),
 };
 
-export const MembrosDona: Story = {
+export const MembrosAdmin: Story = {
   render: () => (
     <RoomMembersPanel
       canManage

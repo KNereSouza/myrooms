@@ -31,8 +31,8 @@ Spec: [`salas-chat.md`](../specs/salas-chat.md).
 ## Consequências
 
 - Remover alguém não dá acesso retroativo nem futuro; quem foi removido ainda lê o que já recebeu.
-- Sair do grupo, transferir a dona, editar e apagar mensagens, reações e número de segurança das chaves
-  ficam para depois (S1, S2, S3). Exceção posterior: a dona **exclui** o grupo (`DELETE`, sem
+- Sair do grupo, transferir o admin, editar e apagar mensagens, reações e número de segurança das chaves
+  ficam para depois (S1, S2, S3). Exceção posterior: o admin **exclui** o grupo (`DELETE`, sem
   rotação de chave, apaga tudo por cascata e avisa todos com `room.removed`).
 - Duas pessoas podem pedir rotação ao mesmo tempo: a segunda recebe `KEY_VERSION_CONFLICT` e o cliente
   busca tudo de novo.

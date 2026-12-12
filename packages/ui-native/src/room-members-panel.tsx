@@ -21,7 +21,7 @@ export interface RoomMembersPanelProps {
   minMembers?: number | undefined;
   /** Troca a lista **completa** de membros. Devolve `null` se deu certo, ou o texto do erro. */
   onChange: (memberIds: string[]) => Promise<string | null>;
-  /** Exclui o grupo para todos (só a dona vê o botão). Devolve `null` se deu certo, ou o texto do erro. */
+  /** Exclui o grupo para todos (só o admin vê o botão). Devolve `null` se deu certo, ou o texto do erro. */
   onDelete?: (() => Promise<string | null>) | undefined;
   /** `[voltar]` para a conversa (quando o painel ocupa a tela). */
   onBack?: (() => void) | undefined;
@@ -85,7 +85,7 @@ export function RoomMembersPanel({
               </MonoText>
               {m.owner ? (
                 <MonoText size="xs" tone="muted">
-                  [dona]
+                  [admin]
                 </MonoText>
               ) : null}
             </View>
