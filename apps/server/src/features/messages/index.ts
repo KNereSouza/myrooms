@@ -3,6 +3,7 @@
  * Contrato público: tudo o que outras partes do app precisarem sai SOMENTE por aqui.
  */
 export {
+  type AttachmentChecks,
   createMessagesService,
   type MessagesService,
   type MessagesServiceDeps,

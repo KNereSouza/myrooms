@@ -29,6 +29,13 @@
       "when": 1796604272063,
       "tag": "0003_salas_chaves_por_versao",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797099947170,
+      "tag": "0004_anexos_chave_unica",
+      "breakpoints": true
     }
   ]
 }

@@ -128,5 +128,11 @@ export const messages = pgTable(
     attachmentMetaEncrypted: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('messages_room_created_idx').on(t.roomId, t.createdAt, t.id)],
+  (t) => [
+    index('messages_room_created_idx').on(t.roomId, t.createdAt, t.id),
+    // Cada objeto do bucket pertence a uma mensagem só (spec anexos.md, item 16).
+    uniqueIndex('messages_attachment_key_uniq')
+      .on(t.attachmentKey)
+      .where(sql`${t.attachmentKey} is not null`),
+  ],
 );
