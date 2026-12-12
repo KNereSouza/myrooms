@@ -66,11 +66,10 @@ describe('splitRooms (abas "mensagens diretas" e "salas em grupo")', () => {
 });
 
 describe('sectionTitle (cabeçalho das seções da lista de salas)', () => {
-  it('fechada ">", aberta "v"; (n) é a quantidade; "*" só com mensagem nova', () => {
-    expect(sectionTitle('mensagens diretas', 2, false, 0)).toBe('> mensagens diretas (2)');
-    expect(sectionTitle('mensagens diretas', 2, true, 0)).toBe('v mensagens diretas (2)');
-    expect(sectionTitle('salas em grupo', 0, false, 3)).toBe('> salas em grupo (0) *');
-    expect(sectionTitle('salas em grupo', 4, true, 120)).toBe('v salas em grupo (4) *');
+  it('fechada ">", aberta "v"; (n) é a quantidade', () => {
+    expect(sectionTitle('mensagens diretas', 2, false)).toBe('> mensagens diretas (2)');
+    expect(sectionTitle('mensagens diretas', 2, true)).toBe('v mensagens diretas (2)');
+    expect(sectionTitle('salas em grupo', 0, false)).toBe('> salas em grupo (0)');
   });
 });
 

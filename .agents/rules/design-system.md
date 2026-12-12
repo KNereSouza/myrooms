@@ -160,3 +160,5 @@ que o mobile também usa? Crie o par nos dois pacotes.
   da criação compartilham o estado, e o gerador os revela.
 
 Voltar é sempre `[<]` (rótulo acessível "voltar"). Os balões de mensagem têm um rabinho triangular no canto de cima (lado de quem fala: esquerda para quem recebe, direita para as próprias).
+
+Notificação (mensagem nova, contadores de não lidas) usa o token `notify` (âmbar), sempre junto de símbolo ou número, nunca só a cor.

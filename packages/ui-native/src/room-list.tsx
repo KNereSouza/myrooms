@@ -76,10 +76,17 @@ function Row({ room, onSelect }: { room: RoomListItem; onSelect: (id: string) =>
           </MonoText>
         ) : null}
       </View>
-      {unread ? <MonoText size="xs">{unread}</MonoText> : null}
+      {unread ? (
+        <MonoText size="xs" tone="notify">
+          {unread}
+        </MonoText>
+      ) : null}
     </Pressable>
   );
 }
+
+/** `*` depois do título da seção, na cor `notify`, quando há mensagem nova nela. */
+const NEW_MARK = ' *';
 
 const SECTIONS: Array<{ kind: RoomKind; label: string; empty: string }> = [
   {
@@ -134,7 +141,12 @@ function SectionHeader({
       style={{ minHeight: 48, justifyContent: 'center' }}
     >
       <MonoText bold={open} tone={open ? 'fg' : 'muted'}>
-        {sectionTitle(label, count, open, unread)}
+        {sectionTitle(label, count, open)}
+        {unread > 0 ? (
+          <MonoText bold tone="notify">
+            {NEW_MARK}
+          </MonoText>
+        ) : null}
       </MonoText>
     </Pressable>
   );

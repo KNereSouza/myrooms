@@ -75,7 +75,7 @@ function Row({
           ) : null}
         </span>
         {unread ? (
-          <span className="text-xs text-fg">
+          <span className="text-xs text-notify">
             <span aria-hidden="true">{unreadMark(room.unread)}</span>
             <span className="sr-only">
               {`${room.unread >= 99 ? 'mais de 98' : room.unread} não lidas`}
@@ -163,12 +163,14 @@ export function RoomList({ onNew, loaded, error, rooms, activeId, onSelect }: Ro
                 isOpen ? 'font-bold text-fg' : 'text-muted hover:text-fg focus-visible:text-fg',
               )}
             >
-              {sectionTitle(
-                section.label,
-                split[section.kind].length,
-                isOpen,
-                split.unread[section.kind],
-              )}
+              {sectionTitle(section.label, split[section.kind].length, isOpen)}
+              {split.unread[section.kind] > 0 ? (
+                <span className="text-notify">
+                  {' '}
+                  <span aria-hidden="true">*</span>
+                  <span className="sr-only">mensagens novas</span>
+                </span>
+              ) : null}
             </button>
             {isOpen ? (
               <Rows
