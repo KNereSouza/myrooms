@@ -1,1 +1,6 @@
-export { createStorageService, type StorageConfig, type StorageService } from './storage-service';
+export {
+  createStorageService,
+  type StorageConfig,
+  type StorageService,
+  type StoredObject,
+} from './storage-service';
