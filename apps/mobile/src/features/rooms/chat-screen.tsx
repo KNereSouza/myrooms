@@ -17,7 +17,7 @@ import {
   spacing,
 } from '@myrooms/ui-native';
 import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from 'zustand';
 import { Screen } from '../../app/screen';
@@ -30,10 +30,20 @@ export function ChatScreen({ roomId, onBack }: { roomId: string; onBack: () => v
   const friendsState = useStore(friends, (s) => s.friends);
   const [showMembers, setShowMembers] = useState(false);
   const insets = useSafeAreaInsets();
+  const [keyboard, setKeyboard] = useState(false);
   const presence = useMemo(
     () => new Map(friendsView(friendsState).map((f) => [f.user.id, f.presence])),
     [friendsState],
   );
+
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboard(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   useEffect(() => {
     void chat.getState().openRoom(roomId);
@@ -60,12 +70,16 @@ export function ChatScreen({ roomId, onBack }: { roomId: string; onBack: () => v
   }
 
   return (
-    <View
+    // Raiz da tela (sem padding por fora): o `padding` empurra o compositor para cima do teclado nos
+    // dois sistemas (no Android com borda a borda o sistema não redimensiona a janela). O espaço da
+    // barra inferior só vale com o teclado fechado.
+    <KeyboardAvoidingView
+      behavior="padding"
       style={{
         flex: 1,
         paddingHorizontal: SCREEN_GUTTER,
         paddingTop: insets.top + spacing[4],
-        paddingBottom: insets.bottom + spacing[3],
+        paddingBottom: (keyboard ? 0 : insets.bottom) + spacing[3],
       }}
     >
       <ChatPanel
@@ -91,6 +105,6 @@ export function ChatScreen({ roomId, onBack }: { roomId: string; onBack: () => v
           onTyping: () => actions.typing(roomId),
         }}
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
