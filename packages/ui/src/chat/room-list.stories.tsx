@@ -15,14 +15,21 @@ const meta = {
   ],
   args: {
     loaded: true,
-    activeId: 'r2',
+    activeId: 'r1',
     onSelect: fn(),
     onNew: fn(),
     rooms: [
-      { id: 'r1', title: 'Bia', avatarSeed: 'user-bia', presence: 'online', unread: 3 },
-      { id: 'r2', title: 'casa', avatarSeed: 'room-casa', unread: 0 },
-      { id: 'r3', title: 'Caio', avatarSeed: 'user-caio', presence: 'away', unread: 0 },
-      { id: 'r4', title: 'Dani', avatarSeed: 'user-dani', presence: 'offline', unread: 120 },
+      { id: 'r1', title: 'Bia', avatarSeed: 'user-bia', kind: 'dm', presence: 'online', unread: 3 },
+      { id: 'r2', title: 'casa', avatarSeed: 'room-casa', kind: 'group', unread: 0 },
+      { id: 'r3', title: 'Caio', avatarSeed: 'user-caio', kind: 'dm', presence: 'away', unread: 0 },
+      {
+        id: 'r4',
+        title: 'Dani',
+        avatarSeed: 'user-dani',
+        kind: 'dm',
+        presence: 'offline',
+        unread: 120,
+      },
     ],
   },
 } satisfies Meta<typeof RoomList>;
@@ -30,8 +37,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** DMs com a presença em texto, um grupo, não lidas `[3]` e `[99+]`, e a sala aberta com borda `fg`. */
+/** Aba das mensagens diretas: presença em texto, não lidas `[3]` e `[99+]` e a sala aberta com borda `fg`. */
 export const Default: Story = {};
+
+/** A sala aberta é um grupo: a aba "salas em grupo" abre sozinha e mostra `nova sala`. */
+export const GrupoAberto: Story = { args: { activeId: 'r2' } };
 
 export const Empty: Story = { args: { rooms: [], activeId: null } };
 

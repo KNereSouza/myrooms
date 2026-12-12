@@ -14,8 +14,8 @@ export interface ComposerProps {
 }
 
 /**
- * Compositor: `Enter` envia, `Shift+Enter` quebra a linha, `[enviar]` também envia. O contador
- * `n/4000` fica sempre visível; passando do limite o texto avisa e o envio fica desligado.
+ * Compositor: `Enter` envia, `Shift+Enter` quebra a linha, `↵` também envia (sempre quadrado, 1x1; só o campo cresce). O contador
+ * `n/4000` aparece à direita quando há texto; passando do limite o texto avisa e o envio fica desligado.
  */
 export function Composer({
   onSend,
@@ -67,7 +67,7 @@ export function Composer({
         <textarea
           aria-label="mensagem"
           aria-invalid={state.over ? true : undefined}
-          rows={2}
+          rows={1}
           value={text}
           disabled={disabled}
           placeholder="escreva uma mensagem"
@@ -77,16 +77,25 @@ export function Composer({
             onTyping?.();
           }}
           onKeyDown={onKeyDown}
-          className="min-w-0 flex-1 resize-none border border-border bg-bg/60 px-3 py-2 font-mono text-sm text-fg outline-none backdrop-blur-md transition-colors placeholder:text-muted/50 hover:border-muted focus:border-fg aria-invalid:border-danger disabled:cursor-default disabled:opacity-30"
+          className="min-h-10 min-w-0 flex-1 resize-none border border-border bg-bg/60 px-3 py-2 font-mono text-sm text-fg outline-none backdrop-blur-md transition-colors placeholder:text-muted/50 hover:border-muted focus:border-fg aria-invalid:border-danger disabled:cursor-default disabled:opacity-30"
         />
-        <Button type="submit" disabled={disabled || busy || !state.canSend}>
-          enviar
+        <Button
+          type="submit"
+          aria-label="enviar"
+          title="enviar (Enter)"
+          brackets={false}
+          disabled={disabled || busy || !state.canSend}
+          className="h-10 w-10 shrink-0 px-0 py-0 text-2xl"
+        >
+          ↵
         </Button>
       </div>
-      <p className={cx('m-0 text-xs', state.over ? 'text-danger' : 'text-muted')}>
-        {`${state.count}/${limit}`}
-        {state.over ? ' [acima do limite]' : ''}
-      </p>
+      {state.count > 0 ? (
+        <p className={cx('m-0 text-right text-xs', state.over ? 'text-danger' : 'text-muted')}>
+          {`${state.count}/${limit}`}
+          {state.over ? ' [acima do limite]' : ''}
+        </p>
+      ) : null}
       {error ? (
         <TerminalLine tone="danger" role="alert">
           {error}

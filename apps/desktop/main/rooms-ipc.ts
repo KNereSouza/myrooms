@@ -34,6 +34,10 @@ export function registerRoomsIpc(): void {
     assertTrustedSender(event);
     return api.changeMembers(id, input);
   });
+  ipcMain.handle(IPC.roomsRemove, (event, id: string) => {
+    assertTrustedSender(event);
+    return api.remove(id);
+  });
   ipcMain.handle(IPC.roomsMarkRead, (event, id: string) => {
     assertTrustedSender(event);
     return api.markRead(id);
