@@ -1,4 +1,13 @@
 import { randomUUID } from 'node:crypto';
+import {
+  decryptAttachment,
+  decryptAttachmentMeta,
+  encryptAttachment,
+  encryptAttachmentMeta,
+  fromBase64,
+  generateAesKey,
+  utf8Decode,
+} from '@myrooms/crypto-core';
 import { messagesPageSchema, presignedUrlSchema, type ServerWsEvent } from '@myrooms/shared-types';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -77,6 +86,17 @@ async function issue(
   return out.key;
 }
 const withFile = (key: string) => ({ attachmentKey: key, attachmentMetaEncrypted: META });
+
+/** URL de download pela rota real de presign (`get`). */
+async function signedGet(as: KitPerson, roomId: string, key: string): Promise<string> {
+  const res = await t.app.inject({
+    method: 'POST',
+    url: '/api/storage/presign',
+    headers: as.headers,
+    payload: { op: 'get', roomId, key },
+  });
+  return presignedUrlSchema.parse(res.json()).url;
+}
 
 async function trio() {
   const [ana, bia, edu] = [
@@ -291,6 +311,96 @@ describe('enviar com anexo', () => {
         'senderId',
       ].sort(),
     );
+  });
+
+  it('21. de ponta a ponta com a criptografia real: nada em claro no banco nem no bucket, e quem é da sala abre', async () => {
+    const { ana, bia, room } = await trio();
+    const ws = await connect(ana);
+    const roomKey = await generateAesKey();
+    const fileKey = await generateAesKey();
+    const name = 'declaracao-imposto-de-renda.pdf';
+    const plain = new TextEncoder().encode('conteudo-secreto-do-arquivo '.repeat(50));
+    const size = plain.length + 28;
+    const presigned = presignedUrlSchema.parse(
+      (
+        await t.app.inject({
+          method: 'POST',
+          url: '/api/storage/presign',
+          headers: ana.headers,
+          payload: { op: 'put', roomId: room.id, size },
+        })
+      ).json(),
+    );
+    const blob = await encryptAttachment(
+      fileKey,
+      { roomId: room.id, attachmentKey: presigned.key },
+      plain,
+    );
+    const put = await fetch(presigned.url, {
+      method: 'PUT',
+      headers: presigned.headers,
+      body: blob,
+    });
+    const meta = await encryptAttachmentMeta(
+      roomKey,
+      { roomId: room.id, keyVersion: 1, senderId: ana.id, attachmentKey: presigned.key },
+      { name, mime: 'application/pdf', size: plain.length, fileKey },
+    );
+
+    send(ws, room.id, { attachmentKey: presigned.key, attachmentMetaEncrypted: meta });
+    await ws.settle();
+
+    // O que o servidor guarda: nenhum rastro do nome nem do tipo do arquivo.
+    const [row] = await stored(room.id);
+    const metaBytes = utf8Decode(fromBase64(row?.attachmentMetaEncrypted ?? ''));
+    expect(put.status).toBe(200);
+    for (const secret of [name, 'imposto', 'pdf', 'application']) {
+      expect(row?.attachmentMetaEncrypted).not.toContain(secret);
+      expect(metaBytes).not.toContain(secret);
+      expect(presigned.key).not.toContain(secret);
+    }
+    // O que o bucket guarda: só o blob cifrado, sem os bytes do arquivo nem o nome.
+    const inBucket = new Uint8Array(
+      await (await fetch(await signedGet(ana, room.id, presigned.key))).arrayBuffer(),
+    );
+    expect(inBucket).toEqual(blob);
+    expect(utf8Decode(inBucket)).not.toContain('secreto');
+    expect(utf8Decode(inBucket)).not.toContain(name);
+    expect(inBucket).not.toEqual(plain);
+    // Quem é da sala (aqui, com a RoomKey) lê o histórico, baixa pelo presign e decifra o mesmo arquivo.
+    const history = messagesPageSchema.parse(
+      (
+        await t.app.inject({
+          method: 'GET',
+          url: `/api/rooms/${room.id}/messages`,
+          headers: bia.headers,
+        })
+      ).json(),
+    );
+    const message = history.messages[0];
+    const opened = await decryptAttachmentMeta(
+      roomKey,
+      {
+        roomId: room.id,
+        keyVersion: 1,
+        senderId: ana.id,
+        attachmentKey: message?.attachmentKey ?? '',
+      },
+      message?.attachmentMetaEncrypted ?? '',
+    );
+    const downloaded = new Uint8Array(
+      await (
+        await fetch(await signedGet(bia, room.id, message?.attachmentKey ?? ''))
+      ).arrayBuffer(),
+    );
+    expect(opened).toMatchObject({ name, mime: 'application/pdf', size: plain.length });
+    expect(
+      await decryptAttachment(
+        opened.fileKey,
+        { roomId: room.id, attachmentKey: message?.attachmentKey ?? '' },
+        downloaded,
+      ),
+    ).toEqual(plain);
   });
 
   it('22. chave consumida por uma mensagem: o registro de "emitida" é apagado; falhas não apagam', async () => {

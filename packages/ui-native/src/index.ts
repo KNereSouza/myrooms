@@ -5,6 +5,13 @@
 
 export { AccountCard, type AccountCardProps } from './account-card';
 export {
+  AttachmentCard,
+  type AttachmentCardProps,
+  type AttachmentItem,
+  type AttachmentTransfer,
+} from './attachment-card';
+export { AttachmentChip, type AttachmentChipProps } from './attachment-chip';
+export {
   AuthLayout,
   LoginPanel,
   type LoginPanelProps,
@@ -20,9 +27,12 @@ export { Backdrop, type BackdropProps } from './backdrop';
 export { Button, type ButtonProps } from './button';
 export { ChangePassphraseForm, type ChangePassphraseFormProps } from './change-passphrase-form';
 export {
+  attachmentIssue,
   type ComposerState,
   charCount,
   composerState,
+  fileSizeLabel,
+  MAX_FILE_BYTES,
   MESSAGE_LIMIT,
   messageTime,
   unreadLabel,

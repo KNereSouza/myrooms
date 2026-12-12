@@ -1,6 +1,6 @@
 # Regra: Segurança, E2EE e Zero-Knowledge
 
-> Status: **obrigatória, não negociável** · ADRs: [002](../ADR/002-e2ee-key-management.md), [003](../ADR/003-s3-generic-storage.md) · Protocolo: [skill e2ee-protocol](../skills/e2ee-protocol/SKILL.md)
+> Status: **obrigatória, não negociável** · ADRs: [002](../ADR/002-e2ee-key-management.md), [003](../ADR/003-s3-generic-storage.md), [012](../ADR/012-anexos-cifrados.md) · Protocolo: [skill e2ee-protocol](../skills/e2ee-protocol/SKILL.md)
 
 ## 1. Zero-Knowledge no servidor
 
@@ -8,10 +8,14 @@ O servidor é um **relay de blobs cifrados**. Ele pode ver metadados de roteamen
 quando, tamanho), mas **nunca**:
 
 - texto claro de mensagens (`messages.ciphertext` só cifrado);
-- nome, tipo ou conteúdo de anexos (`attachment_meta_encrypted` cifrado; chave S3 opaca `rooms/<roomId>/<uuid>`);
+- nome, tipo, conteúdo ou **chave do arquivo** (FileKey) de anexos (`attachment_meta_encrypted` cifrado com a RoomKey; chave S3 opaca `rooms/<roomId>/<uuid>`, sem nome nem extensão);
 - `RoomKey` em claro — só envelopes selados por membro **e por versão** (`room_key_envelopes`, uma linha por sala, membro e `key_version`);
 - chave privada do usuário em claro — só `encrypted_private_key` (cifrada com KEK derivada do PIN);
 - a frase-senha ou a KEK — **nunca saem do dispositivo**, nem em logs, nem em telemetria.
+
+O que **fica visível** ao servidor e ao bucket de um anexo: o **tamanho do blob cifrado** (arquivo + 28 bytes),
+o **horário** do envio, a **sala** e quem enviou. Não há preenchimento (padding) para esconder o tamanho
+(fora de escopo da v0.1).
 
 Consequências práticas:
 - Proibido adicionar endpoint que receba/retorne plaintext de conteúdo.
@@ -59,10 +63,29 @@ A frase (atual e nova) e as chaves continuam só no cliente.
 
 ## 4. Arquivos (S3 Presigned URLs)
 
-- Bytes de arquivos **nunca** passam pelo servidor. Fluxo: cliente cifra → pede `presignPut` → `PUT` direto no bucket → envia mensagem com `attachmentKey`.
-- Presigned URLs com expiração curta (`S3_PRESIGN_EXPIRES_SECONDS`, padrão 300s), `Content-Type: application/octet-stream`, tamanho limitado (`MAX_ATTACHMENT_BYTES`).
-- `presignGet` só após verificar que o solicitante é membro da sala dona da chave.
-- Bucket **privado** (sem acesso anônimo). CORS do bucket restrito às origens dos clientes.
+- Bytes de arquivos **nunca** passam pelo servidor. Fluxo: cliente cifra com uma **FileKey** aleatória por anexo
+  → pede `POST /api/storage/presign` (`put`) → `PUT` direto no bucket → envia a mensagem com `attachmentKey` e
+  `attachmentMetaEncrypted` (nome, tipo, tamanho e FileKey, cifrados com a RoomKey). Detalhes: [ADR 012](../ADR/012-anexos-cifrados.md).
+- Blob = `iv(12) ‖ AES-256-GCM(FileKey, bytes)`; os dois blocos de AAD (`myrooms:file:v1:...` e
+  `myrooms:att-meta:v1:...`) amarram o blob à sala e o metadado à mensagem. Falha de decifragem = erro, nunca
+  fallback.
+- **Limite de 100 MiB** (`MAX_ATTACHMENT_BYTES`): é uma **constante compartilhada** em `@myrooms/shared-types`
+  (cliente e servidor leem a mesma), **não** uma variável de ambiente. O `put` pede o tamanho do blob (arquivo +
+  `ATTACHMENT_BLOB_OVERHEAD_BYTES` = 28) e o servidor confere que o objeto subido tem exatamente esse tamanho.
+- Presigned URLs com expiração curta (`S3_PRESIGN_EXPIRES_SECONDS`, padrão 300s), `Content-Type: application/octet-stream`.
+- `presignGet` só após verificar que o solicitante pode ler a **mensagem** (membro e versão da chave ≥ a da entrada).
+- Bucket **privado** (sem acesso anônimo). **CORS do bucket:** as transferências do desktop saem do processo
+  principal do Electron e as do celular usam o `fetch` nativo, então **nenhum cliente depende de CORS** para
+  anexos; só configure CORS (`PUT`/`GET` das origens dos clientes) se um cliente web passar a transferir
+  direto, e então por provedor (SeaweedFS, R2, AWS).
+- O processo principal do desktop só envia/baixa em URLs que ele mesmo recebeu do `presign` (`guardStorage`):
+  um renderer comprometido não vira proxy para endereços internos.
+- **Arquivo claro no aparelho:** no celular, a cópia do seletor e o arquivo baixado vão ao cache e são apagados
+  assim que lidos ou compartilhados; no desktop o arquivo só é gravado onde a pessoa escolher no diálogo do sistema.
+  O nome vem dos metadados e é saneado (`safeFileName`) antes de tocar o disco.
+- **Órfãos:** upload sem mensagem fica no bucket. `pnpm --filter @myrooms/server storage:sweep [--dry-run] [--hours <n>]`
+  apaga os de `rooms/` sem mensagem que os use e mais velhos que `ATTACHMENT_ORPHAN_HOURS` (padrão 24, mínimo 2).
+  Rode periodicamente (cron) ou use uma regra de lifecycle do provedor. Excluir um grupo apaga seus objetos.
 
 ## 5. Segredos e configuração
 
