@@ -6,6 +6,7 @@ export {
   type DownloadResult,
   formatFileSize,
   type StorageApi,
+  safeFileName,
 } from './attachments';
 export { type ChangeVaultDeps, changeVaultFlow } from './change-vault-flow';
 export {
