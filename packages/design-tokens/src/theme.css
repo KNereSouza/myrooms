@@ -20,6 +20,7 @@
   --mr-accent: #404040;
   --mr-danger: #b91c1c;
   --mr-ok: #15803d;
+  --mr-notify: #b45309;
 }
 
 :root[data-theme="dark"] {
@@ -31,6 +32,7 @@
   --mr-accent: #a3a3a3;
   --mr-danger: #f87171;
   --mr-ok: #4ade80;
+  --mr-notify: #fbbf24;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -43,6 +45,7 @@
     --mr-accent: #a3a3a3;
     --mr-danger: #f87171;
     --mr-ok: #4ade80;
+    --mr-notify: #fbbf24;
   }
 }
 
@@ -59,6 +62,7 @@
   --color-accent: var(--mr-accent);
   --color-danger: var(--mr-danger);
   --color-ok: var(--mr-ok);
+  --color-notify: var(--mr-notify);
 
   --font-*: initial;
   --font-mono: "Space Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;

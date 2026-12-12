@@ -19,7 +19,17 @@ export { AUTH_PROVIDERS, type AuthProvider } from './auth-providers';
 export { Backdrop, type BackdropProps } from './backdrop';
 export { Button, type ButtonProps } from './button';
 export { ChangePassphraseForm, type ChangePassphraseFormProps } from './change-passphrase-form';
+export {
+  type ComposerState,
+  charCount,
+  composerState,
+  MESSAGE_LIMIT,
+  messageTime,
+  unreadLabel,
+} from './chat-format';
+export { ChatPanel, type ChatPanelProps, type ChatPanelState } from './chat-panel';
 export { CipherRain, type CipherRainProps } from './cipher-rain';
+export { Composer, type ComposerProps } from './composer';
 export {
   type FriendPresence,
   type FriendRowData,
@@ -33,12 +43,25 @@ export { Input, type InputProps } from './input';
 export { Intro, type IntroProps } from './intro';
 export { Loading } from './loading';
 export { type MenuItem, MenuList, type MenuListProps } from './menu-list';
+export {
+  type MessageItem,
+  MessageList,
+  type MessageListProps,
+  type MessageState,
+} from './message-list';
 export { MonoText, type MonoTextProps } from './mono-text';
+export { NewRoomForm, type NewRoomFormProps, type PersonOption } from './new-room-form';
 export {
   type OwnPresenceChoice,
   PresenceChip,
   type PresenceChipProps,
 } from './presence-chip';
+export { RoomList, type RoomListItem, type RoomListProps, type RoomPresence } from './room-list';
+export {
+  type RoomMemberRow,
+  RoomMembersPanel,
+  type RoomMembersPanelProps,
+} from './room-members-panel';
 export { ScreenHeader, type ScreenHeaderProps } from './screen-header';
 export { type SessionRowData, SessionsList, type SessionsListProps } from './sessions-list';
 export { TabBar, type TabBarItem, type TabBarProps } from './tab-bar';

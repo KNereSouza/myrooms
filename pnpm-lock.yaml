@@ -585,6 +585,9 @@ importers:
 
   packages/client-core:
     dependencies:
+      '@myrooms/crypto-core':
+        specifier: workspace:*
+        version: link:../crypto-core
       '@myrooms/shared-types':
         specifier: workspace:*
         version: link:../shared-types
