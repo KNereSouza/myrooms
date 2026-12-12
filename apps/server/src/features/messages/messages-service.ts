@@ -18,6 +18,16 @@ export interface RoomAccess {
   ): Promise<{ room: { type: 'dm' | 'group'; keyVersion: number }; memberIds: string[] } | null>;
 }
 
+/** O que o envio com anexo confere antes de gravar (a regra vive em `storage`). */
+export interface AttachmentChecks {
+  /** Quem pediu a chave, a sala e o tamanho; `null` se nunca foi emitida, já usada ou expirada. */
+  lookup(key: string): Promise<{ userId: string; roomId: string; size: number } | null>;
+  /** Marca a chave como usada. */
+  consume(key: string): Promise<void>;
+  /** Tamanho do objeto no bucket; `null` se ele não está lá. */
+  objectSize(key: string): Promise<number | null>;
+}
+
 export interface MessagesServiceDeps {
   store: MessagesStore;
   rooms: RoomAccess;
@@ -26,6 +36,7 @@ export interface MessagesServiceDeps {
   friendIds: (userId: string) => Promise<string[]>;
   /** Entrega um evento a todos os aparelhos conectados de um usuário. */
   notify: (userId: string, event: ServerWsEvent) => void;
+  attachments: AttachmentChecks;
 }
 
 /** Envios por pessoa em cada janela. */
@@ -47,7 +58,7 @@ const isRetry = (existing: EncryptedMessage, senderId: string, roomId: string) =
 
 /** Regras do chat (spec `salas-chat.md`): o servidor só guarda e entrega blobs cifrados. */
 export function createMessagesService(deps: MessagesServiceDeps) {
-  const { store, rooms, kv, friendIds, notify } = deps;
+  const { store, rooms, kv, friendIds, notify, attachments } = deps;
 
   const deliver = (message: EncryptedMessage, recipients: string[]) => {
     for (const userId of recipients) {
@@ -76,6 +87,47 @@ export function createMessagesService(deps: MessagesServiceDeps) {
     return null;
   };
 
+  /**
+   * O anexo só vale se a chave foi emitida a quem envia, para esta sala, e o objeto está no bucket
+   * com o tamanho pedido (spec `anexos.md`, itens 15 a 17).
+   */
+  const attachmentRefusal = async (
+    userId: string,
+    input: SendMessageInput,
+  ): Promise<ServerWsEvent | null> => {
+    const key = input.attachmentKey;
+    if (key === undefined) {
+      return null;
+    }
+    const refuse = () => wsError('INVALID_ATTACHMENT', 'anexo inválido');
+    const issued = await attachments.lookup(key);
+    const mine = issued?.userId === userId && issued.roomId === input.roomId;
+    if (!issued || !mine) {
+      return refuse();
+    }
+    return (await attachments.objectSize(key)) === issued.size ? null : refuse();
+  };
+
+  /** Grava, consome a chave do anexo e entrega. Conflito de corrida vira o erro certo. */
+  const persist = async (
+    userId: string,
+    input: SendMessageInput,
+    memberIds: string[],
+  ): Promise<ServerWsEvent | null> => {
+    const saved = await store.insert(userId, input);
+    if (!saved) {
+      // Corrida: outro envio gravou o mesmo `id` ou a mesma chave de anexo antes.
+      return (await store.findById(input.id))
+        ? wsError('INVALID_MESSAGE', 'id de mensagem já usado')
+        : wsError('INVALID_ATTACHMENT', 'anexo inválido');
+    }
+    if (input.attachmentKey !== undefined) {
+      await attachments.consume(input.attachmentKey);
+    }
+    deliver(saved, memberIds);
+    return null;
+  };
+
   return {
     async send(userId: string, input: SendMessageInput): Promise<ServerWsEvent | null> {
       if (!(await withinLimit(kv, `msg:${userId}`, SENDS_PER_WINDOW, WINDOW_SECONDS))) {
@@ -93,17 +145,10 @@ export function createMessagesService(deps: MessagesServiceDeps) {
         deliver(existing, [userId]);
         return null;
       }
-      const blocked = await roomRefuses(userId, input.keyVersion, found);
-      if (blocked) {
-        return blocked;
-      }
-      const saved = await store.insert(userId, input);
-      if (!saved) {
-        // Corrida com outro envio do mesmo id: o vencedor já gravou.
-        return wsError('INVALID_MESSAGE', 'id de mensagem já usado');
-      }
-      deliver(saved, found.memberIds);
-      return null;
+      const blocked =
+        (await roomRefuses(userId, input.keyVersion, found)) ??
+        (await attachmentRefusal(userId, input));
+      return blocked ?? persist(userId, input, found.memberIds);
     },
 
     async typing(userId: string, roomId: string): Promise<void> {

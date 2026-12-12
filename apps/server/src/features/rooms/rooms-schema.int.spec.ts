@@ -119,4 +119,41 @@ describe('messages', () => {
     await expect(message(r.id)).rejects.toMatchObject(NOT_NULL_VIOLATION);
     await expect(message(r.id, { keyVersion: 1 })).resolves.toBeDefined();
   });
+
+  describe('anexos (spec anexos.md, item 16)', () => {
+    const Key = (n: string) => `rooms/x/${n}`;
+
+    it('o mesmo attachment_key não vale em duas mensagens (índice único parcial)', async () => {
+      const r = await room();
+      await message(r.id, {
+        keyVersion: 1,
+        attachmentKey: Key('a'),
+        attachmentMetaEncrypted: 'AAAA',
+      });
+
+      await expect(
+        message(r.id, { keyVersion: 1, attachmentKey: Key('a'), attachmentMetaEncrypted: 'AAAA' }),
+      ).rejects.toMatchObject(UNIQUE_VIOLATION);
+    });
+
+    it('vale também entre salas diferentes (a chave é global no bucket)', async () => {
+      const [r1, r2] = [await room(), await room()];
+      await message(r1.id, {
+        keyVersion: 1,
+        attachmentKey: Key('b'),
+        attachmentMetaEncrypted: 'AAAA',
+      });
+
+      await expect(
+        message(r2.id, { keyVersion: 1, attachmentKey: Key('b'), attachmentMetaEncrypted: 'AAAA' }),
+      ).rejects.toMatchObject(UNIQUE_VIOLATION);
+    });
+
+    it('mensagens sem anexo não colidem (o índice só vale onde a chave existe)', async () => {
+      const r = await room();
+
+      await expect(message(r.id, { keyVersion: 1 })).resolves.toBeDefined();
+      await expect(message(r.id, { keyVersion: 1 })).resolves.toBeDefined();
+    });
+  });
 });

@@ -1,12 +1,12 @@
 import type { EncryptedMessage, SendMessageInput } from '@myrooms/shared-types';
-import { and, desc, eq, gte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import type { Db } from '../../shared/db/index';
 import { schema } from '../../shared/db/index';
 
 /** Persistência de `messages`. Só blobs cifrados e metadados de roteamento. */
 export interface MessagesStore {
   findById(id: string): Promise<EncryptedMessage | null>;
-  /** Grava; `null` se o `id` já existe (retentativa ou corrida). */
+  /** Grava; `null` se o `id` ou o `attachmentKey` já existem (retentativa ou corrida). */
   insert(senderId: string, input: SendMessageInput): Promise<EncryptedMessage | null>;
   /**
    * Página do histórico, da mais nova para a mais antiga, só de `keyVersion >= minKeyVersion`.
@@ -21,6 +21,10 @@ export interface MessagesStore {
   ): Promise<EncryptedMessage[] | null>;
   /** A menor versão de chave que a pessoa tem na sala (de quando entrou). */
   firstKeyVersion(roomId: string, userId: string): Promise<number>;
+  /** Dentre as chaves de anexo dadas, as que alguma mensagem (de qualquer sala) usa. */
+  usedAttachmentKeys(keys: string[]): Promise<string[]>;
+  /** Versão da chave da mensagem **desta sala** que usa o anexo; `null` se nenhuma usa. */
+  attachmentKeyVersion(roomId: string, attachmentKey: string): Promise<number | null>;
 }
 
 type Row = typeof schema.messages.$inferSelect;
@@ -57,6 +61,8 @@ export function drizzleMessagesStore(db: Db): MessagesStore {
           keyVersion: input.keyVersion,
           ciphertext: input.ciphertext,
           iv: input.iv,
+          attachmentKey: input.attachmentKey ?? null,
+          attachmentMetaEncrypted: input.attachmentMetaEncrypted ?? null,
         })
         .onConflictDoNothing()
         .returning();
@@ -85,6 +91,26 @@ export function drizzleMessagesStore(db: Db): MessagesStore {
         .orderBy(desc(m.createdAt), desc(m.id))
         .limit(limit + 1);
       return rows.map(toMessage);
+    },
+
+    async usedAttachmentKeys(keys) {
+      if (keys.length === 0) {
+        return [];
+      }
+      const rows = await db
+        .select({ key: m.attachmentKey })
+        .from(m)
+        .where(inArray(m.attachmentKey, keys));
+      return rows.flatMap((r) => (r.key === null ? [] : [r.key]));
+    },
+
+    async attachmentKeyVersion(roomId, attachmentKey) {
+      const [row] = await db
+        .select({ keyVersion: m.keyVersion })
+        .from(m)
+        .where(and(eq(m.roomId, roomId), eq(m.attachmentKey, attachmentKey)))
+        .limit(1);
+      return row?.keyVersion ?? null;
     },
 
     async firstKeyVersion(roomId, userId) {

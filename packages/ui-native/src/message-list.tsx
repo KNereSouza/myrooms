@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, FlatList, View } from 'react-native';
+import { AttachmentCard, type AttachmentItem } from './attachment-card';
 import { Button } from './button';
 import { Loading } from './loading';
 import { MonoText } from './mono-text';
@@ -19,6 +20,8 @@ export interface MessageItem {
   unreadable?: boolean | undefined;
   /** Só em `failed`: o motivo, na voz da marca. */
   error?: string | undefined;
+  /** Só nas mensagens com anexo (o texto é a legenda e pode ser vazio). */
+  attachment?: AttachmentItem | undefined;
 }
 
 export interface MessageListProps {
@@ -28,6 +31,8 @@ export interface MessageListProps {
   loadingOlder: boolean;
   onLoadOlder: () => void;
   onRetry: (id: string) => void;
+  /** Baixar o anexo de uma mensagem. */
+  onDownload?: ((id: string) => void) | undefined;
   /** "Bia está digitando...", já pronto; `null` quando ninguém digita. */
   typing?: string | null | undefined;
 }
@@ -85,61 +90,93 @@ function Tail({ side, color }: { side: 'left' | 'right'; color: string }) {
   );
 }
 
-function Bubble({ message, onRetry }: { message: MessageItem; onRetry: (id: string) => void }) {
+/** O balão com o texto (ou a legenda) e o rabinho. */
+function TextBubble({ message, edge }: { message: MessageItem; edge: string }) {
+  return (
+    <View style={{ flexDirection: 'row', maxWidth: '94%' }}>
+      {message.mine ? null : <Tail side="left" color={edge} />}
+      <View
+        style={{
+          flexShrink: 1,
+          borderWidth: 1,
+          borderColor: edge,
+          paddingVertical: spacing[2],
+          paddingHorizontal: spacing[3],
+        }}
+      >
+        <MonoText tone={message.unreadable ? 'muted' : 'fg'}>{message.text}</MonoText>
+      </View>
+      {message.mine ? <Tail side="right" color={edge} /> : null}
+    </View>
+  );
+}
+
+/** `[falhou]`, o motivo e `[tentar de novo]`. */
+function FailedRow({ message, onRetry }: { message: MessageItem; onRetry: (id: string) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[3] }}>
+      <MonoText size="xs" tone="danger">
+        [falhou]
+      </MonoText>
+      {message.error ? (
+        <MonoText size="xs" tone="muted">
+          {message.error}
+        </MonoText>
+      ) : null}
+      <Button variant="link" label="tentar de novo" onPress={() => onRetry(message.id)} />
+    </View>
+  );
+}
+
+function Bubble({
+  message,
+  onRetry,
+  onDownload,
+}: {
+  message: MessageItem;
+  onRetry: (id: string) => void;
+  onDownload?: ((id: string) => void) | undefined;
+}) {
   const palette = usePalette();
   const who = message.mine ? 'você' : message.senderName;
   const edge = message.mine ? palette.fg : palette.border;
   return (
     <View
-      accessible
-      accessibilityLabel={`${who}, ${message.time}: ${message.text}${message.status === 'sending' ? ', enviando' : ''}${message.status === 'failed' ? ', falhou' : ''}`}
       style={{
         alignItems: message.mine ? 'flex-end' : 'flex-start',
         gap: spacing[1],
         marginVertical: spacing[2],
       }}
     >
-      <MonoText size="xs" tone="muted">
-        <MonoText size="xs" tone={message.mine ? 'fg' : 'muted'} bold={message.mine}>
-          {who}
+      {/* Só quem fala e o texto formam um elemento para o leitor de tela: as ações (baixar, tentar
+          de novo) ficam de fora para continuarem alcançáveis. */}
+      <View
+        accessible
+        accessibilityLabel={`${who}, ${message.time}${message.text ? `: ${message.text}` : ''}`}
+        style={{ alignItems: message.mine ? 'flex-end' : 'flex-start', gap: spacing[1] }}
+      >
+        <MonoText size="xs" tone="muted">
+          <MonoText size="xs" tone={message.mine ? 'fg' : 'muted'} bold={message.mine}>
+            {who}
+          </MonoText>
+          {` · ${message.time}`}
         </MonoText>
-        {` · ${message.time}`}
-      </MonoText>
-      <View style={{ flexDirection: 'row', maxWidth: '94%' }}>
-        {message.mine ? null : <Tail side="left" color={edge} />}
-        <View
-          style={{
-            flexShrink: 1,
-            borderWidth: 1,
-            borderColor: edge,
-            paddingVertical: spacing[2],
-            paddingHorizontal: spacing[3],
-          }}
-        >
-          <MonoText tone={message.unreadable ? 'muted' : 'fg'}>{message.text}</MonoText>
-        </View>
-        {message.mine ? <Tail side="right" color={edge} /> : null}
+        {message.text || !message.attachment ? <TextBubble message={message} edge={edge} /> : null}
       </View>
+      {message.attachment ? (
+        <AttachmentCard
+          attachment={message.attachment}
+          mine={message.mine}
+          canDownload={message.status === 'sent' && onDownload !== undefined}
+          onDownload={() => onDownload?.(message.id)}
+        />
+      ) : null}
       {message.status === 'sending' ? (
         <MonoText size="xs" tone="muted">
           enviando...
         </MonoText>
       ) : null}
-      {message.status === 'failed' ? (
-        <View
-          style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[3] }}
-        >
-          <MonoText size="xs" tone="danger">
-            [falhou]
-          </MonoText>
-          {message.error ? (
-            <MonoText size="xs" tone="muted">
-              {message.error}
-            </MonoText>
-          ) : null}
-          <Button variant="link" label="tentar de novo" onPress={() => onRetry(message.id)} />
-        </View>
-      ) : null}
+      {message.status === 'failed' ? <FailedRow message={message} onRetry={onRetry} /> : null}
     </View>
   );
 }
@@ -155,6 +192,7 @@ export function MessageList({
   loadingOlder,
   onLoadOlder,
   onRetry,
+  onDownload,
   typing,
 }: MessageListProps) {
   const last = messages.at(-1);
@@ -172,7 +210,9 @@ export function MessageList({
         inverted
         data={[...messages].reverse()}
         keyExtractor={(m) => m.id}
-        renderItem={({ item }) => <Bubble message={item} onRetry={onRetry} />}
+        renderItem={({ item }) => (
+          <Bubble message={item} onRetry={onRetry} onDownload={onDownload} />
+        )}
         onEndReachedThreshold={0.4}
         onEndReached={() => {
           if (hasMore && !loadingOlder) {

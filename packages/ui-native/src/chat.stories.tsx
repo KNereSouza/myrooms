@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { View } from 'react-native';
 import { fn } from 'storybook/test';
 import { ChatPanel } from './chat-panel';
+import { Composer } from './composer';
 import { NewRoomForm } from './new-room-form';
 import { RoomList } from './room-list';
 import { RoomMembersPanel } from './room-members-panel';
@@ -209,6 +210,137 @@ export const MembrosSomenteLeitura: Story = {
       ]}
       candidates={[]}
       onChange={send}
+    />
+  ),
+};
+
+const card = { name: 'planta-da-casa.pdf', sizeLabel: '2,3 MB' };
+
+/** Anexos em todos os estados; a legenda é o texto de sempre (e pode faltar). */
+export const ConversaComAnexos: Story = {
+  render: () => (
+    <ChatPanel
+      {...chat}
+      onBack={fn()}
+      list={{
+        ...list,
+        onDownload: fn(),
+        messages: [
+          {
+            id: 'a1',
+            senderName: 'Bia',
+            mine: false,
+            text: 'olha a planta',
+            time: '10:01',
+            status: 'sent',
+            attachment: { ...card, transfer: 'idle' },
+          },
+          {
+            id: 'a2',
+            senderName: 'Bia',
+            mine: false,
+            text: '',
+            time: '10:02',
+            status: 'sent',
+            attachment: { ...card, name: 'foto.png', sizeLabel: '480 KB', transfer: 'ready' },
+          },
+          {
+            id: 'a3',
+            senderName: 'Ana',
+            mine: true,
+            text: 'baixando...',
+            time: '10:03',
+            status: 'sent',
+            attachment: { ...card, transfer: 'downloading' },
+          },
+          {
+            id: 'a4',
+            senderName: 'Ana',
+            mine: true,
+            text: 'segue',
+            time: '10:04',
+            status: 'sending',
+            attachment: { ...card, name: 'contrato.pdf', transfer: 'idle' },
+          },
+          {
+            id: 'a5',
+            senderName: 'Ana',
+            mine: true,
+            text: '',
+            time: '10:05',
+            status: 'failed',
+            error: 'muitos envios. espere um instante.',
+            attachment: { ...card, name: 'video.mov', sizeLabel: '88 MB', transfer: 'idle' },
+          },
+          {
+            id: 'a6',
+            senderName: 'Bia',
+            mine: false,
+            text: 'esse não abre',
+            time: '10:06',
+            status: 'sent',
+            attachment: { name: '', sizeLabel: '', unreadable: true, transfer: 'idle' },
+          },
+          {
+            id: 'a7',
+            senderName: 'Bia',
+            mine: false,
+            text: '',
+            time: '10:07',
+            status: 'sent',
+            attachment: {
+              ...card,
+              name: 'relatorio-trimestral-de-vendas-regiao-sul-com-todos-os-anexos-v12.xlsx',
+              sizeLabel: '48,2 MB',
+              transfer: 'failed',
+              error: 'arquivo corrompido.',
+            },
+          },
+        ],
+      }}
+    />
+  ),
+};
+
+/** Com `onAttach`, o `[+]` aparece (44x44, simétrico ao `↵`); a tela abre o seletor. */
+export const CompositorComAnexar: Story = {
+  render: () => <Composer onSend={send} onAttach={fn()} />,
+};
+
+/** Arquivo escolhido: a etiqueta com `[x]` acima do campo; dá para enviar sem legenda. */
+export const CompositorComArquivo: Story = {
+  render: () => (
+    <Composer
+      onSend={send}
+      onAttach={fn()}
+      onRemoveAttachment={fn()}
+      attachment={{ name: 'planta-da-casa.pdf', sizeLabel: '2,3 MB' }}
+    />
+  ),
+};
+
+/** Nome longo corta no fim na etiqueta. */
+export const CompositorArquivoNomeLongo: Story = {
+  render: () => (
+    <Composer
+      onSend={send}
+      onAttach={fn()}
+      onRemoveAttachment={fn()}
+      attachment={{
+        name: 'relatorio-trimestral-de-vendas-regiao-sul-com-todos-os-anexos-v12.xlsx',
+        sizeLabel: '48,2 MB',
+      }}
+    />
+  ),
+};
+
+/** O arquivo escolhido não serve: o motivo aparece em texto. */
+export const CompositorArquivoGrande: Story = {
+  render: () => (
+    <Composer
+      onSend={send}
+      onAttach={fn()}
+      attachmentError="arquivo grande demais (máx. 100 MB)."
     />
   ),
 };

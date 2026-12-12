@@ -31,13 +31,13 @@ Base local: `http://localhost:3000`. Tudo responde JSON (`content-type: applicat
 | POST   | `/api/rooms`           | sessão              | `createRoomInputSchema` → `201 RoomDetail` (ou `200` com a DM que já existia); `403 NOT_FRIENDS`, `400 INVALID_MEMBERS`/`INVALID_ENVELOPE`, `409 MEMBER_KEYS_NOT_SET`; 10 por minuto | `features/rooms` |
 | GET    | `/api/rooms/:id`       | sessão              | `200 RoomDetail`: membros com `publicKey` e os **envelopes de quem pede** (uma por versão que pode abrir); `404` igual para quem não é membro, sala inexistente e id inválido | `features/rooms` |
 | PUT    | `/api/rooms/:id/members` | sessão (admin)     | `changeMembersInputSchema` → `204`: troca a lista completa de membros e a chave (rotação, `keyVersion` = atual + 1, compare-and-swap); `409 KEY_VERSION_CONFLICT` (`details.currentKeyVersion`), `403 NOT_OWNER`/`NOT_FRIENDS`, `400 NOT_A_GROUP`/`INVALID_MEMBERS`/`INVALID_ENVELOPE`, `409 MEMBER_KEYS_NOT_SET`; eventos `room.created`/`room.updated`/`room.removed` | `features/rooms` |
-| DELETE | `/api/rooms/:id`       | sessão (admin)       | `204`: exclui o grupo (membros, envelopes e mensagens); `403 NOT_OWNER`, `400 NOT_A_GROUP`, `404`; evento `room.removed` a todos os membros | `features/rooms` |
+| DELETE | `/api/rooms/:id`       | sessão (admin)       | `204`: exclui o grupo (membros, envelopes e mensagens) e apaga os objetos de `rooms/<roomId>/` do bucket (se o bucket falhar, a sala é excluída mesmo assim, o erro vai para o log e a varredura `storage:sweep` limpa depois); `403 NOT_OWNER`, `400 NOT_A_GROUP`, `404`; evento `room.removed` a todos os membros | `features/rooms` |
 | PUT    | `/api/rooms/:id/read`  | sessão (membro)     | `204`: marca a sala como lida agora (zera o `unreadCount` só de quem leu); `404` se não for membro | `features/rooms` |
-| GET    | `/api/rooms/:id/messages` | sessão (membro)  | `?before=<messageId>&limit=1..100` (padrão 50) → `200 { messages, nextBefore }`: da mais nova para a mais antiga, só de `keyVersion` ≥ a da primeira chave de quem pede; `nextBefore` é `null` na última página; `400` (limite ou cursor inválido), `404` (não é membro) | `features/messages` |
+| GET    | `/api/rooms/:id/messages` | sessão (membro)  | `?before=<messageId>&limit=1..100` (padrão 50) → `200 { messages, nextBefore }`: da mais nova para a mais antiga, só de `keyVersion` ≥ a da primeira chave de quem pede; `nextBefore` é `null` na última página; cada mensagem traz `attachmentKey` e `attachmentMetaEncrypted` (`null` quando não há anexo); `400` (limite ou cursor inválido), `404` (não é membro) | `features/messages` |
+| POST   | `/api/storage/presign` | sessão (membro)     | `{ op: 'put', roomId, size }` (tamanho do blob cifrado: arquivo de até 100 MiB + 28 bytes de IV e tag) ou `{ op: 'get', roomId, key }` → `200 { url, key, expiresAt, headers }`: o `put` emite chave opaca `rooms/<roomId>/<uuid>` (o `PUT` precisa mandar `headers` e exatamente `size` bytes) e registra no Valkey quem pediu (TTL 1 h); o `get` só assina o anexo de uma mensagem da sala que a pessoa pode ler (versão ≥ a da entrada); `400 VALIDATION_ERROR`, `401`, `403 NOT_FRIENDS` (DM sem amizade, só no `put`), `404 NOT_FOUND` (igual para não membro, sala inexistente e anexo que não vale), `429 RATE_LIMITED` (30 por minuto) | `features/storage` |
 | GET    | `/ws`                  | sessão + `Origin`   | WebSocket (ver abaixo)                                   | `shared/ws`        |
 
-Rotas planejadas para a v0.1 (ainda não existem): `/api/storage/presign`, `/api/calls/token`,
-`/api/calls/webhook`. Ver `v0.1-core.md`.
+Rotas planejadas para a v0.1 (ainda não existem): `/api/calls/token`, `/api/calls/webhook`. Ver `v0.1-core.md`.
 
 ### `GET /api/friends`
 
@@ -244,11 +244,11 @@ O texto nunca passa pelo servidor: ele recebe só `ciphertext` e `iv` (AES-256-G
 
 | Evento | Direção | Quando |
 | ------ | ------- | ------ |
-| `message.send { id, roomId, keyVersion, ciphertext, iv }` | cliente → server | enviar; o `id` é escolhido pelo cliente (UUID), então reenviar é idempotente |
+| `message.send { id, roomId, keyVersion, ciphertext, iv, attachmentKey?, attachmentMetaEncrypted? }` | cliente → server | enviar; o `id` é escolhido pelo cliente (UUID), então reenviar é idempotente. Anexo: os dois campos juntos ou nenhum (`attachmentKey` = a chave emitida por `POST /api/storage/presign` a quem envia, para esta sala; o objeto precisa estar no bucket com o tamanho pedido; cada chave serve a uma mensagem só; metadados cifrados até 2 KB) |
 | `message.new { message }` | server → membros | gravada; vai a **todos** os aparelhos de todos os membros, inclusive de quem enviou. Retentativa do mesmo `id` devolve o `message.new` só a quem enviou |
 | `typing { roomId }` | cliente → server | está digitando; sem resposta nem erro para quem não é membro |
 | `typing { roomId, userId }` | server → outros membros | no máximo um por pessoa e sala a cada 2 s; quem digita não recebe; nada é gravado |
-| `error { code }` | server → quem enviou | `INVALID_EVENT` (corpo fora do schema), `INVALID_MESSAGE` (`id` já usado por outra pessoa ou sala), `NOT_FOUND` (não é membro), `STALE_KEY_VERSION` (+ `currentKeyVersion`), `NOT_FRIENDS` (DM sem amizade), `RATE_LIMITED` (mais de 20 envios em 10 s) |
+| `error { code }` | server → quem enviou | `INVALID_EVENT` (corpo fora do schema), `INVALID_MESSAGE` (`id` já usado por outra pessoa ou sala), `INVALID_ATTACHMENT` (chave que o servidor não emitiu a quem envia para esta sala, já usada, ou objeto ausente ou de outro tamanho), `NOT_FOUND` (não é membro), `STALE_KEY_VERSION` (+ `currentKeyVersion`), `NOT_FRIENDS` (DM sem amizade), `RATE_LIMITED` (mais de 20 envios em 10 s) |
 
 ### Eventos de amizade (servidor → cliente)
 

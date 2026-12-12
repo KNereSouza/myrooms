@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "messages_attachment_key_uniq" ON "messages" USING btree ("attachment_key") WHERE "messages"."attachment_key" is not null;
