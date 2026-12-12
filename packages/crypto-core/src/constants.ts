@@ -26,3 +26,5 @@ export const ECDH_CURVE = 'P-256';
 /** Tamanho da chave pública ECDH P-256 não comprimida (formato raw). */
 export const ECDH_RAW_PUBLIC_KEY_BYTES = 65;
 export const HKDF_INFO_ROOM_KEY = 'myrooms/v1/room-key-wrap';
+/** Prefixo do `info` do HKDF da chave de chamada: `myrooms:call:v1:<roomId>:<keyVersion>`. */
+export const HKDF_INFO_CALL_KEY_PREFIX = 'myrooms:call:v1';
