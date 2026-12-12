@@ -130,3 +130,83 @@ export const Long: Story = {
     })),
   },
 };
+
+const card = { name: 'planta-da-casa.pdf', sizeLabel: '2,3 MB' };
+
+/** Anexos em todos os estados; a legenda é o texto de sempre (e pode faltar). */
+export const WithAttachments: Story = {
+  args: {
+    onDownload: fn(),
+    messages: [
+      {
+        id: 'a1',
+        senderName: 'Bia',
+        mine: false,
+        text: 'olha a planta',
+        time: '10:01',
+        status: 'sent',
+        attachment: { ...card, transfer: 'idle' },
+      },
+      {
+        id: 'a2',
+        senderName: 'Bia',
+        mine: false,
+        text: '',
+        time: '10:02',
+        status: 'sent',
+        attachment: { ...card, name: 'foto.png', sizeLabel: '480 KB', transfer: 'ready' },
+      },
+      {
+        id: 'a3',
+        senderName: 'Ana',
+        mine: true,
+        text: 'baixando...',
+        time: '10:03',
+        status: 'sent',
+        attachment: { ...card, transfer: 'downloading' },
+      },
+      {
+        id: 'a4',
+        senderName: 'Ana',
+        mine: true,
+        text: 'segue',
+        time: '10:04',
+        status: 'sending',
+        attachment: { ...card, name: 'contrato.pdf', transfer: 'idle' },
+      },
+      {
+        id: 'a5',
+        senderName: 'Ana',
+        mine: true,
+        text: '',
+        time: '10:05',
+        status: 'failed',
+        error: 'muitos envios. espere um instante.',
+        attachment: { ...card, name: 'video.mov', sizeLabel: '88 MB', transfer: 'idle' },
+      },
+      {
+        id: 'a6',
+        senderName: 'Bia',
+        mine: false,
+        text: 'esse não abre',
+        time: '10:06',
+        status: 'sent',
+        attachment: { name: '', sizeLabel: '', unreadable: true, transfer: 'idle' },
+      },
+      {
+        id: 'a7',
+        senderName: 'Bia',
+        mine: false,
+        text: '',
+        time: '10:07',
+        status: 'sent',
+        attachment: {
+          ...card,
+          name: 'corrompido.zip',
+          transfer: 'failed',
+          error: 'arquivo corrompido.',
+        },
+      },
+    ],
+  },
+};

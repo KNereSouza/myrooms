@@ -1,4 +1,5 @@
 export * from './aes-gcm';
+export * from './attachment-crypto';
 export * from './change-passphrase';
 export * from './constants';
 export * from './encoding';

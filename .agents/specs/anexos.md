@@ -197,7 +197,7 @@ baixar tudo de uma sala; editar ou apagar o anexo de uma mensagem enviada.
 - [ ] Todas as linhas da tabela de comportamento têm teste (ou story/verificação à mão, nas de interface).
 - [ ] Um arquivo enviado do celular abre no desktop, e o contrário; os bytes batem.
 - [ ] Um arquivo de 100 MiB sobe e baixa no celular real sem o app ser encerrado por falta de memória (F6).
-- [ ] O bucket só tem blobs cifrados: nem o nome nem o conteúdo aparecem em claro (item 21).
-- [ ] Quem não é membro, quem foi removido e quem entrou depois da mensagem não conseguem uma URL (10 a 13).
-- [ ] Cobertura por pacote não caiu abaixo do piso (e só sobe).
-- [ ] `api.md`, `security-e2ee.md`, a skill e a ADR 012 atualizados; `pnpm quality` verde.
+- [x] O bucket só tem blobs cifrados: nem o nome nem o conteúdo aparecem em claro (item 21).
+- [x] Quem não é membro, quem foi removido e quem entrou depois da mensagem não conseguem uma URL (10 a 13).
+- [x] Cobertura por pacote não caiu abaixo do piso (e só sobe).
+- [x] `api.md`, `security-e2ee.md`, a skill e a ADR 012 atualizados; `pnpm quality` verde.

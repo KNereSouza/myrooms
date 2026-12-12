@@ -11,10 +11,17 @@ export default defineConfig({
       provider: 'v8',
       // `src/features/*/index.ts` são só barris; `testing/` é o harness dos testes.
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.spec.ts', 'src/testing/**', 'src/index.ts', 'src/**/index.ts'],
+      exclude: [
+        'src/**/*.spec.ts',
+        'src/testing/**',
+        'src/index.ts',
+        // Pontos de entrada finos (só ligam as peças); a lógica fica em `features/` e é testada lá.
+        'src/scripts/**',
+        'src/**/index.ts',
+      ],
       reporter: ['text', 'json-summary', 'lcov'],
-      // Catraca: só sobe. Medido na Fase 3 (storage no S3 real): 97,2% linhas, 94,2% branches.
-      thresholds: { lines: 97, statements: 97, functions: 94, branches: 94 },
+      // Catraca: só sobe. Medido na Fase 3 (storage no S3 real): 97,3% linhas, 95,1% funções, 94,5% branches.
+      thresholds: { lines: 97, statements: 97, functions: 95, branches: 94 },
     },
     projects: [
       {
