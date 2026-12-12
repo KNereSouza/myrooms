@@ -1,6 +1,6 @@
 # Spec: Anexos cifrados (Fase 3 do roadmap)
 
-> Status: **rascunho** (aguardando aprovação das decisões A1 a A5). Regra:
+> Status: **rascunho** (aguardando aprovação das decisões A2 a A5; A1 decidida (F6)). Regra:
 > `.agents/rules/testing-workflow.md` (TDD estrito, honeycomb). Roadmap: `v0.1-roadmap.md`, Fase 3.
 > Segurança: `security-e2ee.md` (seção 4) e skill `e2ee-protocol` (seção "Anexo"). Base: ADR 003 e 004
 > (S3 genérico, SeaweedFS no dev) e a spec `salas-chat.md` (salas, chaves por versão, mensagens).
@@ -20,6 +20,7 @@ autoriza e assina URLs, e nunca vê bytes de arquivo, nome, tipo nem a chave do 
 | F3 | Chave do objeto no bucket | opaca, `rooms/<roomId>/<uuid>` (sem nome nem extensão); emitida **pelo servidor** |
 | F4 | Quem lê o anexo | só quem pode ler a **mensagem** (mesma regra do histórico: membro, versão ≥ a da entrada). Sem a mensagem não há FileKey |
 | F5 | Um anexo por mensagem | a mensagem pode ter legenda (o texto cifrado de sempre) |
+| F6 | Tamanho máximo (era A1) | **100 MiB**, como o Signal (`MAX_ATTACHMENT_BYTES`, já no código). O AES-GCM é de uma passada: o arquivo inteiro fica na memória ao cifrar e decifrar, então o uso de memória no celular real é verificado na fase 11. Arquivos maiores (até GB) pedem o formato **em blocos**, que muda o blob: fica para uma fase futura |
 
 ## Modelo de cifragem
 
@@ -43,7 +44,6 @@ blob no bucket         iv(12) ‖ AES-GCM(FileKey, bytes do arquivo)
 
 | # | Decisão | Recomendação |
 | - | ------- | ------------ |
-| A1 | Tamanho máximo | **25 MiB** (hoje o código diz 100 MiB). O AES-GCM é de uma passada: o arquivo inteiro fica na memória para cifrar e decifrar, e no celular 100 MiB é arriscado. Acima disso vira "anexo em pedaços" (fase futura) |
 | A2 | Prévia de imagem | **não na v0.1**: o anexo é sempre um cartão `[arquivo] nome · tamanho [baixar]`. Prévia entra depois (decifra sob demanda) |
 | A3 | Como anexar | botão `[+]` no compositor escolhe o arquivo e mostra uma **etiqueta** (nome, tamanho, `[x]` para tirar) acima do campo; o `↵` envia arquivo + legenda opcional |
 | A4 | Seletor no celular | só `expo-document-picker` (Arquivos; no Android cobre fotos). Galeria própria (`expo-image-picker`) fica para depois |
@@ -64,7 +64,7 @@ Corpo: `{ op: 'put', roomId, size }` ou `{ op: 'get', roomId, key }`. Resposta
 | 1 | S. Ana é membro da sala | `put` com `size` válido | `200`; `key` = `rooms/<roomId>/<uuid>`; `expiresAt` em ~300 s; um `PUT` real na `url` com exatamente `size` bytes e os `headers` grava o objeto |
 | 2 | S. Mesma URL | `PUT` com **outro** tamanho, ou sem os `headers` | o bucket recusa; nada é gravado |
 | 3 | S. Ana não é membro (ou a sala não existe) | `put` ou `get` | `404 NOT_FOUND`, igual nos dois casos |
-| 4 | S. `size` zero, negativo, fracionário, acima do máximo (A1), `roomId` mal formado, `op` desconhecido | pedir | `400 VALIDATION_ERROR` |
+| 4 | S. `size` zero, negativo, fracionário, acima do máximo (F6), `roomId` mal formado, `op` desconhecido | pedir | `400 VALIDATION_ERROR` |
 | 5 | S. DM cuja amizade acabou | `put` | `403 NOT_FRIENDS` (mesma regra do `message.send`) |
 | 6 | S. Sem sessão | pedir | `401` |
 | 7 | S. Mais de 30 pedidos por minuto por pessoa | pedir | `429 RATE_LIMITED` nos excedentes |
@@ -115,7 +115,7 @@ Corpo: `{ op: 'put', roomId, size }` ou `{ op: 'get', roomId, key }`. Resposta
 
 | # | Dado | Quando | Então |
 | - | ---- | ------ | ----- |
-| 33 | L. Arquivo maior que o máximo | `attach` | recusa na hora, sem cifrar nem ir à rede: "arquivo grande demais (máx. 25 MB)." |
+| 33 | L. Arquivo maior que o máximo | `attach` | recusa na hora, sem cifrar nem ir à rede: "arquivo grande demais (máx. 100 MB)." |
 | 34 | L. Arquivo e legenda | `attach(roomId, file, caption)` | gera FileKey, cifra o arquivo, pede `put`, faz o `PUT`, cifra os metadados e envia a mensagem; aparece **na hora** como `enviando` e vira `enviada` com o `message.new` do mesmo `id` |
 | 35 | L. `presign` falha (404, 403, 429) | `attach` | mensagem `falhou` com o motivo na voz da marca; `[tentar de novo]` refaz o fluxo com o **mesmo `id`** e uma chave nova |
 | 36 | L. O `PUT` falha ou a conexão cai | `attach` | `falhou`; nada foi anexado à mensagem; tentar de novo refaz o `PUT` |
@@ -147,7 +147,7 @@ Corpo: `{ op: 'put', roomId, size }` ou `{ op: 'get', roomId, key }`. Resposta
   Código de erro novo: `INVALID_ATTACHMENT`. `message.new` já carrega os campos.
 - **Schemas** (`shared-types`): `presignInputSchema` (união por `op`), `presignedUrlSchema` ganha
   `headers`; `sendMessageInputSchema` ganha os campos com a regra "os dois ou nenhum" e
-  `ATTACHMENT_META_MAX_CHARS` (2.048); `MAX_ATTACHMENT_BYTES` (A1). A regra de "máximo de anexo" hoje
+  `ATTACHMENT_META_MAX_CHARS` (2.048); `MAX_ATTACHMENT_BYTES` (F6, 100 MiB). A regra de "máximo de anexo" hoje
   é uma constante compartilhada, não variável de ambiente: a doc do `security-e2ee.md` é corrigida.
 - **Banco (migration):** as colunas `attachment_key` e `attachment_meta_encrypted` já existem; vem um
   **índice único parcial** em `attachment_key` (onde não é nulo).
@@ -187,7 +187,7 @@ empilhado (merge de cima para baixo).
 
 ## Fora de escopo
 
-Arquivos em pedaços e retomada de envio (A1); prévia de imagem e miniatura (A2); vários anexos por
+Arquivos em blocos, acima de 100 MiB, e retomada de envio (F6); prévia de imagem e miniatura (A2); vários anexos por
 mensagem; galeria própria (A4); barra de porcentagem de envio; arrastar e soltar; cota de espaço por
 sala ou pessoa; antivírus (o servidor não vê o conteúdo); preenchimento para esconder o tamanho;
 baixar tudo de uma sala; editar ou apagar o anexo de uma mensagem enviada.
@@ -196,6 +196,7 @@ baixar tudo de uma sala; editar ou apagar o anexo de uma mensagem enviada.
 
 - [ ] Todas as linhas da tabela de comportamento têm teste (ou story/verificação à mão, nas de interface).
 - [ ] Um arquivo enviado do celular abre no desktop, e o contrário; os bytes batem.
+- [ ] Um arquivo de 100 MiB sobe e baixa no celular real sem o app ser encerrado por falta de memória (F6).
 - [ ] O bucket só tem blobs cifrados: nem o nome nem o conteúdo aparecem em claro (item 21).
 - [ ] Quem não é membro, quem foi removido e quem entrou depois da mensagem não conseguem uma URL (10 a 13).
 - [ ] Cobertura por pacote não caiu abaixo do piso (e só sobe).
