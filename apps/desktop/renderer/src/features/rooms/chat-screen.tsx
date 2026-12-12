@@ -10,8 +10,8 @@ import {
 } from '@myrooms/client-core';
 import { friendsView, GROUP_MEMBERS } from '@myrooms/shared-types';
 import { ChatPanel, Dialog, Loading, messageTime, RoomMembersPanel } from '@myrooms/ui';
-import { useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router';
 import { useStore } from 'zustand';
 import { useServices } from '../../shared/services/index';
 
@@ -22,6 +22,8 @@ export function ChatScreen() {
   const state = useStore(chat);
   const friendsState = useStore(friends, (s) => s.friends);
   const [membersOpen, setMembersOpen] = useState(false);
+  const navigate = useNavigate();
+  const hadView = useRef(false);
   const presence = useMemo(
     () => new Map(friendsView(friendsState).map((f) => [f.user.id, f.presence])),
     [friendsState],
@@ -34,6 +36,17 @@ export function ChatScreen() {
   }, [chat, roomId]);
 
   const view = state.views[roomId];
+
+  // A sala sumiu (excluída pela dona, ou você foi removido): volta para a lista.
+  useEffect(() => {
+    if (view) {
+      hadView.current = true;
+    } else if (hadView.current) {
+      hadView.current = false;
+      void navigate('/salas', { replace: true });
+    }
+  }, [view, navigate]);
+
   if (!view) {
     return <Loading label="abrindo a sala" />;
   }
@@ -76,6 +89,7 @@ export function ChatScreen() {
             canManage={manage}
             minMembers={GROUP_MEMBERS.min}
             onChange={(ids) => actions.changeMembers(roomId, resolveMembers(ids, detail, people))}
+            onDelete={() => actions.removeRoom(roomId)}
           />
         </Dialog>
       ) : null}

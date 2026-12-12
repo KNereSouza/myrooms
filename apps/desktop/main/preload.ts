@@ -27,6 +27,7 @@ const bridge: MyroomsBridge = {
     open: (id) => ipcRenderer.invoke(IPC.roomsOpen, id),
     create: (input) => ipcRenderer.invoke(IPC.roomsCreate, input),
     changeMembers: (id, input) => ipcRenderer.invoke(IPC.roomsChangeMembers, id, input),
+    remove: (id) => ipcRenderer.invoke(IPC.roomsRemove, id),
     markRead: (id) => ipcRenderer.invoke(IPC.roomsMarkRead, id),
     history: (id, query) => ipcRenderer.invoke(IPC.roomsHistory, id, query),
   },

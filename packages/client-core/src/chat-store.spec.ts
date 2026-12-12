@@ -132,6 +132,7 @@ function fakeApi() {
     open: vi.fn<RoomsApi['open']>(),
     create: vi.fn<RoomsApi['create']>(),
     changeMembers: vi.fn<RoomsApi['changeMembers']>(() => ok(null)),
+    remove: vi.fn<RoomsApi['remove']>(() => ok(null)),
     markRead: vi.fn<RoomsApi['markRead']>(() => ok(null)),
     history: vi.fn<RoomsApi['history']>(() => ok({ messages: [], nextBefore: null })),
   };
@@ -1220,5 +1221,30 @@ describe('71b. changeMembers abaixo do mínimo', () => {
 
     expect(result).toBe('um grupo precisa de pelo menos 2 pessoas.');
     expect(t.api.changeMembers).not.toHaveBeenCalled();
+  });
+});
+
+describe('72. removeRoom (excluir grupo)', () => {
+  it('chama a API, tira a sala da lista, esquece a chave e fecha a tela', async () => {
+    const t = await openedRoom();
+
+    const error = await t.state().removeRoom(ROOM);
+
+    expect(error).toBeNull();
+    expect(t.api.remove).toHaveBeenCalledWith(ROOM);
+    expect(t.state().rooms).toEqual([]);
+    expect(t.view()).toBeUndefined();
+    expect(t.state().activeRoomId).toBeNull();
+  });
+
+  it('se a API recusa, devolve a mensagem e a sala continua', async () => {
+    const t = await openedRoom();
+    t.api.remove.mockResolvedValue({ ok: false, status: 403, code: 'NOT_OWNER' });
+
+    const error = await t.state().removeRoom(ROOM);
+
+    expect(error).toBe('só quem criou a sala pode fazer isso.');
+    expect(t.state().rooms.map((r) => r.id)).toContain(ROOM);
+    expect(t.view()).toBeDefined();
   });
 });

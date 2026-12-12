@@ -109,6 +109,22 @@ depois da mudança, com os envelopes da versão nova. O servidor calcula quem en
 | 31 | S. Mudança aplicada | quem entrou e quem ficou estão conectados | quem entrou recebe `room.created`; quem ficou, `room.updated { roomId }` (buscar chaves e membros de novo); quem saiu, `room.removed { roomId }` |
 | 32 | S. Edu foi removido | tenta abrir, listar mensagens ou enviar | `404 NOT_FOUND` / sala some da lista; o WebSocket dele para de receber a sala |
 
+### Excluir grupo (`DELETE /api/rooms/:id`)
+
+Só a dona exclui, e só grupos. Excluir **não gira chave**: apaga a sala inteira para todo mundo
+(membros, envelopes e mensagens, por cascata no banco). Adicionada depois do fechamento da fase,
+a pedido (decisão S1, parte "excluir"; sair do grupo e trocar de dona seguem fora).
+
+| # | Dado | Quando | Então |
+| - | ---- | ------ | ----- |
+| 32a | S. Grupo com Ana (dona), Bia, Edu e mensagens | Ana exclui | `204`; sala, membros, envelopes e mensagens somem do banco |
+| 32b | S. Bia é membro, mas não a dona | exclui | `403 NOT_OWNER`; nada muda |
+| 32c | S. Quem nem é membro, ou id mal formado | exclui | `404 NOT_FOUND` (igual nos dois casos, sem revelar que a sala existe) |
+| 32d | S. DM | tenta excluir | `400 NOT_A_GROUP` (DMs não se excluem) |
+| 32e | S. Todos os membros conectados (inclusive outro aparelho da dona) | exclui | cada um recebe `room.removed { roomId }` |
+| 32f | S. Grupo excluído | Bia abre, lista mensagens ou envia | `404 NOT_FOUND` / `NOT_MEMBER`; a sala some da lista |
+| 32g | S. Sem sessão | exclui | `401` |
+
 ### Mensagens (WebSocket `/ws`)
 
 | # | Dado | Quando | Então |
@@ -243,7 +259,7 @@ empilhado (merge de cima para baixo).
 
 | # | Decisão | Recomendação |
 | - | ------- | ------------ |
-| S1 | Sair do grupo e transferir a dona | fora desta fase: quem sai não pode girar a chave com segurança (já a conhece). Entra com um "pedido de rotação" que a dona atende |
+| S1 | Sair do grupo e transferir a dona | **excluir o grupo** (só a dona) já existe (`DELETE /api/rooms/:id`, 32a–32g). Sair e transferir seguem fora: quem sai não pode girar a chave com segurança (já a conhece). Entra com um "pedido de rotação" que a dona atende |
 | S2 | Editar, apagar e reagir a mensagens; confirmação de leitura por pessoa | fora desta fase (o modelo cifrado tem de definir o que "apagar" significa para quem já recebeu) |
 | S3 | Verificação de identidade das chaves (número de segurança) | antes da v0.1 final; sem isso o servidor poderia entregar uma chave pública trocada |
 | S4 | Persistir histórico decifrado no aparelho (busca, abrir offline) | não: só em memória (regra do `security-e2ee.md`) |

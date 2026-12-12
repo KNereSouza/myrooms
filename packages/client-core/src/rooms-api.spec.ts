@@ -106,6 +106,20 @@ describe('createRoomsApi', () => {
     expect(result).toEqual({ ok: false, status: 409, code: 'KEY_VERSION_CONFLICT' });
   });
 
+  it('remove: DELETE /api/rooms/:id → 204', async () => {
+    const { api, last } = setup(() => Promise.resolve(new Response(null, { status: 204 })));
+
+    expect(await api.remove(ROOM)).toEqual({ ok: true, data: null });
+    expect(last().url).toBe(`http://api.test/api/rooms/${ROOM}`);
+    expect(last().init.method).toBe('DELETE');
+  });
+
+  it('remove: o código do erro da API chega (NOT_OWNER)', async () => {
+    const { api } = setup(() => json(403, { error: { code: 'NOT_OWNER', message: 'x' } }));
+
+    expect(await api.remove(ROOM)).toMatchObject({ ok: false, status: 403, code: 'NOT_OWNER' });
+  });
+
   it('markRead: PUT /api/rooms/:id/read', async () => {
     const { api, last } = setup(() => Promise.resolve(new Response(null, { status: 204 })));
 
@@ -146,6 +160,7 @@ describe('createRoomsApi', () => {
 
     expect(await api.create({ type: 'dm', members: [] })).toMatchObject({ ok: false });
     expect(await api.markRead('nao-e-uuid')).toMatchObject({ ok: false });
+    expect(await api.remove('nao-e-uuid')).toMatchObject({ ok: false });
     expect(await api.changeMembers('nao-e-uuid', { keyVersion: 2, members })).toMatchObject({
       ok: false,
     });

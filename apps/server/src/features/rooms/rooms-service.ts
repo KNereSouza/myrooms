@@ -115,10 +115,10 @@ export function createRoomsService(deps: RoomsServiceDeps) {
       throw notFound();
     }
     if (found.room.ownerId !== actorId) {
-      throw new HttpError(403, 'NOT_OWNER', 'só a dona da sala gerencia os membros');
+      throw new HttpError(403, 'NOT_OWNER', 'só a dona da sala pode fazer isso');
     }
     if (found.room.type !== 'group') {
-      throw new HttpError(400, 'NOT_A_GROUP', 'só grupos têm membros gerenciáveis');
+      throw new HttpError(400, 'NOT_A_GROUP', 'só grupos podem ser gerenciados');
     }
     return found;
   };
@@ -193,6 +193,15 @@ export function createRoomsService(deps: RoomsServiceDeps) {
         throw conflict(await currentVersion(room.id, actorId, room.keyVersion));
       }
       announce(actorId, { ...room, keyVersion: data.keyVersion }, memberIds, next);
+    },
+
+    /** Exclui o grupo (só a dona). Todos os membros, inclusive a dona em outros aparelhos, são avisados. */
+    async remove(actorId: string, rawId: string): Promise<void> {
+      const { room, memberIds } = await loadManaged(actorId, rawId);
+      await store.deleteRoom(room.id);
+      for (const userId of memberIds) {
+        notify(userId, { type: 'room.removed', roomId: room.id });
+      }
     },
 
     async markRead(userId: string, rawId: string): Promise<void> {

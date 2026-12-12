@@ -20,6 +20,8 @@ export interface RoomsApi {
   open(id: string): Promise<ApiResult<RoomDetail | null>>;
   create(input: CreateRoomInput): Promise<ApiResult<RoomDetail | null>>;
   changeMembers(id: string, input: ChangeMembersInput): Promise<ApiResult<null>>;
+  /** Exclui o grupo (só a dona). */
+  remove(id: string): Promise<ApiResult<null>>;
   markRead(id: string): Promise<ApiResult<null>>;
   history(
     id: string,
@@ -81,6 +83,8 @@ export function createRoomsApi(opts: RoomsApiOptions): RoomsApi {
         ? call(`/${id}/members`, 'PUT', body.data, null)
         : invalid();
     },
+
+    remove: (id) => (validId(id) ? call(`/${id}`, 'DELETE', undefined, null) : invalid()),
 
     markRead: (id) => (validId(id) ? call(`/${id}/read`, 'PUT', undefined, null) : invalid()),
 

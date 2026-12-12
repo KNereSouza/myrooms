@@ -102,6 +102,8 @@ export interface ChatState {
   typing(roomId: string): void;
   /** Troca a lista **completa** de membros (gera a RoomKey nova). `null` se deu certo. */
   changeMembers(roomId: string, members: PublicUser[]): Promise<string | null>;
+  /** Exclui o grupo para todos (só a dona). `null` se deu certo. */
+  removeRoom(roomId: string): Promise<string | null>;
   handleEvent(event: ServerWsEvent): Promise<void>;
   setConnected(up: boolean): void;
   /** Esquece tudo: salas, texto decifrado e RoomKeys (sair da conta ou bloquear o cofre). */
@@ -587,6 +589,15 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
           await Promise.all([refreshRoom(roomId), get().loadRooms()]);
         }
         return roomErrorMessage(result);
+      },
+
+      async removeRoom(roomId) {
+        const result = await api.remove(roomId);
+        if (!result.ok) {
+          return roomErrorMessage(result);
+        }
+        dropRoom(roomId);
+        return null;
       },
 
       async handleEvent(event) {

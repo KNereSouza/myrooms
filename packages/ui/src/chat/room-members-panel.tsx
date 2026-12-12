@@ -21,6 +21,8 @@ export interface RoomMembersPanelProps {
   minMembers?: number | undefined;
   /** Troca a lista **completa** de membros. Devolve `null` se deu certo, ou o texto do erro. */
   onChange: (memberIds: string[]) => Promise<string | null>;
+  /** Exclui o grupo para todos (só a dona vê o botão). Devolve `null` se deu certo, ou o texto do erro. */
+  onDelete?: (() => Promise<string | null>) | undefined;
 }
 
 /** Quem está na sala. Quem criou o grupo adiciona e remove; toda mudança troca a chave da sala. */
@@ -30,8 +32,10 @@ export function RoomMembersPanel({
   canManage,
   minMembers = 2,
   onChange,
+  onDelete,
 }: RoomMembersPanelProps) {
   const [removing, setRemoving] = useState<RoomMemberRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ids = members.map((m) => m.id);
@@ -89,6 +93,19 @@ export function RoomMembersPanel({
           )}
         </div>
       ) : null}
+      {canManage && onDelete ? (
+        <div>
+          <Button
+            variant="link"
+            size="sm"
+            tone="danger"
+            disabled={busy}
+            onClick={() => setDeleting(true)}
+          >
+            excluir grupo
+          </Button>
+        </div>
+      ) : null}
       {error ? (
         <TerminalLine tone="danger" role="alert">
           {error}
@@ -106,6 +123,21 @@ export function RoomMembersPanel({
           if (target) {
             void apply(ids.filter((id) => id !== target.id));
           }
+        }}
+      />
+      <ConfirmDialog
+        open={deleting}
+        title="excluir grupo"
+        description="tem certeza? o grupo, as mensagens e as chaves somem para todo mundo. não dá para desfazer."
+        confirmLabel="excluir"
+        onCancel={() => setDeleting(false)}
+        onConfirm={() => {
+          setDeleting(false);
+          setBusy(true);
+          void onDelete?.().then((message) => {
+            setError(message);
+            setBusy(false);
+          });
         }}
       />
     </section>

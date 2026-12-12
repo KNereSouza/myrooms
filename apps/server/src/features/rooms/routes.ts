@@ -32,6 +32,11 @@ export const roomsRoutes: FastifyPluginCallback<RoomsRoutesOptions> = (app, opts
     opts.service.open(sessionUserId(request), request.params.id),
   );
 
+  app.delete<{ Params: { id: string } }>('/:id', async (request, reply) => {
+    await opts.service.remove(sessionUserId(request), request.params.id);
+    return reply.status(204).send();
+  });
+
   app.put<{ Params: { id: string } }>('/:id/members', async (request, reply) => {
     await opts.service.changeMembers(sessionUserId(request), request.params.id, request.body);
     return reply.status(204).send();

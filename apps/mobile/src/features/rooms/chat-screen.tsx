@@ -16,7 +16,7 @@ import {
   SCREEN_GUTTER,
   spacing,
 } from '@myrooms/ui-native';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from 'zustand';
@@ -29,6 +29,7 @@ export function ChatScreen({ roomId, onBack }: { roomId: string; onBack: () => v
   const state = useStore(chat);
   const friendsState = useStore(friends, (s) => s.friends);
   const [showMembers, setShowMembers] = useState(false);
+  const hadView = useRef(false);
   const insets = useSafeAreaInsets();
   const [keyboard, setKeyboard] = useState(false);
   const presence = useMemo(
@@ -52,6 +53,16 @@ export function ChatScreen({ roomId, onBack }: { roomId: string; onBack: () => v
 
   const view = state.views[roomId];
   const detail = view?.detail;
+
+  // A sala sumiu (excluída pela dona, ou você foi removido): volta para a lista.
+  useEffect(() => {
+    if (view) {
+      hadView.current = true;
+    } else if (hadView.current) {
+      hadView.current = false;
+      onBack();
+    }
+  }, [view, onBack]);
   const actions = chat.getState();
   const people = friendsState.list.friends.map((f) => f.user);
 
@@ -64,6 +75,7 @@ export function ChatScreen({ roomId, onBack }: { roomId: string; onBack: () => v
           canManage={canManageMembers(detail, selfId)}
           minMembers={GROUP_MEMBERS.min}
           onChange={(ids) => actions.changeMembers(roomId, resolveMembers(ids, detail, people))}
+          onDelete={() => actions.removeRoom(roomId)}
           onBack={() => setShowMembers(false)}
         />
       </Screen>
