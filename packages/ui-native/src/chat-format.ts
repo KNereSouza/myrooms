@@ -36,12 +36,43 @@ export interface ComposerState {
   canSend: boolean;
 }
 
-/** O que o compositor pode fazer com o texto atual. */
-export function composerState(text: string, limit: number = MESSAGE_LIMIT): ComposerState {
+/** O que o compositor pode fazer com o texto atual (com arquivo escolhido, a legenda é opcional). */
+export function composerState(
+  text: string,
+  limit: number = MESSAGE_LIMIT,
+  hasFile = false,
+): ComposerState {
   const count = charCount(text);
   const over = count > limit;
   const blank = text.trim() === '';
-  return { count, over, blank, canSend: !(over || blank) };
+  return { count, over, blank, canSend: !over && (hasFile || !blank) };
+}
+
+/** Tamanho máximo de um anexo (o mesmo do protocolo: 100 MiB). */
+export const MAX_FILE_BYTES = 100 * 1024 * 1024;
+
+const SIZE_UNITS = ['B', 'KB', 'MB', 'GB'];
+
+/** "2,3 MB": tamanho legível (base 1024), com vírgula e sem casa decimal zerada. */
+export function fileSizeLabel(bytes: number): string {
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < SIZE_UNITS.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  if (unit === 0) {
+    return `${bytes} B`;
+  }
+  return `${value.toFixed(1).replace('.', ',').replace(/,0$/, '')} ${SIZE_UNITS[unit]}`;
+}
+
+/** Por que o arquivo escolhido não pode ser enviado (`null` se pode). */
+export function attachmentIssue(
+  file: { size: number },
+  maxBytes: number = MAX_FILE_BYTES,
+): string | null {
+  return file.size > maxBytes ? `arquivo grande demais (máx. ${fileSizeLabel(maxBytes)}).` : null;
 }
 
 export type RoomKind = 'dm' | 'group';
