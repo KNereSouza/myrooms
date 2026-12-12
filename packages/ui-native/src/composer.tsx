@@ -106,7 +106,19 @@ export function Composer({
           })}
         >
           <Frosted style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <MonoText tone="muted" size="2xl">
+            <MonoText
+              tone="muted"
+              size="2xl"
+              allowFontScaling={false}
+              // Caixa de linha igual ao corpo da fonte e sem folga extra: o glifo (que vem de uma
+              // fonte de reserva) fica no centro geométrico do botão, na horizontal e na vertical.
+              style={{
+                lineHeight: fontSize['2xl'],
+                textAlign: 'center',
+                textAlignVertical: 'center',
+                includeFontPadding: false,
+              }}
+            >
               ↵
             </MonoText>
           </Frosted>
