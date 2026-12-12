@@ -5,6 +5,7 @@ import { registerAccountIpc } from './account-ipc';
 import { authClient } from './auth';
 import { registerCaptureIpc } from './capture';
 import { mainEnv } from './env';
+import { registerFilesIpc } from './files-ipc';
 import { registerFriendsIpc } from './friends-ipc';
 import { registerRealtimeIpc } from './realtime-ipc';
 import { registerRoomsIpc } from './rooms-ipc';
@@ -69,6 +70,7 @@ void app.whenReady().then(() => {
   registerUsersIpc();
   registerFriendsIpc();
   registerRoomsIpc();
+  registerFilesIpc();
   registerAccountIpc();
   registerRealtimeIpc();
   createWindow();

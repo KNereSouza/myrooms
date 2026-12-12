@@ -31,6 +31,14 @@ const bridge: MyroomsBridge = {
     markRead: (id) => ipcRenderer.invoke(IPC.roomsMarkRead, id),
     history: (id, query) => ipcRenderer.invoke(IPC.roomsHistory, id, query),
   },
+  storage: {
+    presign: (input) => ipcRenderer.invoke(IPC.storagePresign, input),
+    put: (target, blob) => ipcRenderer.invoke(IPC.storagePut, target, blob),
+    get: (url) => ipcRenderer.invoke(IPC.storageGet, url),
+  },
+  files: {
+    save: (file) => ipcRenderer.invoke(IPC.filesSave, file),
+  },
   account: {
     listSessions: () => ipcRenderer.invoke(IPC.accountSessions),
     revokeSession: (id) => ipcRenderer.invoke(IPC.accountRevokeSession, id),

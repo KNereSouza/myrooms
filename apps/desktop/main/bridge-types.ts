@@ -1,4 +1,4 @@
-import type { ApiResult, RoomsApi } from '@myrooms/client-core';
+import type { ApiResult, RoomsApi, StorageApi } from '@myrooms/client-core';
 
 /** Contrato do IPC bridge exposto em `window.myrooms` pelo preload. */
 export interface CaptureSource {
@@ -15,6 +15,9 @@ export interface GetSourcesOptions {
 }
 
 export type { ApiResult };
+
+/** Resultado de salvar um anexo: gravou, a pessoa cancelou o diálogo ou deu erro ao gravar. */
+export type SaveResult = 'saved' | 'canceled' | 'failed';
 
 /** Usuário da sessão, como o main entrega ao renderer (ver `SessionUser` em `auth.ts`). */
 export interface SessionUser {
@@ -69,6 +72,15 @@ export interface MyroomsBridge {
   };
   /** `/api/rooms/*`: salas, histórico e leitura. Só envelopes e mensagens cifradas passam por aqui. */
   rooms: RoomsApi;
+  /**
+   * Anexos: pedir a URL assinada e trafegar o blob **cifrado** com o bucket. Tudo no main (cookie e
+   * rede); o main só aceita URLs que ele mesmo recebeu do `presign`.
+   */
+  storage: StorageApi;
+  files: {
+    /** Abre o diálogo "salvar como" do sistema e grava onde a pessoa escolher. */
+    save(file: { name: string; bytes: Uint8Array<ArrayBuffer> }): Promise<SaveResult>;
+  };
   account: {
     /** `GET /api/account/sessions`: sessões ativas (a atual primeiro). Nunca traz token. */
     listSessions(): Promise<ApiResult<import('@myrooms/shared-types').AccountSession[] | null>>;
@@ -122,6 +134,10 @@ export const IPC = {
   roomsMarkRead: 'rooms:mark-read',
   roomsRemove: 'rooms:remove',
   roomsHistory: 'rooms:history',
+  storagePresign: 'storage:presign',
+  storagePut: 'storage:put',
+  storageGet: 'storage:get',
+  filesSave: 'files:save',
   realtimeStart: 'realtime:start',
   realtimeStop: 'realtime:stop',
   realtimeSetPresence: 'realtime:set-presence',
