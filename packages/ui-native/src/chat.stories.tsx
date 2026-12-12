@@ -80,10 +80,10 @@ export const Lista: Story = {
       onSelect={fn()}
       onNew={fn()}
       rooms={[
-        { id: 'r1', title: 'Bia', presence: 'online', unread: 3 },
-        { id: 'r2', title: 'casa', unread: 0 },
-        { id: 'r3', title: 'Caio', presence: 'away', unread: 0 },
-        { id: 'r4', title: 'Dani', presence: 'offline', unread: 120 },
+        { id: 'r1', title: 'Bia', kind: 'dm', presence: 'online', unread: 3 },
+        { id: 'r2', title: 'casa', kind: 'group', unread: 0 },
+        { id: 'r3', title: 'Caio', kind: 'dm', presence: 'away', unread: 0 },
+        { id: 'r4', title: 'Dani', kind: 'dm', presence: 'offline', unread: 120 },
       ]}
     />
   ),
@@ -184,7 +184,7 @@ export const NovaSala: Story = {
   ),
 };
 
-export const MembrosDona: Story = {
+export const MembrosAdmin: Story = {
   render: () => (
     <RoomMembersPanel
       canManage

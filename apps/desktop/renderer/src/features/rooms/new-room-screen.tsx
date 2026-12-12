@@ -1,4 +1,5 @@
 import { Heading, NewRoomForm } from '@myrooms/ui';
+import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { useStore } from 'zustand';
 import { useServices } from '../../shared/services/index';
@@ -6,7 +7,10 @@ import { useServices } from '../../shared/services/index';
 /** Nova sala em grupo: nome e amigos. A chave da sala nasce neste aparelho. */
 export function NewRoomScreen() {
   const { chat, friends } = useServices();
-  const people = useStore(friends, (s) => s.friends.list.friends.map((f) => f.user));
+  // O seletor devolve a lista estável do store; mapear dentro dele criaria um array novo a cada
+  // render e o zustand entraria em loop.
+  const list = useStore(friends, (s) => s.friends.list.friends);
+  const people = useMemo(() => list.map((f) => f.user), [list]);
   const navigate = useNavigate();
 
   const create = async (name: string, ids: string[]) => {

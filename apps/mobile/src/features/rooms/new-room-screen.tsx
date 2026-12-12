@@ -1,4 +1,5 @@
 import { NewRoomForm, ScreenHeader } from '@myrooms/ui-native';
+import { useMemo } from 'react';
 import { useStore } from 'zustand';
 import { Screen } from '../../app/screen';
 import { useServices } from '../../shared/services/index';
@@ -12,7 +13,10 @@ export function NewRoomScreen({
   onCancel: () => void;
 }) {
   const { chat, friends } = useServices();
-  const people = useStore(friends, (s) => s.friends.list.friends.map((f) => f.user));
+  // O seletor devolve a lista estável do store; mapear dentro dele criaria um array novo a cada
+  // render e o zustand entraria em loop.
+  const list = useStore(friends, (s) => s.friends.list.friends);
+  const people = useMemo(() => list.map((f) => f.user), [list]);
   const create = async (name: string, ids: string[]) => {
     const members = people.filter((p) => ids.includes(p.id));
     const result = await chat.getState().createRoom({ type: 'group', name, members });

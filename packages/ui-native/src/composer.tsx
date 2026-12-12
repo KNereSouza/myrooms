@@ -1,11 +1,14 @@
+import { opacity } from '@myrooms/design-tokens';
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
-import { Button } from './button';
+import { Pressable, TextInput, View } from 'react-native';
 import { composerState, MESSAGE_LIMIT } from './chat-format';
 import { Frosted } from './frosted';
 import { MonoText } from './mono-text';
 import { TerminalLine } from './terminal-line';
 import { FONT, fontSize, spacing, usePalette } from './theme';
+
+/** Altura mínima do campo e lado do botão `↵`: os dois formam um quadrado lado a lado. */
+const CONTROL = 44;
 
 export interface ComposerProps {
   /** Devolve `null` se aceitou a mensagem, ou o texto do erro (o campo é mantido). */
@@ -16,8 +19,8 @@ export interface ComposerProps {
 }
 
 /**
- * Compositor (mobile): campo de várias linhas (o `return` do teclado quebra a linha), `[enviar]` e
- * o contador `n/4000`. Passando do limite o texto avisa e o envio fica desligado.
+ * Compositor (mobile): campo de várias linhas (o `return` do teclado quebra a linha), `↵` quadrado
+ * (da altura do campo) e o contador `n/4000` à direita quando há texto. Passando do limite o texto avisa e o envio fica desligado.
  */
 export function Composer({
   onSend,
@@ -31,6 +34,7 @@ export function Composer({
   const [error, setError] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
   const state = composerState(text, limit);
+  const sendable = !(disabled || busy) && state.canSend;
   const border = focused ? palette.fg : palette.border;
 
   const submit = async () => {
@@ -52,6 +56,8 @@ export function Composer({
         <Frosted
           style={{
             flex: 1,
+            minHeight: CONTROL,
+            justifyContent: 'center',
             borderWidth: 1,
             borderColor: state.over ? palette.danger : border,
           }}
@@ -83,15 +89,46 @@ export function Composer({
             }}
           />
         </Frosted>
-        <Button
-          label="enviar"
-          disabled={disabled || busy || !state.canSend}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="enviar"
+          accessibilityState={{ disabled: !sendable }}
+          disabled={!sendable}
           onPress={() => void submit()}
-        />
+          style={({ pressed }) => ({
+            width: CONTROL,
+            height: CONTROL,
+            // Sempre 1x1: quando o campo cresce, só ele cresce; o botão fica embaixo, do mesmo tamanho.
+            alignSelf: 'flex-end',
+            opacity: sendable ? 1 : opacity.disabled,
+            borderWidth: 1,
+            borderColor: pressed ? palette.fg : palette.border,
+          })}
+        >
+          <Frosted style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+            <MonoText
+              tone="muted"
+              size="2xl"
+              allowFontScaling={false}
+              // Caixa de linha igual ao corpo da fonte e sem folga extra: o glifo (que vem de uma
+              // fonte de reserva) fica no centro geométrico do botão, na horizontal e na vertical.
+              style={{
+                lineHeight: fontSize['2xl'],
+                textAlign: 'center',
+                textAlignVertical: 'center',
+                includeFontPadding: false,
+              }}
+            >
+              ↵
+            </MonoText>
+          </Frosted>
+        </Pressable>
       </View>
-      <MonoText size="xs" tone={state.over ? 'danger' : 'muted'}>
-        {`${state.count}/${limit}${state.over ? ' [acima do limite]' : ''}`}
-      </MonoText>
+      {state.count > 0 ? (
+        <MonoText size="xs" tone={state.over ? 'danger' : 'muted'} style={{ textAlign: 'right' }}>
+          {`${state.count}/${limit}${state.over ? ' [acima do limite]' : ''}`}
+        </MonoText>
+      ) : null}
       {error ? (
         <TerminalLine tone="danger" accessibilityRole="alert">
           {error}

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { charCount, composerState, MESSAGE_LIMIT, messageTime, unreadLabel } from './chat-format';
+import {
+  charCount,
+  composerState,
+  MESSAGE_LIMIT,
+  messageTime,
+  sectionTitle,
+  splitRooms,
+  unreadLabel,
+  unreadMark,
+} from './chat-format';
 
 describe('unreadLabel (linha 75)', () => {
   it.each([
@@ -32,5 +41,42 @@ describe('charCount e composerState (linha 77)', () => {
       canSend: false,
     });
     expect(composerState('abcd', 3).over).toBe(true);
+  });
+});
+
+describe('splitRooms (abas "mensagens diretas" e "salas em grupo")', () => {
+  const room = (id: string, kind: 'dm' | 'group', unread = 0) => ({ id, kind, unread });
+
+  it('separa por tipo, mantém a ordem e soma as não lidas de cada aba', () => {
+    const split = splitRooms([
+      room('a', 'dm', 2),
+      room('b', 'group', 0),
+      room('c', 'dm', 3),
+      room('d', 'group', 7),
+    ]);
+
+    expect(split.dm.map((r) => r.id)).toEqual(['a', 'c']);
+    expect(split.group.map((r) => r.id)).toEqual(['b', 'd']);
+    expect(split.unread).toEqual({ dm: 5, group: 7 });
+  });
+
+  it('lista vazia: abas vazias e zero não lidas', () => {
+    expect(splitRooms([])).toEqual({ dm: [], group: [], unread: { dm: 0, group: 0 } });
+  });
+});
+
+describe('sectionTitle (cabeçalho das seções da lista de salas)', () => {
+  it('fechada ">", aberta "v"; (n) é a quantidade', () => {
+    expect(sectionTitle('mensagens diretas', 2, false)).toBe('> mensagens diretas (2)');
+    expect(sectionTitle('mensagens diretas', 2, true)).toBe('v mensagens diretas (2)');
+    expect(sectionTitle('salas em grupo', 0, false)).toBe('> salas em grupo (0)');
+  });
+});
+
+describe('unreadMark (símbolo na linha da sala)', () => {
+  it('nada sem mensagem nova; "*" e a contagem (99+ no teto)', () => {
+    expect(unreadMark(0)).toBeNull();
+    expect(unreadMark(3)).toBe('* 3');
+    expect(unreadMark(99)).toBe('* 99+');
   });
 });

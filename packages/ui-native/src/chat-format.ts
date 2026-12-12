@@ -43,3 +43,35 @@ export function composerState(text: string, limit: number = MESSAGE_LIMIT): Comp
   const blank = text.trim() === '';
   return { count, over, blank, canSend: !(over || blank) };
 }
+
+export type RoomKind = 'dm' | 'group';
+
+export interface SplitRooms<T> {
+  dm: T[];
+  group: T[];
+  /** Não lidas de cada aba (o contador de cada uma). */
+  unread: Record<RoomKind, number>;
+}
+
+/** Separa a lista nas abas "mensagens diretas" e "salas em grupo", mantendo a ordem. */
+export function splitRooms<T extends { kind: RoomKind; unread: number }>(
+  rooms: T[],
+): SplitRooms<T> {
+  const split: SplitRooms<T> = { dm: [], group: [], unread: { dm: 0, group: 0 } };
+  for (const room of rooms) {
+    split[room.kind].push(room);
+    split.unread[room.kind] += room.unread;
+  }
+  return split;
+}
+
+/** Cabeçalho de uma seção da lista: `> mensagens diretas (2)` (fechada) ou `v ...` (aberta). */
+export function sectionTitle(label: string, count: number, open: boolean): string {
+  return `${open ? 'v' : '>'} ${label} (${count})`;
+}
+
+/** Marca de mensagem nova na linha da sala: `* 3` (ou `* 99+`); `null` sem não lidas. */
+export function unreadMark(unread: number): string | null {
+  const label = unreadLabel(unread);
+  return label ? `* ${label}` : null;
+}

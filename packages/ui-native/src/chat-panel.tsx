@@ -1,4 +1,4 @@
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { Button } from './button';
 import { Composer, type ComposerProps } from './composer';
 import { Heading } from './heading';
@@ -22,8 +22,6 @@ export interface ChatPanelProps {
   onBack?: (() => void) | undefined;
   list: MessageListProps;
   composer: ComposerProps;
-  /** Distância do topo da tela até este painel, para o teclado não cobrir o compositor. */
-  keyboardOffset?: number | undefined;
 }
 
 function Body({ props }: { props: ChatPanelProps }) {
@@ -58,20 +56,22 @@ function Body({ props }: { props: ChatPanelProps }) {
 }
 
 /**
- * A conversa aberta (mobile): `[voltar]`, título e mensagens com o compositor embaixo. O teclado
- * empurra o compositor (não o cobre). Estados: abrindo, pronta, sem como abrir e erro de rede.
+ * A conversa aberta (mobile): `[voltar]`, título e mensagens com o compositor embaixo. Quem hospeda a tela
+ * cuida do teclado (`KeyboardAvoidingView` na raiz da tela, ver o `ChatScreen` do mobile). Estados: abrindo, pronta, sem como abrir e erro de rede.
  */
 export function ChatPanel(props: ChatPanelProps) {
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={props.keyboardOffset ?? 0}
-      style={{ flex: 1, gap: spacing[3] }}
-    >
+    <View style={{ flex: 1, gap: spacing[3] }}>
       <View style={{ gap: spacing[2] }}>
         {props.onBack ? (
           <View style={{ flexDirection: 'row' }}>
-            <Button variant="link" label="voltar" onPress={props.onBack} />
+            <Button
+              variant="link"
+              label="<"
+              accessibilityLabel="voltar"
+              hitSlop={16}
+              onPress={props.onBack}
+            />
           </View>
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
@@ -91,6 +91,6 @@ export function ChatPanel(props: ChatPanelProps) {
         </View>
       </View>
       <Body props={props} />
-    </KeyboardAvoidingView>
+    </View>
   );
 }

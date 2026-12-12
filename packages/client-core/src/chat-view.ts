@@ -9,6 +9,8 @@ export interface RoomRowModel {
   id: string;
   title: string;
   avatarSeed: string;
+  /** Mensagem direta ou sala em grupo (as duas abas da lista). */
+  kind: 'dm' | 'group';
   /** Só nas DMs. */
   presence?: PresenceStatus;
   unread: number;
@@ -29,13 +31,20 @@ export function roomRows(
   return rooms.map((room) => {
     const title = roomTitle(room, selfId);
     if (room.type !== 'dm') {
-      return { id: room.id, title, avatarSeed: room.id, unread: room.unreadCount };
+      return {
+        id: room.id,
+        title,
+        avatarSeed: room.id,
+        kind: 'group',
+        unread: room.unreadCount,
+      };
     }
     const other = room.members.find((m) => m.id !== selfId);
     return {
       id: room.id,
       title,
       avatarSeed: other?.id ?? room.id,
+      kind: 'dm',
       presence: other ? (presenceOf(other.id) ?? 'offline') : 'offline',
       unread: room.unreadCount,
     };
