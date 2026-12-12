@@ -1,3 +1,8 @@
+import {
+  CALL_TOKEN_TTL_DEFAULT_SECONDS,
+  CALL_TOKEN_TTL_MAX_SECONDS,
+  CALL_TOKEN_TTL_MIN_SECONDS,
+} from '@myrooms/shared-types';
 import { z } from 'zod';
 
 const csv = z
@@ -41,6 +46,16 @@ export const envSchema = z.object({
   LIVEKIT_URL: z.string().min(1),
   LIVEKIT_API_KEY: z.string().min(1),
   LIVEKIT_API_SECRET: z.string().min(32),
+
+  /** Validade do token de entrada na chamada (curto: o LiveKit só o usa para entrar). */
+  CALL_TOKEN_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(CALL_TOKEN_TTL_MIN_SECONDS)
+    .max(CALL_TOKEN_TTL_MAX_SECONDS)
+    .default(CALL_TOKEN_TTL_DEFAULT_SECONDS),
+  /** URL do LiveKit que os clientes enxergam (ws ou wss); sem ela vale o `LIVEKIT_URL`. */
+  LIVEKIT_PUBLIC_URL: z.url({ protocol: /^wss?$/ }).optional(),
 
   S3_ENDPOINT: z.url().optional(),
   S3_REGION: z.string().default('auto'),
