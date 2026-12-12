@@ -43,12 +43,15 @@ export const memberKeyEnvelopeSchema = z.object({
 });
 export type MemberKeyEnvelope = z.infer<typeof memberKeyEnvelopeSchema>;
 
+/** Tamanho de um grupo: de 2 a 50 pessoas (contando a dona). */
+export const GROUP_MEMBERS = { min: 2, max: 50 } as const;
+
 /** Lista de membros com envelopes, sem repetir ninguém. */
 const membersSchema = (min: number) =>
   z
     .array(memberKeyEnvelopeSchema)
     .min(min)
-    .max(50)
+    .max(GROUP_MEMBERS.max)
     .refine((list) => new Set(list.map((m) => m.userId)).size === list.length, {
       message: 'membro repetido',
     });
@@ -82,7 +85,7 @@ export type CreateRoomInput = z.input<typeof createRoomInputSchema>;
 /** Nova lista **completa** de membros, com os envelopes da versão nova (anterior + 1). */
 export const changeMembersInputSchema = z.strictObject({
   keyVersion: keyVersionSchema.min(2),
-  members: membersSchema(2),
+  members: membersSchema(GROUP_MEMBERS.min),
 });
 export type ChangeMembersInput = z.infer<typeof changeMembersInputSchema>;
 

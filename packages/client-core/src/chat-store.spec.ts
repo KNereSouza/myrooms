@@ -1211,3 +1211,14 @@ describe('bordas 2', () => {
     expect(t.view()?.messages[0]?.status).toBe('sent');
   });
 });
+
+describe('71b. changeMembers abaixo do mínimo', () => {
+  it('um grupo precisa de pelo menos 2 pessoas: mensagem clara, sem gerar chave nem ir à rede', async () => {
+    const t = await openedRoom();
+
+    const result = await t.state().changeMembers(ROOM, [toPublic(me)]);
+
+    expect(result).toBe('um grupo precisa de pelo menos 2 pessoas.');
+    expect(t.api.changeMembers).not.toHaveBeenCalled();
+  });
+});

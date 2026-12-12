@@ -8,7 +8,7 @@ import {
   roomTitle,
   typingText,
 } from '@myrooms/client-core';
-import { friendsView } from '@myrooms/shared-types';
+import { friendsView, GROUP_MEMBERS } from '@myrooms/shared-types';
 import { ChatPanel, Dialog, Loading, messageTime, RoomMembersPanel } from '@myrooms/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router';
@@ -74,6 +74,7 @@ export function ChatScreen() {
             members={memberRows(detail)}
             candidates={memberCandidates(people, detail)}
             canManage={manage}
+            minMembers={GROUP_MEMBERS.min}
             onChange={(ids) => actions.changeMembers(roomId, resolveMembers(ids, detail, people))}
           />
         </Dialog>

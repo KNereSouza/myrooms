@@ -17,6 +17,8 @@ export interface RoomMembersPanelProps {
   candidates: PersonOption[];
   /** Só quem criou o grupo gerencia os membros. */
   canManage: boolean;
+  /** Mínimo de pessoas do grupo: com esse tanto, ninguém pode ser removido. */
+  minMembers?: number | undefined;
   /** Troca a lista **completa** de membros. Devolve `null` se deu certo, ou o texto do erro. */
   onChange: (memberIds: string[]) => Promise<string | null>;
   /** `[voltar]` para a conversa (quando o painel ocupa a tela). */
@@ -31,6 +33,7 @@ export function RoomMembersPanel({
   members,
   candidates,
   canManage,
+  minMembers = 2,
   onChange,
   onBack,
 }: RoomMembersPanelProps) {
@@ -39,6 +42,7 @@ export function RoomMembersPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ids = members.map((m) => m.id);
+  const atMinimum = members.length <= minMembers;
 
   const apply = async (next: string[]) => {
     setBusy(true);
@@ -81,8 +85,15 @@ export function RoomMembersPanel({
                 </MonoText>
               ) : null}
             </View>
-            {canManage && !m.owner ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[4] }}>
+            {canManage && !m.owner && !atMinimum ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: spacing[4],
+                }}
+              >
                 {confirming === m.id ? (
                   <>
                     <MonoText size="xs" tone="danger">
@@ -112,6 +123,9 @@ export function RoomMembersPanel({
           </View>
         ))}
       </View>
+      {canManage && atMinimum ? (
+        <TerminalLine>{`um grupo precisa de pelo menos ${minMembers} pessoas.`}</TerminalLine>
+      ) : null}
       {canManage ? (
         <View style={{ gap: spacing[2] }}>
           <Heading level={3}>adicionar</Heading>

@@ -16,6 +16,7 @@ import type {
   RoomSummary,
   ServerWsEvent,
 } from '@myrooms/shared-types';
+import { GROUP_MEMBERS } from '@myrooms/shared-types';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { roomErrorMessage, sendErrorMessage } from './room-errors';
 import type { RoomsApi } from './rooms-api';
@@ -113,6 +114,7 @@ const TYPING_SEND_MS = 2000;
 const NOT_OPEN = 'essa sala não está aberta.';
 const NO_VAULT = 'desbloqueie o cofre para continuar.';
 const NO_KEYS = 'alguém ainda não criou a frase-senha.';
+const TOO_FEW = `um grupo precisa de pelo menos ${GROUP_MEMBERS.min} pessoas.`;
 const OFFLINE = 'sem conexão. toque em [tentar de novo].';
 
 const keyId = (roomId: string, version: number) => `${roomId}:${version}`;
@@ -128,6 +130,17 @@ function roomBody(input: NewRoom, members: CreateRoomInput['members']): CreateRo
   return input.type === 'dm'
     ? { type: 'dm', members }
     : { type: 'group', name: input.name ?? '', members };
+}
+
+/** Por que a troca de membros não pode nem começar (`null` se pode). */
+function memberChangeBlock(open: boolean, count: number, people: unknown): string | null {
+  if (!open) {
+    return NOT_OPEN;
+  }
+  if (count < GROUP_MEMBERS.min) {
+    return TOO_FEW;
+  }
+  return people ? null : NO_KEYS;
 }
 
 const freshView = (): RoomView => ({
@@ -557,11 +570,9 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
         const detail = get().views[roomId]?.detail;
         const self = deps.self();
         const people = withKeys(members);
-        if (!detail || !self) {
-          return NOT_OPEN;
-        }
-        if (!people) {
-          return NO_KEYS;
+        const blocked = memberChangeBlock(Boolean(detail && self), members.length, people);
+        if (blocked || !detail || !self || !people) {
+          return blocked ?? NOT_OPEN;
         }
         const version = detail.keyVersion + 1;
         const roomKey = await generateAesKey();

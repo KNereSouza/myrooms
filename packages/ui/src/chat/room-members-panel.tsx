@@ -17,6 +17,8 @@ export interface RoomMembersPanelProps {
   candidates: PersonOption[];
   /** Só quem criou o grupo gerencia os membros. */
   canManage: boolean;
+  /** Mínimo de pessoas do grupo: com esse tanto, ninguém pode ser removido. */
+  minMembers?: number | undefined;
   /** Troca a lista **completa** de membros. Devolve `null` se deu certo, ou o texto do erro. */
   onChange: (memberIds: string[]) => Promise<string | null>;
 }
@@ -26,12 +28,14 @@ export function RoomMembersPanel({
   members,
   candidates,
   canManage,
+  minMembers = 2,
   onChange,
 }: RoomMembersPanelProps) {
   const [removing, setRemoving] = useState<RoomMemberRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ids = members.map((m) => m.id);
+  const atMinimum = members.length <= minMembers;
 
   const apply = async (next: string[]) => {
     setBusy(true);
@@ -49,7 +53,7 @@ export function RoomMembersPanel({
               <AsciiAvatar seed={m.id} name={m.name} size="sm" />
               <span className="flex-1 truncate text-sm text-fg">{m.name}</span>
               {m.owner ? <span className="text-xs text-muted">[dona]</span> : null}
-              {canManage && !m.owner ? (
+              {canManage && !m.owner && !atMinimum ? (
                 <Button variant="link" size="sm" disabled={busy} onClick={() => setRemoving(m)}>
                   remover
                 </Button>
@@ -58,6 +62,9 @@ export function RoomMembersPanel({
           </li>
         ))}
       </ul>
+      {canManage && atMinimum ? (
+        <TerminalLine>{`um grupo precisa de pelo menos ${minMembers} pessoas.`}</TerminalLine>
+      ) : null}
       {canManage ? (
         <div className="flex flex-col gap-2">
           <Heading level={3}>adicionar</Heading>
