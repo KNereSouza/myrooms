@@ -1,6 +1,6 @@
 # Spec: Anexos cifrados (Fase 3 do roadmap)
 
-> Status: **rascunho** (aguardando aprovação das decisões A2 a A5; A1 decidida (F6)). Regra:
+> Status: **aprovada** (A2 a A5 seguem as recomendações; limite de 100 MiB, F6). Regra:
 > `.agents/rules/testing-workflow.md` (TDD estrito, honeycomb). Roadmap: `v0.1-roadmap.md`, Fase 3.
 > Segurança: `security-e2ee.md` (seção 4) e skill `e2ee-protocol` (seção "Anexo"). Base: ADR 003 e 004
 > (S3 genérico, SeaweedFS no dev) e a spec `salas-chat.md` (salas, chaves por versão, mensagens).
@@ -40,10 +40,10 @@ blob no bucket         iv(12) ‖ AES-GCM(FileKey, bytes do arquivo)
 - Ficam **visíveis** ao servidor e ao bucket: o tamanho do blob, o horário do envio e a sala. Não há
   preenchimento (padding) nesta fase. Isso entra em `security-e2ee.md`.
 
-## Decisões em aberto
+## Decisões fechadas na aprovação
 
-| # | Decisão | Recomendação |
-| - | ------- | ------------ |
+| # | Decisão | Valor |
+| - | ------- | ----- |
 | A2 | Prévia de imagem | **não na v0.1**: o anexo é sempre um cartão `[arquivo] nome · tamanho [baixar]`. Prévia entra depois (decifra sob demanda) |
 | A3 | Como anexar | botão `[+]` no compositor escolhe o arquivo e mostra uma **etiqueta** (nome, tamanho, `[x]` para tirar) acima do campo; o `↵` envia arquivo + legenda opcional |
 | A4 | Seletor no celular | só `expo-document-picker` (Arquivos; no Android cobre fotos). Galeria própria (`expo-image-picker`) fica para depois |
