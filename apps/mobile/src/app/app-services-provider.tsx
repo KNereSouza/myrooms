@@ -9,6 +9,7 @@ import {
   createRealtime,
   createRoomsApi,
   createSessionsStore,
+  createStorageApi,
   fromWebSocket,
   nativeSocketHeaders,
   toWebSocketUrl,
@@ -51,6 +52,7 @@ function createStores(self: SelfRef, send: Sender) {
     friends: createFriendsStore(createFriendsApi(api)),
     chat: createChatStore({
       api: createRoomsApi(api),
+      storage: createStorageApi(api),
       send,
       self: () => {
         const me = self.current;
