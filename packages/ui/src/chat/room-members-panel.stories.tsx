@@ -22,13 +22,14 @@ const meta = {
     candidates: [{ id: 'u3', name: 'Dani' }],
     canManage: true,
     onChange: fn((): Promise<string | null> => Promise.resolve(null)),
+    onDelete: fn((): Promise<string | null> => Promise.resolve(null)),
   },
 } satisfies Meta<typeof RoomMembersPanel>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Quem criou o grupo: `[remover]` pede confirmação (`tem certeza?`) e `[adicionar]` troca a chave. */
+/** Quem criou o grupo: `[excluir grupo]` pede confirmação, `[remover]` pede confirmação (`tem certeza?`) e `[adicionar]` troca a chave. */
 export const Owner: Story = {};
 
 /** Quem não criou só vê a lista. */

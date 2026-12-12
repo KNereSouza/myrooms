@@ -1,5 +1,6 @@
 import {
   changeVaultFlow,
+  createChatStore,
   createFriendsStore,
   createIdlePresence,
   createPreferencesStore,
@@ -10,15 +11,32 @@ import type { OwnPresence } from '@myrooms/ui';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { useSignOut } from '../features/auth/index';
-import { fetchMe } from '../shared/api/index';
+import { fetchMe, useSession } from '../shared/api/index';
 import { type AppServices, ServicesContext } from '../shared/services/index';
+import { useCryptoSession } from '../shared/store/index';
 
 /** Sondagem da atividade do sistema: o ausente automático tem granularidade de 15 s. */
 const IDLE_POLL_MS = 15_000;
 
-function createStores() {
+/** Quem está logada (id e chave pública); a chave privada vem do cofre aberto, só da memória. */
+interface SelfRef {
+  current: { id: string; publicKey: string | null } | null;
+}
+
+function createStores(self: SelfRef) {
   return {
     friends: createFriendsStore(window.myrooms.friends),
+    chat: createChatStore({
+      api: window.myrooms.rooms,
+      send: (event) => window.myrooms.realtime.send(event),
+      self: () => {
+        const me = self.current;
+        const privateKey = useCryptoSession.getState().privateKey;
+        return me?.publicKey && privateKey
+          ? { id: me.id, publicKey: me.publicKey, privateKey }
+          : null;
+      },
+    }),
     sessions: createSessionsStore(window.myrooms.account),
     preferences: createPreferencesStore(window.localStorage),
   };
@@ -30,10 +48,15 @@ function createStores() {
  * contador de pedidos do shell não dependem de qual tela está aberta.
  */
 export function AppServicesProvider({ children }: { children: ReactNode }) {
-  const [stores] = useState(createStores);
+  const { user } = useSession();
+  const selfRef = useRef<SelfRef['current']>(null);
+  selfRef.current = user ? { id: user.id, publicKey: user.publicKey } : null;
+  const [stores] = useState(() => createStores(selfRef));
   const [ownPresence, setOwn] = useState<OwnPresence>('online');
   const ownRef = useRef<OwnPresence>(ownPresence);
   const signOut = useSignOut();
+  const signOutRef = useRef(signOut);
+  signOutRef.current = signOut;
   const minutes = useStore(stores.preferences, (s) => s.preferences.autoAwayMinutes);
   const motion = useStore(stores.preferences, (s) => s.preferences.motion);
 
@@ -48,12 +71,20 @@ export function AppServicesProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const { handleEvent, setConnected, load } = stores.friends.getState();
-    const offEvent = window.myrooms.realtime.onEvent(handleEvent);
-    const offConnection = window.myrooms.realtime.onConnection(setConnected);
+    const chat = stores.chat.getState();
+    const offEvent = window.myrooms.realtime.onEvent((event) => {
+      handleEvent(event);
+      void chat.handleEvent(event);
+    });
+    const offConnection = window.myrooms.realtime.onConnection((up) => {
+      setConnected(up);
+      chat.setConnected(up);
+    });
     // Sessão encerrada em outro aparelho (ou conta banida): vai ao login, sem reconectar.
-    const offEnded = window.myrooms.realtime.onEnded(() => void signOut());
+    const offEnded = window.myrooms.realtime.onEnded(() => void signOutRef.current());
     void window.myrooms.realtime.start();
     void load();
+    void chat.loadRooms();
     void stores.preferences.getState().load();
     return () => {
       offEvent();
@@ -61,7 +92,10 @@ export function AppServicesProvider({ children }: { children: ReactNode }) {
       offEnded();
       void window.myrooms.realtime.stop();
     };
-  }, [stores, signOut]);
+  }, [stores]);
+
+  // Sair (ou bloquear): as RoomKeys e o texto decifrado saem da memória.
+  useEffect(() => () => stores.chat.getState().lock(), [stores]);
 
   useEffect(() => {
     idle.setMinutes(minutes);
@@ -94,6 +128,7 @@ export function AppServicesProvider({ children }: { children: ReactNode }) {
   const services = useMemo<AppServices>(
     () => ({
       ...stores,
+      selfId: user?.id ?? '',
       ownPresence,
       setOwnPresence(status) {
         ownRef.current = status;
@@ -120,7 +155,7 @@ export function AppServicesProvider({ children }: { children: ReactNode }) {
           { current, next },
         ),
     }),
-    [stores, ownPresence, idle],
+    [stores, ownPresence, idle, user?.id],
   );
 
   return <ServicesContext.Provider value={services}>{children}</ServicesContext.Provider>;

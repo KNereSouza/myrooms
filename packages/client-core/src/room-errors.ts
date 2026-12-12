@@ -12,8 +12,8 @@ const BY_CODE: Record<string, string> = {
   INVALID_MEMBERS: 'confira os membros e o nome da sala.',
   INVALID_ENVELOPE: 'confira os membros e o nome da sala.',
   NOT_FOUND: 'essa sala não existe mais.',
-  NOT_OWNER: 'só quem criou a sala gerencia os membros.',
-  NOT_A_GROUP: 'só grupos têm membros para gerenciar.',
+  NOT_OWNER: 'só quem criou a sala pode fazer isso.',
+  NOT_A_GROUP: 'só grupos podem ser gerenciados.',
   KEY_VERSION_CONFLICT: 'a sala mudou. confira e tente de novo.',
 };
 

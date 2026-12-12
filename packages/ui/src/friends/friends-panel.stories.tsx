@@ -29,6 +29,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Com `onChat`, cada amigo ganha `[conversar]` (abre ou cria a DM). */
+export const WithChat: Story = { args: { onChat: ok } };
+
 /** Amigos em cada estado de presença, um pedido recebido e um enviado. */
 export const Default: Story = {};
 
