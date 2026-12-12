@@ -17,8 +17,14 @@ export interface RoomMembersPanelProps {
   candidates: PersonOption[];
   /** Só quem criou o grupo gerencia os membros. */
   canManage: boolean;
+  /** Mínimo de pessoas do grupo: com esse tanto, ninguém pode ser removido. */
+  minMembers?: number | undefined;
   /** Troca a lista **completa** de membros. Devolve `null` se deu certo, ou o texto do erro. */
   onChange: (memberIds: string[]) => Promise<string | null>;
+  /** Exclui o grupo para todos (só o admin vê o botão). Devolve `null` se deu certo, ou o texto do erro. */
+  onDelete?: (() => Promise<string | null>) | undefined;
+  /** `[voltar]` para a conversa (quando o painel ocupa a tela). */
+  onBack?: (() => void) | undefined;
 }
 
 /**
@@ -29,13 +35,18 @@ export function RoomMembersPanel({
   members,
   candidates,
   canManage,
+  minMembers = 2,
   onChange,
+  onDelete,
+  onBack,
 }: RoomMembersPanelProps) {
   const palette = usePalette();
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ids = members.map((m) => m.id);
+  const atMinimum = members.length <= minMembers;
 
   const apply = async (next: string[]) => {
     setBusy(true);
@@ -45,6 +56,17 @@ export function RoomMembersPanel({
 
   return (
     <View style={{ gap: spacing[4] }}>
+      {onBack ? (
+        <View style={{ flexDirection: 'row' }}>
+          <Button
+            variant="link"
+            label="<"
+            accessibilityLabel="voltar"
+            hitSlop={16}
+            onPress={onBack}
+          />
+        </View>
+      ) : null}
       <Heading level={2}>{`membros (${members.length})`}</Heading>
       <View style={{ gap: spacing[3] }}>
         {members.map((m) => (
@@ -63,12 +85,19 @@ export function RoomMembersPanel({
               </MonoText>
               {m.owner ? (
                 <MonoText size="xs" tone="muted">
-                  [dona]
+                  [admin]
                 </MonoText>
               ) : null}
             </View>
-            {canManage && !m.owner ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[4] }}>
+            {canManage && !m.owner && !atMinimum ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: spacing[4],
+                }}
+              >
                 {confirming === m.id ? (
                   <>
                     <MonoText size="xs" tone="danger">
@@ -98,6 +127,9 @@ export function RoomMembersPanel({
           </View>
         ))}
       </View>
+      {canManage && atMinimum ? (
+        <TerminalLine>{`um grupo precisa de pelo menos ${minMembers} pessoas.`}</TerminalLine>
+      ) : null}
       {canManage ? (
         <View style={{ gap: spacing[2] }}>
           <Heading level={3}>adicionar</Heading>
@@ -120,6 +152,42 @@ export function RoomMembersPanel({
                 />
               </View>
             ))
+          )}
+        </View>
+      ) : null}
+      {canManage && onDelete ? (
+        <View
+          style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing[4] }}
+        >
+          {deleting ? (
+            <>
+              <MonoText size="xs" tone="danger">
+                tem certeza? some para todo mundo.
+              </MonoText>
+              <Button
+                variant="link"
+                tone="danger"
+                label="sim"
+                disabled={busy}
+                onPress={() => {
+                  setDeleting(false);
+                  setBusy(true);
+                  void onDelete().then((message) => {
+                    setError(message);
+                    setBusy(false);
+                  });
+                }}
+              />
+              <Button variant="link" label="não" onPress={() => setDeleting(false)} />
+            </>
+          ) : (
+            <Button
+              variant="link"
+              tone="danger"
+              label="excluir grupo"
+              disabled={busy}
+              onPress={() => setDeleting(true)}
+            />
           )}
         </View>
       ) : null}

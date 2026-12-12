@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Button } from './button';
-import { unreadLabel } from './chat-format';
+import { type RoomKind, sectionTitle, splitRooms, unreadMark } from './chat-format';
 import { Loading } from './loading';
 import { MonoText } from './mono-text';
 import { TerminalLine } from './terminal-line';
@@ -12,6 +13,8 @@ export interface RoomListItem {
   id: string;
   /** Nome da outra pessoa (DM) ou da sala (grupo). */
   title: string;
+  /** Mensagem direta ou sala em grupo: decide em qual aba a linha aparece. */
+  kind: RoomKind;
   /** Só nas DMs: a presença da outra pessoa, mostrada em texto. */
   presence?: RoomPresence | undefined;
   /** Mensagens de outras pessoas ainda não lidas. */
@@ -46,7 +49,7 @@ function describe(room: RoomListItem): string {
 
 function Row({ room, onSelect }: { room: RoomListItem; onSelect: (id: string) => void }) {
   const palette = usePalette();
-  const unread = unreadLabel(room.unread);
+  const unread = unreadMark(room.unread);
   return (
     <Pressable
       accessibilityRole="button"
@@ -73,23 +76,38 @@ function Row({ room, onSelect }: { room: RoomListItem; onSelect: (id: string) =>
           </MonoText>
         ) : null}
       </View>
-      {unread ? <MonoText size="xs">{`[${unread}]`}</MonoText> : null}
+      {unread ? (
+        <MonoText size="xs" tone="notify">
+          {unread}
+        </MonoText>
+      ) : null}
     </Pressable>
   );
 }
 
-function Body({ loaded, error, rooms, onSelect }: Omit<RoomListProps, 'onNew'>) {
-  if (!loaded) {
-    return error ? (
-      <TerminalLine tone="danger" accessibilityRole="alert">
-        {error}
-      </TerminalLine>
-    ) : (
-      <Loading />
-    );
-  }
+/** `*` depois do título da seção, na cor `notify`, quando há mensagem nova nela. */
+const NEW_MARK = ' *';
+
+const SECTIONS: Array<{ kind: RoomKind; label: string; empty: string }> = [
+  {
+    kind: 'dm',
+    label: 'mensagens diretas',
+    empty: 'nenhuma conversa ainda. converse com um amigo.',
+  },
+  { kind: 'group', label: 'salas em grupo', empty: 'nenhuma sala em grupo ainda.' },
+];
+
+function Rows({
+  rooms,
+  empty,
+  onSelect,
+}: {
+  rooms: RoomListItem[];
+  empty: string;
+  onSelect: (id: string) => void;
+}) {
   if (rooms.length === 0) {
-    return <TerminalLine>nenhuma sala ainda. converse com um amigo.</TerminalLine>;
+    return <TerminalLine>{empty}</TerminalLine>;
   }
   return (
     <View style={{ gap: spacing[1] }}>
@@ -100,14 +118,83 @@ function Body({ loaded, error, rooms, onSelect }: Omit<RoomListProps, 'onNew'>) 
   );
 }
 
+/** Cabeçalho da seção: `> mensagens diretas (2) *`; aberta vira `v`. Tocar abre ou fecha. */
+function SectionHeader({
+  label,
+  count,
+  unread,
+  open,
+  onToggle,
+}: {
+  label: string;
+  count: number;
+  unread: number;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open }}
+      accessibilityLabel={`${label}, ${count}${unread > 0 ? ', com mensagens novas' : ''}`}
+      onPress={onToggle}
+      style={{ minHeight: 48, justifyContent: 'center' }}
+    >
+      <MonoText bold={open} tone={open ? 'fg' : 'muted'}>
+        {sectionTitle(label, count, open)}
+        {unread > 0 ? (
+          <MonoText bold tone="notify">
+            {NEW_MARK}
+          </MonoText>
+        ) : null}
+      </MonoText>
+    </Pressable>
+  );
+}
+
 /**
- * Lista de salas (mobile): nome, presença em texto nas DMs e o contador `[3]` / `[99+]`. A linha
- * toda é o alvo do toque (mínimo 48 de altura).
+ * Lista de salas (mobile) em duas seções que abrem e fecham, separadas por uma linha:
+ * `> mensagens diretas (n) *` e `> salas em grupo (n) *`. `(n)` é a quantidade e `*` marca mensagem
+ * nova; a seção aberta vira `v` e mostra as salas (presença em texto nas DMs e `* 3` nas não lidas).
+ * A linha toda é o alvo do toque (mínimo 48 de altura). `nova sala` fica no fim.
  */
-export function RoomList({ onNew, ...body }: RoomListProps) {
+export function RoomList({ onNew, loaded, error, rooms, onSelect }: RoomListProps) {
+  const palette = usePalette();
+  const [open, setOpen] = useState<RoomKind | null>('dm');
+  const split = splitRooms(rooms);
+
+  if (!loaded) {
+    return error ? (
+      <TerminalLine tone="danger" accessibilityRole="alert">
+        {error}
+      </TerminalLine>
+    ) : (
+      <Loading />
+    );
+  }
   return (
     <View style={{ gap: spacing[3] }}>
-      <Body {...body} />
+      {SECTIONS.map((section, index) => (
+        <View
+          key={section.kind}
+          style={
+            index > 0
+              ? { borderTopWidth: 1, borderTopColor: palette.border, paddingTop: spacing[1] }
+              : undefined
+          }
+        >
+          <SectionHeader
+            label={section.label}
+            count={split[section.kind].length}
+            unread={split.unread[section.kind]}
+            open={open === section.kind}
+            onToggle={() => setOpen(open === section.kind ? null : section.kind)}
+          />
+          {open === section.kind ? (
+            <Rows rooms={split[section.kind]} empty={section.empty} onSelect={onSelect} />
+          ) : null}
+        </View>
+      ))}
       {onNew ? (
         <View style={{ flexDirection: 'row' }}>
           <Button variant="link" label="nova sala" onPress={onNew} />

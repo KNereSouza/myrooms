@@ -120,6 +120,7 @@ export const IPC = {
   roomsCreate: 'rooms:create',
   roomsChangeMembers: 'rooms:change-members',
   roomsMarkRead: 'rooms:mark-read',
+  roomsRemove: 'rooms:remove',
   roomsHistory: 'rooms:history',
   realtimeStart: 'realtime:start',
   realtimeStop: 'realtime:stop',

@@ -53,7 +53,7 @@ const versionOf = async (roomId: string) =>
   (await t.db.select().from(schema.rooms).where(eq(schema.rooms.id, roomId)))[0]?.keyVersion;
 
 describe('adicionar', () => {
-  it('21. a dona adiciona um amigo: sala na v2; ele tem só a v2, as demais v1 e v2', async () => {
+  it('21. o admin adiciona um amigo: sala na v2; ele tem só a v2, as demais v1 e v2', async () => {
     const [ana, bia, edu, caio] = [
       await kit.person('ana'),
       await kit.person('bia'),
@@ -73,7 +73,7 @@ describe('adicionar', () => {
     expect(await envelopesOf(room.id, ana.id)).toEqual([1, 2]);
   });
 
-  it('27. a pessoa nova não é amiga da dona: 403 NOT_FRIENDS e nada muda', async () => {
+  it('27. a pessoa nova não é amiga do admin: 403 NOT_FRIENDS e nada muda', async () => {
     const [ana, bia, edu, caio] = [
       await kit.person('ana'),
       await kit.person('bia'),
@@ -108,7 +108,7 @@ describe('adicionar', () => {
 });
 
 describe('remover', () => {
-  it('22. a dona remove alguém: ele perde o acesso e os envelopes; as demais ganham a v2', async () => {
+  it('22. o admin remove alguém: ele perde o acesso e os envelopes; as demais ganham a v2', async () => {
     const [ana, bia, edu] = [
       await kit.person('ana'),
       await kit.person('bia'),
@@ -147,7 +147,7 @@ describe('remover', () => {
 });
 
 describe('quem pode e quando', () => {
-  it('23. quem não é a dona: 403 NOT_OWNER; quem nem é membro: 404', async () => {
+  it('23. quem não é admin: 403 NOT_OWNER; quem nem é membro: 404', async () => {
     const [ana, bia, edu, caio] = [
       await kit.person('ana'),
       await kit.person('bia'),
@@ -224,7 +224,7 @@ describe('quem pode e quando', () => {
     expect(res.json()).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
   });
 
-  it('26. a dona some da lista: 400 INVALID_MEMBERS', async () => {
+  it('26. o admin some da lista: 400 INVALID_MEMBERS', async () => {
     const [ana, bia, edu] = [
       await kit.person('ana'),
       await kit.person('bia'),

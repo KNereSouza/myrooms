@@ -66,8 +66,8 @@ export function ChatPanel(props: ChatPanelProps) {
     <section className="flex h-full min-h-0 flex-col gap-4" aria-label={props.title}>
       <header className="flex items-center gap-3">
         {props.onBack ? (
-          <Button variant="link" size="sm" onClick={props.onBack}>
-            voltar
+          <Button variant="link" size="sm" aria-label="voltar" onClick={props.onBack}>
+            {'<'}
           </Button>
         ) : null}
         <div className="min-w-0 flex-1">
