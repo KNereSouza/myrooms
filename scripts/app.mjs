@@ -5,8 +5,8 @@
  *   pnpm app                 menu interativo
  *   pnpm app <comando> [--no-build]
  *
- * Comandos: up | down | mac | android | ios | doctor
- * --no-build  reabre o último build sem recompilar (mac/android/ios)
+ * Comandos: dev | dev:ios | dev:android | up | down | mac | android | ios | doctor
+ * --no-build  reabre o último build sem recompilar (mac/android/ios/dev:ios/dev:android)
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, readdirSync } from 'node:fs';
@@ -103,31 +103,66 @@ function ensureEnvFile() {
   }
 }
 
-function up() {
+/** Espera o Postgres ficar saudável (o `compose --wait` quebra com o init do SeaweedFS, que sai com 0). */
+async function waitPostgres() {
+  for (let i = 0; i < 40; i++) {
+    const health = capture('docker', [
+      'compose',
+      '-f',
+      'infra/docker-compose.yml',
+      '--env-file',
+      '.env',
+      'ps',
+      '--format',
+      '{{.Name}} {{.Health}}',
+    ]);
+    if (health?.split('\n').some((l) => l.includes('postgres') && l.includes('healthy'))) {
+      return;
+    }
+    await sleep(2000);
+  }
+  fail('O Postgres não ficou saudável a tempo.');
+}
+
+/** Infra no ar e banco migrado: o que todo modo de desenvolvimento precisa. */
+async function prepare() {
   step('Infra (Postgres, Valkey, LiveKit, SeaweedFS)');
   if (capture('docker', ['info']) === null) {
     fail('Docker não está rodando. Abra o Docker Desktop.');
   }
   ensureEnvFile();
-  run('docker', [
-    'compose',
-    '-f',
-    'infra/docker-compose.yml',
-    '--env-file',
-    '.env',
-    'up',
-    '-d',
-    '--wait',
-  ]);
+  run('docker', ['compose', '-f', 'infra/docker-compose.yml', '--env-file', '.env', 'up', '-d']);
+  await waitPostgres();
   ok('infra no ar');
 
   step('Migrations');
   process.loadEnvFile(join(ROOT, '.env'));
   run('pnpm', ['--filter', '@myrooms/server', 'db:migrate']);
   ok('banco atualizado');
+}
 
+async function up() {
+  await prepare();
   step('Server (:3000) + Admin (:5174) em modo dev — Ctrl+C para parar');
   run('pnpm', ['turbo', 'run', 'dev', '--filter=@myrooms/server', '--filter=@myrooms/admin']);
+}
+
+/**
+ * Tudo em recarga rápida, num terminal só: server (`tsx watch` reinicia ao salvar), admin e desktop
+ * (`electron-vite dev`: HMR no renderer, incluindo `packages/ui`, `client-core` e `shared-types`;
+ * reinício automático do main/preload). O mobile tem seus próprios comandos (`dev:ios`, `dev:android`).
+ */
+async function devAll() {
+  await prepare();
+  step('Server + Admin + Desktop em modo dev (recarga rápida) — Ctrl+C para parar');
+  run('pnpm', [
+    'turbo',
+    'run',
+    'dev',
+    '--filter=@myrooms/server',
+    '--filter=@myrooms/admin',
+    '--filter=@myrooms/desktop',
+  ]);
 }
 
 function down() {
@@ -188,7 +223,8 @@ function stopAndroid() {
   }
 }
 
-async function android({ build }) {
+/** Liga o emulador (se não houver dispositivo) e devolve o ambiente do SDK. */
+function startAndroidEmulator() {
   stopIosSimulators();
   const a = androidEnv();
   if (!existsSync(a.adb)) {
@@ -220,7 +256,28 @@ async function android({ build }) {
   } else {
     ok('dispositivo Android já conectado');
   }
+  return a;
+}
 
+/** Espera o dispositivo terminar de iniciar e liga `localhost:porta` do aparelho ao Mac. */
+async function waitAndroid(a, ports) {
+  step('Aguardando o dispositivo');
+  run(a.adb, ['wait-for-device'], { env: a.env });
+  for (let i = 0; i < 90; i++) {
+    if (capture(a.adb, ['shell', 'getprop', 'sys.boot_completed'], { env: a.env }) === '1') {
+      break;
+    }
+    await sleep(2000);
+  }
+  ok('pronto');
+  // localhost:<porta> dentro do emulador → localhost:<porta> do Mac (API, retorno do OAuth, Metro).
+  for (const port of ports) {
+    capture(a.adb, ['reverse', `tcp:${port}`, `tcp:${port}`], { env: a.env });
+  }
+}
+
+async function android({ build }) {
+  const a = startAndroidEmulator();
   const apk = join(MOBILE, 'android/app/build/outputs/apk/release/app-release.apk');
   if (build) {
     step('Compilando o APK de release (a primeira vez demora alguns minutos)');
@@ -236,17 +293,7 @@ async function android({ build }) {
     fail('Nenhum APK encontrado. Rode sem --no-build.');
   }
 
-  step('Aguardando o dispositivo');
-  run(a.adb, ['wait-for-device'], { env: a.env });
-  for (let i = 0; i < 90; i++) {
-    if (capture(a.adb, ['shell', 'getprop', 'sys.boot_completed'], { env: a.env }) === '1') {
-      break;
-    }
-    await sleep(2000);
-  }
-  ok('pronto');
-  // localhost:3000 dentro do emulador → localhost:3000 do Mac (API e callback do OAuth).
-  capture(a.adb, ['reverse', 'tcp:3000', 'tcp:3000'], { env: a.env });
+  await waitAndroid(a, [3000]);
 
   step('Instalando e abrindo');
   run(a.adb, ['install', '-r', apk], { env: a.env });
@@ -338,6 +385,48 @@ function ios({ build }) {
   ok(`myrooms aberto no ${device.name}`);
 }
 
+const EXPO_ENV = {
+  ...process.env,
+  EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000',
+};
+
+/**
+ * iOS com Fast Refresh: o build de **debug** (dev client) é instalado uma vez e o Metro serve o JS.
+ * Depois do primeiro build, `--no-build` só abre o app e liga o Metro (sem recompilar o nativo).
+ * Só precisa recompilar ao mexer em módulo nativo ou em `app.json`.
+ */
+async function devIos({ build }) {
+  if (!has('xcrun')) {
+    fail('Xcode não encontrado. Instale pela App Store.');
+  }
+  stopAndroid();
+  await prepareServer();
+  const device = bootIosSimulator();
+  step('Metro + app iOS (Fast Refresh) — Ctrl+C para parar');
+  const args = build
+    ? ['expo', 'run:ios', '--device', device.udid]
+    : ['expo', 'start', '--dev-client', '--ios'];
+  run('pnpm', ['--filter', '@myrooms/mobile', 'exec', ...args], { env: EXPO_ENV });
+}
+
+/** Android com Fast Refresh (mesma ideia do `dev:ios`). */
+async function devAndroid({ build }) {
+  const a = startAndroidEmulator();
+  await prepareServer();
+  await waitAndroid(a, [3000, 8081]);
+  step('Metro + app Android (Fast Refresh) — Ctrl+C para parar');
+  const args = build ? ['expo', 'run:android'] : ['expo', 'start', '--dev-client', '--android'];
+  run('pnpm', ['--filter', '@myrooms/mobile', 'exec', ...args], { env: { ...EXPO_ENV, ...a.env } });
+}
+
+/** O mobile precisa do servidor: sobe infra e banco; o server em si roda em outro terminal (`pnpm app dev`). */
+async function prepareServer() {
+  await prepare();
+  if (capture('curl', ['-s', '-m', '2', 'http://localhost:3000/health']) === null) {
+    warn('o server não está em :3000. Em outro terminal: pnpm --filter @myrooms/server dev');
+  }
+}
+
 function doctor() {
   step('Verificando pré-requisitos');
   const check = (label, pass, hint) => (pass ? ok(label) : warn(`${label} ${dim(`— ${hint}`)}`));
@@ -369,6 +458,9 @@ function doctor() {
 
 // ── CLI ───────────────────────────────────────────────────────────────────────
 const COMMANDS = {
+  dev: { desc: 'Tudo em recarga rápida: server + admin + desktop (HMR)', fn: devAll },
+  'dev:ios': { desc: 'Mobile iOS com Fast Refresh (dev client + Metro)', fn: devIos },
+  'dev:android': { desc: 'Mobile Android com Fast Refresh (dev client + Metro)', fn: devAndroid },
   up: { desc: 'Sobe infra + migrations + server e admin (dev)', fn: up },
   mac: { desc: 'Empacota e abre o app desktop (macOS)', fn: mac },
   android: { desc: 'Compila e abre no emulador Android', fn: android },
@@ -381,10 +473,10 @@ async function menu() {
   say(bold('\nmyrooms'));
   const names = Object.keys(COMMANDS);
   names.forEach((n, i) => {
-    say(`  ${bold(String(i + 1))}) ${n.padEnd(8)} ${dim(COMMANDS[n].desc)}`);
+    say(`  ${bold(String(i + 1))}) ${n.padEnd(12)} ${dim(COMMANDS[n].desc)}`);
   });
   const rl = createInterface({ input: process.stdin, output: process.stdout });
-  const answer = (await rl.question('\nEscolha [1-6]: ')).trim();
+  const answer = (await rl.question(`\nEscolha [1-${names.length}]: `)).trim();
   rl.close();
   const name = names[Number(answer) - 1] ?? answer;
   if (!(name in COMMANDS)) {
