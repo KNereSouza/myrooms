@@ -247,3 +247,8 @@ pessoas; hospedagem do LiveKit em produção e TURN (Fase 5, D3).
 - [ ] Nada da chamada (chave, token, nomes) em disco, em log ou no servidor (item 51).
 - [ ] Cobertura por pacote não caiu abaixo do piso (e só sobe).
 - [ ] `api.md`, `security-e2ee.md`, a skill e a ADR 013 atualizados; `pnpm quality` verde.
+
+> **Verificado na fase 12 (celular):**
+> - **Tela no Android (73):** o `@livekit/react-native-webrtc` já sobe o serviço `mediaProjection` sozinho e o pedido do sistema serve de seletor. O WebRTC nativo **não captura o áudio do sistema** (nenhum `AudioPlaybackCapture` no SDK instalado), então a tela vai **só com vídeo** (1080p60) e o aviso `sem áudio do sistema` (item 65). Fecha o R4 na direção conservadora.
+> - **Serviço da chamada (72):** não existe pronto; é o módulo local `apps/mobile/modules/call-service` (Kotlin). Fica de pé só com chamada **e** microfone ou câmera ligados, com o tipo de serviço igual ao que tem permissão concedida (o Android 14 derruba o app se o tipo não tiver permissão).
+> - **Não compilado nem rodado:** não há JDK nesta máquina; o Kotlin não foi compilado.

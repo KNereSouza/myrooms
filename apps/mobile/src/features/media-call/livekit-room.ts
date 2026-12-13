@@ -1,6 +1,11 @@
 import { AudioSession, RNE2EEManager, RNKeyProvider } from '@livekit/react-native';
 import type { RoomPort, RoomSignal, TransportParticipant } from '@myrooms/client-core';
-import { cameraOptions, microphoneOptions, publishOptions } from '@myrooms/media-core';
+import {
+  cameraOptions,
+  microphoneOptions,
+  publishOptions,
+  screenVideoOptions,
+} from '@myrooms/media-core';
 import { DisconnectReason, type Participant, Room, RoomEvent, Track } from 'livekit-client';
 
 /** Eventos do SDK que mudam algo que a tela mostra (lista, microfone, câmera, falando). */
@@ -90,9 +95,16 @@ export function createMobileRoom(): MobileRoom {
       await room.localParticipant.setCameraEnabled(on, cameraOptions(), publishOptions());
     },
 
-    // A tela do Android entra na fase 12; no iOS ela não existe (C8).
-    startScreen: () => Promise.reject(new Error('compartilhar tela não está disponível')),
-    stopScreen: () => Promise.resolve(),
+    // Android: o SDK abre o pedido do sistema (MediaProjection) e cuida do serviço da tela. Só vídeo:
+    // o WebRTC nativo não captura o áudio do sistema (item 73). No iOS a tela não existe (C8).
+    async startScreen() {
+      await room.localParticipant.setScreenShareEnabled(true, screenVideoOptions());
+      return 'ok-without-system-audio';
+    },
+
+    async stopScreen() {
+      await room.localParticipant.setScreenShareEnabled(false);
+    },
 
     async disconnect() {
       await room.disconnect();
@@ -112,6 +124,12 @@ export function createMobileRoom(): MobileRoom {
       room.on(RoomEvent.Disconnected, (reason) =>
         send({ type: 'disconnected', reason: disconnectReason(reason) }),
       );
+      // A tela parada pelo sistema (o botão de parar da barra do Android) volta o estado a desligado.
+      room.on(RoomEvent.LocalTrackUnpublished, (publication) => {
+        if (publication.source === Track.Source.ScreenShare) {
+          send({ type: 'screen-ended' });
+        }
+      });
       room.on(RoomEvent.EncryptionError, (_error, who) => {
         if (who) {
           keyless.add(who.identity);
