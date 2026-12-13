@@ -41,11 +41,12 @@ nova, nunca apagando a antiga.
 
 ### Decisões que travam o resto
 
-- [ ] **D3 — hospedagem e domínio.** Sem isso não há URL de OAuth, de webhook nem certificado.
-      Recomendação: uma VPS única com Docker Compose (API, Postgres, Valkey, LiveKit, proxy com TLS
-      automático) e armazenamento S3 externo (R2 ou equivalente) para não encher o disco.
-- [ ] **N2 — reset de identidade** (frase-senha esquecida; ver `navegacao.md`). Precisa existir ao menos
-      como processo documentado (o admin remove a identidade e a pessoa recomeça, perdendo o histórico).
+- [x] **D3 — hospedagem e domínio** (decidido, [ADR 015](../ADR/015-hospedagem-e-reset-de-identidade.md)): uma VPS
+      única com Docker Compose (API, admin, Postgres, Valkey, LiveKit, Caddy com TLS automático) e S3
+      externo (R2 ou equivalente). **Falta escolher o provedor e registrar o domínio** (ação do dono do projeto).
+- [x] **N2 — reset de identidade** (decidido, ADR 015): processo do admin, sem botão no app na v0.1. O admin remove
+      a identidade e a pessoa recomeça, perdendo o histórico antigo. **Falta** escrever o runbook e a operação
+      de remover identidade com log de auditoria (entrega 5i).
 
 ### Entregas
 
@@ -74,6 +75,9 @@ nova, nunca apagando a antiga.
       convite pelo admin → login no celular e frase-senha → desbloqueio no desktop → pedido de amizade →
       DM e grupo → anexo de 1 MB e de 100 MiB nos dois sentidos → chamada desktop↔celular com câmera, tela
       e áudio, sem eco → tirar alguém do grupo e ver a chamada cair → reabrir após reiniciar o servidor.
+- [ ] **5i. Reset de identidade pelo admin (N2).** Operação do admin que apaga cofre e chave pública da pessoa
+      (rota nova em `api.md`, teste de integração, registro no log), runbook em `docs/operacao.md` e aviso
+      na tela de criação da frase-senha de que esquecer a frase perde o histórico.
 - [ ] **5h. Tag `v0.1.0` e notas** (o que há, o que não há, limites conhecidos, como atualizar).
 
 ### Segurança antes do primeiro rc
