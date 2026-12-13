@@ -263,7 +263,7 @@ pessoas; hospedagem do LiveKit em produção e TURN (Fase 5, D3).
 ## Critérios de aceite
 
 - [ ] Todas as linhas da tabela de comportamento têm teste (ou story/verificação à mão, nas de interface e de plataforma).
-- [ ] Chamada com vídeo e tela compartilhada entre desktop e Android, com E2EE ativo (roteiro à mão, um aparelho por vez).
+- [x] Chamada com vídeo e tela compartilhada entre desktop e Android, com E2EE ativo (roteiro à mão, um aparelho por vez; feito pelo usuário em 2026-12-13).
 - [ ] **Sem eco ao compartilhar o áudio do sistema:** com caixas e sem fones, ninguém ouve a própria voz de volta e a música chega aos outros (item 66; desktop e, onde houver áudio, Android).
 - [ ] Com uma chave errada, o outro lado **não** ouve nem vê, e a interface diz `sem chave` (E2EE de verdade, não só ligado).
 - [ ] Rotação da chave ou remoção do grupo tira a pessoa da chamada em curso (itens 24 a 26).
