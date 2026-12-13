@@ -22,7 +22,7 @@ export const callWebhookRoutes: FastifyPluginCallback<CallWebhookRoutesOptions> 
   );
 
   app.post('/webhook', { bodyLimit: CALL_WEBHOOK_MAX_BYTES }, async (request, reply) => {
-    await opts.events.handle(String(request.body ?? ''), request.headers.authorization);
+    await opts.events.handle(String(request.body), request.headers.authorization);
     return reply.status(200).send({ ok: true });
   });
 

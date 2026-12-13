@@ -28,8 +28,8 @@ export const callsRoutes: FastifyPluginCallback<CallsRoutesOptions> = (app, opts
     if (!(await withinLimit(opts.kv, `calltoken:${userId}`, TOKENS_PER_MINUTE, 60))) {
       throw new HttpError(429, 'RATE_LIMITED', 'muitos pedidos; tente em instantes');
     }
-    const name = request.session?.user.name ?? '';
-    return opts.service.token({ id: userId, name }, request.body);
+    const { user } = request.session as NonNullable<typeof request.session>;
+    return opts.service.token({ id: userId, name: user.name }, request.body);
   });
 
   app.get('/active', async (request) => {

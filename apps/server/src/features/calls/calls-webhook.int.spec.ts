@@ -226,6 +226,14 @@ describe('estado da chamada', () => {
     expect(ws.events).toEqual([]);
   });
 
+  it('18. evento sem sala e sem pessoa: 200 e nada acontece', async () => {
+    const body = JSON.stringify({ event: 'participant_joined', id: `EV_${randomUUID()}` });
+
+    const res = await hook({ event: 'x', roomId: '' }, { body });
+
+    expect(res.statusCode).toBe(200);
+  });
+
   it('18. quem não é membro da sala não entra na lista', async () => {
     const { ana, room } = await trio();
     const intruso = await kit.person('intruso');
