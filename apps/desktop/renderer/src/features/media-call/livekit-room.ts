@@ -14,6 +14,7 @@ import {
 } from 'livekit-client';
 import { createRawKeyProvider } from './raw-key-provider';
 import { screenAudioPlan, screenCaptureOptions } from './screen-audio';
+import { bindVideo } from './video-binding';
 
 /** Eventos do SDK que mudam algo que a tela mostra (lista, microfone, câmera, tela, falando). */
 const REFRESH_EVENTS = [
@@ -183,9 +184,12 @@ export function createLiveKitRoom(): LiveKitRoom {
         }
       });
       room.on(RoomEvent.TrackUnsubscribed, (track) => {
-        track.detach().forEach((element) => {
-          element.remove();
-        });
+        // Só o som: os `<video>` são dos quadros (`bindVideo`) e o React os remove.
+        if (track.kind === Track.Kind.Audio) {
+          track.detach().forEach((element) => {
+            element.remove();
+          });
+        }
       });
       return () => {
         room.removeAllListeners();
@@ -193,17 +197,28 @@ export function createLiveKitRoom(): LiveKitRoom {
     },
 
     attachVideo(identity, element, source) {
-      const who =
-        identity === room.localParticipant.identity
-          ? room.localParticipant
-          : room.remoteParticipants.get(identity);
-      const track = who?.getTrackPublication(
-        source === 'screen' ? Track.Source.ScreenShare : Track.Source.Camera,
-      )?.videoTrack;
-      track?.attach(element);
-      return () => {
-        track?.detach(element);
-      };
+      const wanted = source === 'screen' ? Track.Source.ScreenShare : Track.Source.Camera;
+      return bindVideo(element, {
+        find: () => {
+          const who =
+            identity === room.localParticipant.identity
+              ? room.localParticipant
+              : room.remoteParticipants.get(identity);
+          return who?.getTrackPublication(wanted)?.videoTrack;
+        },
+        onChange: (listener) => {
+          room.on(RoomEvent.TrackSubscribed, listener);
+          room.on(RoomEvent.TrackUnsubscribed, listener);
+          room.on(RoomEvent.LocalTrackPublished, listener);
+          room.on(RoomEvent.LocalTrackUnpublished, listener);
+          return () => {
+            room.off(RoomEvent.TrackSubscribed, listener);
+            room.off(RoomEvent.TrackUnsubscribed, listener);
+            room.off(RoomEvent.LocalTrackPublished, listener);
+            room.off(RoomEvent.LocalTrackUnpublished, listener);
+          };
+        },
+      });
     },
   };
 }
