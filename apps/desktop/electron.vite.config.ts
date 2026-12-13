@@ -2,7 +2,8 @@ import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'electron-vite';
-import { allowLocalNetworkInDev } from './renderer/dev-csp';
+import { loadEnv } from 'vite';
+import { allowLiveKitInDev } from './renderer/dev-csp';
 
 export default defineConfig({
   main: {
@@ -31,7 +32,10 @@ export default defineConfig({
         // Só no servidor de dev: a CSP de produção não muda.
         name: 'myrooms:dev-csp',
         apply: 'serve',
-        transformIndexHtml: (html) => allowLocalNetworkInDev(html),
+        transformIndexHtml: (html) => {
+          const env = loadEnv('development', resolve(import.meta.dirname, '../..'), '');
+          return allowLiveKitInDev(html, env.LIVEKIT_PUBLIC_URL || env.LIVEKIT_URL);
+        },
       },
     ],
     server: { port: 5173, strictPort: true },
