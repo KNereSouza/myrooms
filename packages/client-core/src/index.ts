@@ -9,6 +9,26 @@ export {
   type StorageApi,
   safeFileName,
 } from './attachments';
+export {
+  type CallParticipantRow,
+  type CallStatus,
+  type CallStoreDeps,
+  type CallStoreState,
+  createCallStore,
+} from './call-store';
+export type {
+  CallTransport,
+  MediaOutcome,
+  ScreenOutcome,
+  TransportEvent,
+  TransportParticipant,
+} from './call-transport';
+export { activeLabel, participantStatus } from './call-view';
+export {
+  type CallsApi,
+  type CallsApiOptions,
+  createCallsApi,
+} from './calls-api';
 export { type ChangeVaultDeps, changeVaultFlow } from './change-vault-flow';
 export {
   type AttachmentTransfer,

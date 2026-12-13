@@ -1,6 +1,7 @@
 import {
   decryptAttachmentMeta,
   decryptMessage,
+  deriveCallKey,
   encryptAttachmentMeta,
   encryptMessage,
   generateAesKey,
@@ -149,6 +150,13 @@ export interface ChatState {
   changeMembers(roomId: string, members: PublicUser[]): Promise<string | null>;
   /** Exclui o grupo para todos (só o admin). `null` se deu certo. */
   removeRoom(roomId: string): Promise<string | null>;
+  /**
+   * A chave da chamada da versão **atual** da sala (HKDF da RoomKey), ou `null` se a sala não está
+   * aberta e legível. Quem usa zera os bytes ao terminar.
+   */
+  callKey(roomId: string): Promise<{ keyVersion: number; key: Uint8Array<ArrayBuffer> } | null>;
+  /** Busca a sala de novo (membros e chaves). `true` se ficou pronta para uso. */
+  refreshRoom(roomId: string): Promise<boolean>;
   handleEvent(event: ServerWsEvent): Promise<void>;
   setConnected(up: boolean): void;
   /** Esquece tudo: salas, texto decifrado e RoomKeys (sair da conta ou bloquear o cofre). */
@@ -906,6 +914,18 @@ export function createChatStore(deps: ChatDeps): StoreApi<ChatState> {
           failInFlight();
         }
       },
+
+      async callKey(roomId) {
+        const keyVersion = get().views[roomId]?.detail?.keyVersion;
+        const roomKey =
+          keyVersion === undefined ? undefined : keyring.get(keyId(roomId, keyVersion));
+        if (keyVersion === undefined || !roomKey) {
+          return null;
+        }
+        return { keyVersion, key: await deriveCallKey(roomKey, { roomId, keyVersion }) };
+      },
+
+      refreshRoom,
 
       lock() {
         keyring.clear();
