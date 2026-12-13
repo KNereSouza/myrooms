@@ -3,7 +3,6 @@ import { cameraOptions, microphoneOptions, publishOptions } from '@myrooms/media
 import {
   createLocalScreenTracks,
   DisconnectReason,
-  ExternalE2EEKeyProvider,
   type LocalAudioTrack,
   type LocalTrack,
   type LocalVideoTrack,
@@ -13,6 +12,7 @@ import {
   Track,
   TrackEvent,
 } from 'livekit-client';
+import { createRawKeyProvider } from './raw-key-provider';
 import { screenAudioPlan, screenCaptureOptions } from './screen-audio';
 
 /** Eventos do SDK que mudam algo que a tela mostra (lista, microfone, câmera, tela, falando). */
@@ -47,7 +47,7 @@ export interface LiveKitRoom extends RoomPort {
  * porta `RoomPort`; não tem regra: isso é do `createCallStore` e do `createLiveKitTransport`.
  */
 export function createLiveKitRoom(): LiveKitRoom {
-  const keyProvider = new ExternalE2EEKeyProvider();
+  const keyProvider = createRawKeyProvider();
   const worker = new Worker(new URL('livekit-client/e2ee-worker', import.meta.url), {
     type: 'module',
   });
@@ -91,7 +91,7 @@ export function createLiveKitRoom(): LiveKitRoom {
 
   return {
     async prepareE2ee(key) {
-      await keyProvider.setKey(key);
+      await keyProvider.setRawKey(key);
       await room.setE2EEEnabled(true);
       return room.localParticipant.isE2EEEnabled;
     },
