@@ -266,7 +266,7 @@ empilhado (merge de cima para baixo). Linhas da tabela entre parênteses.
 | # | Decisão | Recomendação |
 | - | ------- | ------------ |
 | N1 | Atalhos de teclado no desktop (`⌘K` para trocar de sala, `⌘1/2/3` para destinos) | deixar para a Fase 2, quando houver salas para trocar |
-| N2 | **Reset de identidade** (esqueceu a frase-senha): o cofre não abre "nem por nós" e hoje não há saída | fora desta fase; decidir antes da Fase 5. Opções: só recriar conta; ou reset que apaga o acesso ao histórico |
+| N2 | **Reset de identidade** (esqueceu a frase-senha): o cofre não abre "nem por nós" e hoje não há saída | decidido no [ADR 015](../ADR/015-hospedagem-e-reset-de-identidade.md): na v0.1 é um processo do admin (remove a identidade; a pessoa perde o histórico antigo); botão no app fica para a v0.2 |
 | N3 | Mostrar sessões/IPs também para admin (suporte) | não na v0.1 |
 | N4 | Admin web adotar o `AppShell` agora | não; só quando tiver mais de uma tela |
 
@@ -280,17 +280,17 @@ de sala, chat ou chamada (Fases 2 a 4); navegação do admin web.
 
 | Linhas | Arquivo |
 | ------ | ------- |
-| 1 a 13 | `apps/server/src/features/account/account-sessions.int.spec.ts` (e `account-service.spec.ts`, `auth/routes.spec.ts` para o IP) |
-| 14 a 17 | `apps/server/src/features/account/session-revoke-ws.int.spec.ts` (e `shared/ws/connection-registry.spec.ts`, `gateway-failures.spec.ts`) |
-| 18 a 24 | `apps/server/src/features/users/vault.int.spec.ts` (e `users-service.spec.ts`) |
-| 25 a 28 | `packages/crypto-core/src/change-passphrase.spec.ts` |
-| 29 a 31 | `packages/client-core/src/navigation.spec.ts` |
-| 32 a 36 | `packages/client-core/src/device-label.spec.ts` (user-agents reais gravados no banco) |
-| 37 a 39 | `packages/client-core/src/sessions-store.spec.ts`, `account-api.spec.ts` |
-| 40 a 42 | `packages/client-core/src/preferences.spec.ts` |
-| 43 a 45 | `packages/client-core/src/idle-presence.spec.ts` |
-| Troca de frase (cliente) | `packages/client-core/src/change-vault-flow.spec.ts`, `shared-types/src/account-messages.spec.ts` |
-| Sessão encerrada derruba a conexão do cliente | `packages/client-core/src/realtime.spec.ts` (`onEnded`, 4401 e 4403) |
+| 1 a 13 | `apps/server/test/features/account/account-sessions.int.spec.ts` (e `account-service.spec.ts`, `auth/routes.spec.ts` para o IP) |
+| 14 a 17 | `apps/server/test/features/account/session-revoke-ws.int.spec.ts` (e `shared/ws/connection-registry.spec.ts`, `gateway-failures.spec.ts`) |
+| 18 a 24 | `apps/server/test/features/users/vault.int.spec.ts` (e `users-service.spec.ts`) |
+| 25 a 28 | `packages/crypto-core/test/change-passphrase.spec.ts` |
+| 29 a 31 | `packages/client-core/test/navigation.spec.ts` |
+| 32 a 36 | `packages/client-core/test/account/device-label.spec.ts` (user-agents reais gravados no banco) |
+| 37 a 39 | `packages/client-core/test/account/sessions-store.spec.ts`, `account-api.spec.ts` |
+| 40 a 42 | `packages/client-core/test/account/preferences.spec.ts` |
+| 43 a 45 | `packages/client-core/test/friends/idle-presence.spec.ts` |
+| Troca de frase (cliente) | `packages/client-core/test/account/change-vault-flow.spec.ts`, `shared-types/src/account-messages.spec.ts` |
+| Sessão encerrada derruba a conexão do cliente | `packages/client-core/test/realtime/realtime.spec.ts` (`onEnded`, 4401 e 4403) |
 | 46 a 50 | stories (`packages/ui`: `AppShell`, `NavItem`, `SessionsList`, `ChangePassphraseForm`; `packages/ui-native`: `Abas`, `Conta`, `Sessoes*`, `TrocarFraseSenha`) com o addon a11y em modo `error` |
 
 Mutação provada em cada fase (quebrar a regra e ver o teste falhar); o resumo está no PR de cada passo.

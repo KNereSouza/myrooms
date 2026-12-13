@@ -151,7 +151,7 @@ confirmar que a linha 16 fica vermelha).
 
 | Linhas | Arquivo |
 | ------ | ------- |
-| 1, 2, 4 a 14 | `apps/server/src/features/friends/friend-requests.int.spec.ts` |
+| 1, 2, 4 a 14 | `apps/server/test/features/friends/friend-requests.int.spec.ts` |
 | 11 (índice do par) | `friendships-schema.int.spec.ts` |
 | 3, 10, 15, 18, 19, 21 a 23 (eventos e silêncios) | `friend-events.int.spec.ts` |
 | 15 a 26 | `friend-responses.int.spec.ts` |
