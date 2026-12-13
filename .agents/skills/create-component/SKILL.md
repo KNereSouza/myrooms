@@ -16,7 +16,7 @@ catálogo) e [`.agents/rules/coding-standards.md`](../../rules/coding-standards.
 - [ ] 3. `packages/ui/src/<nome>/<nome>.tsx`
 - [ ] 4. `packages/ui/src/<nome>/<nome>.stories.tsx` (estados: idle, active, disabled, erro, temas)
 - [ ] 5. Exportar em `packages/ui/src/index.ts`
-- [ ] 6. Lógica pura? `<nome>.spec.ts` ao lado
+- [ ] 6. Lógica pura? `test/<nome>.spec.ts` (espelha `src/`)
 - [ ] 7. Atualizar o catálogo na seção 4 de `.agents/rules/design-system.md`
 - [ ] 8. Conferir visualmente (MCP `stories-preview` ou Storybook) nos temas claro e escuro, painel a11y limpo
 - [ ] 9. `pnpm agents:verify` zerado

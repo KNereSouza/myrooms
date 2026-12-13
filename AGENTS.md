@@ -55,6 +55,11 @@ pnpm --filter @myrooms/server storage:sweep [--dry-run] [--hours <n>]   # apaga 
 pnpm --filter @myrooms/ui storybook   # Storybook do design system em :6006 (MCP em :6006/mcp)
 pnpm --filter @myrooms/ui-native storybook   # Storybook do mobile em :6007 (aparece como "Mobile" no :6006)
 pnpm app <up|mac|android|ios|down|doctor> [--no-build]   # atalho para subir/rodar tudo (scripts/app.mjs)
+pnpm stack <up|infra|down|reset|build|logs|ps|migrate>   # stack em containers (infra + server + admin; scripts/stack.mjs)
+pnpm build:server | build:admin | build:desktop | build:images   # builds
+pnpm test:unit | test:int    # só unitários (rápido) | só integração do server
+pnpm db:migrate | db:studio  # banco de desenvolvimento
+pnpm clean                   # apaga dist/out/coverage gerados
 pnpm app dev                 # recarga rápida: server (tsx watch) + admin + desktop (electron-vite HMR) num terminal
 pnpm app dev:ios | dev:android   # mobile com Fast Refresh (dev client + Metro); `--no-build` reabre sem recompilar o nativo
 ```

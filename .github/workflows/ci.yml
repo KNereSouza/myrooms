@@ -41,6 +41,30 @@ jobs:
       - name: código morto (knip)
         run: pnpm knip
 
+  # Empacotamento: as imagens do server e do admin precisam construir (sem publicar).
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - name: server
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/server/Dockerfile
+          push: false
+          cache-from: type=gha,scope=server
+          cache-to: type=gha,scope=server,mode=max
+      - name: admin
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/admin/Dockerfile
+          push: false
+          cache-from: type=gha,scope=admin
+          cache-to: type=gha,scope=admin,mode=max
+
   # Comportamento: unitários + integração (Postgres e Valkey reais via testcontainers; o runner
   # do GitHub já tem Docker) + limites mínimos de cobertura.
   tests:

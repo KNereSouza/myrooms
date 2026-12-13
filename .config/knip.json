@@ -6,10 +6,10 @@
       "ignoreDependencies": ["@swc/core"]
     },
     "apps/server": {
-      "ignoreDependencies": ["pino-pretty", "livekit-server-sdk", "@myrooms/media-core"]
+      "ignoreDependencies": ["pino-pretty", "@myrooms/media-core"]
     },
     "apps/desktop": {
-      "ignoreDependencies": ["livekit-client"]
+      "ignoreDependencies": []
     },
     "apps/mobile": {
       "ignoreDependencies": ["expo-updates"]
@@ -22,9 +22,8 @@
   "ignore": [
     "scripts/icons/**",
     "apps/server/src/features/{calls,messages,rooms}/index.ts",
-    "apps/desktop/renderer/src/features/{chat,crypto,media-call,rooms}/index.ts",
-    "apps/mobile/src/features/{chat,crypto,media-call,rooms}/index.ts",
-    "apps/{desktop/renderer,mobile}/src/shared/{ui,ws}/index.ts"
+    "apps/desktop/renderer/src/features/{media-call,rooms}/index.ts",
+    "apps/mobile/src/features/{media-call,rooms}/index.ts"
   ],
   "ignoreExportsUsedInFile": true,
   "rules": {

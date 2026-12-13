@@ -31,7 +31,7 @@ A maior parte da confiança vem de **testes de integração**; unitários só pa
 
 - **Docker precisa estar rodando** para `pnpm test`, o pre-push e o CI. Ciclo rápido sem Docker:
   `pnpm --filter @myrooms/server test:unit`. Só integração: `test:int`.
-- Harness em `apps/server/src/testing/`: `global-setup.ts` sobe **um** Postgres, **um** Valkey e
+- Harness em `apps/server/test/support/`: `global-setup.ts` sobe **um** Postgres, **um** Valkey e
   **um** SeaweedFS (S3 real) por execução (mesmas imagens do `infra/docker-compose.yml`) e aplica as
   migrations a um banco-modelo; `startTestStorage()` cria um bucket por arquivo de teste;
   `startTestApp()` clona o modelo (banco isolado por arquivo, rodando em paralelo) e devolve
@@ -40,7 +40,7 @@ A maior parte da confiança vem de **testes de integração**; unitários só pa
   Todo o resto é real. Não substitua o banco por um store em memória em teste novo de server.
 - **Armadilha:** o Better Auth desliga a checagem de origem/CSRF quando detecta ambiente de teste. Por isso `createAuth` fixa `advanced.disableOriginCheck: false`; não remova. Ao testar uma proteção de uma biblioteca, confira que ela não muda de comportamento sob `NODE_ENV=test` e **prove o teste por mutação** (quebre a regra de propósito e veja-o falhar).
 - Cada teste de integração cria os próprios dados e **não depende de ordem** nem de outro arquivo.
-- WebSocket: `t.listen()` abre uma porta livre; use `openSocket()` (`src/testing/ws-client.ts`), que já espera o registro no servidor. **`settle()`** (ping/pong) é a barreira: o servidor responde em ordem, então depois dele tudo o que foi enviado antes chegou, e dá para afirmar que **não** veio evento sem `sleep`.
+- WebSocket: `t.listen()` abre uma porta livre; use `openSocket()` (`test/support/ws-client.ts`), que já espera o registro no servidor. **`settle()`** (ping/pong) é a barreira: o servidor responde em ordem, então depois dele tudo o que foi enviado antes chegou, e dá para afirmar que **não** veio evento sem `sleep`.
 - Testes de PBKDF2/cofre usam o custo real (o servidor recusa menos); o `crypto-core` pode receber
   iterações menores por parâmetro, **nunca** reduza o default de produção.
 
@@ -59,7 +59,7 @@ A maior parte da confiança vem de **testes de integração**; unitários só pa
 
 ## Convenções
 
-- Arquivos `*.spec.ts` / `*.int.spec.ts` / `*.spec.tsx` **ao lado** do código testado.
+- Arquivos `*.spec.ts` / `*.int.spec.ts` / `*.spec.tsx` em **`test/`**, na raiz do pacote, espelhando `src/` (nunca misturados ao código de produção).
 - Teste comportamento observável (status, corpo, linha no banco, evento), não implementação. Nomes
   em português: `it('bloqueia e-mail fora da allowlist')`.
 - Sem `test.only`/`describe.only` commitados. Sem `sleep` fixo: use `expect.poll` ou eventos.
