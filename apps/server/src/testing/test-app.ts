@@ -15,6 +15,8 @@ import { TEMPLATE_DB, withDatabase } from './global-setup';
 export interface TestUser {
   id: string;
   email: string;
+  /** Nome mostrado (a sessão real o traz; só quem precisa dele no teste o informa). */
+  name?: string;
   role: 'user' | 'admin';
   banned?: boolean;
 }

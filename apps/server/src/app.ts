@@ -11,6 +11,7 @@ import {
   createAuth,
   desktopSignInRoutes,
 } from './features/auth/index';
+import { callsRoutes, createCallsService, createLiveKitAdmin } from './features/calls/index';
 import {
   createFriendsService,
   createPresenceService,
@@ -197,7 +198,24 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
     kv,
   });
 
-  // Próxima feature (roadmap): calls.
+  await app.register(callsRoutes, {
+    prefix: '/api/calls',
+    resolveSession: sessions,
+    service: createCallsService({
+      rooms: roomsStore,
+      friendIds: (userId) => friendsStore.acceptedFriendIds(userId),
+      livekit: createLiveKitAdmin({
+        url: env.LIVEKIT_URL,
+        apiKey: env.LIVEKIT_API_KEY,
+        apiSecret: env.LIVEKIT_API_SECRET,
+      }),
+      url: env.LIVEKIT_PUBLIC_URL ?? env.LIVEKIT_URL,
+      apiKey: env.LIVEKIT_API_KEY,
+      apiSecret: env.LIVEKIT_API_SECRET,
+      ttlSeconds: env.CALL_TOKEN_TTL_SECONDS,
+    }),
+    kv,
+  });
 
   return app;
 }
