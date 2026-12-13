@@ -1,7 +1,7 @@
-import type { TransportEvent } from '@myrooms/client-core';
 import { describe, expect, it, vi } from 'vitest';
-import { createLiveKitTransport } from './livekit-transport';
+import type { TransportEvent } from './call-transport';
 import type { RoomPort, RoomSignal } from './room-port';
+import { createRoomTransport } from './room-transport';
 
 /** Spec `chamadas.md`, itens 34, 35, 41 a 46, 58 e 59: o adaptador sobre uma sala falsa. */
 function fakeRoom(
@@ -72,7 +72,7 @@ function setup(over: NonNullable<Parameters<typeof fakeRoom>[1]> & { pick?: stri
       return Promise.resolve();
     }),
   };
-  const transport = createLiveKitTransport(createRoom, screen);
+  const transport = createRoomTransport(createRoom, screen);
   const events: TransportEvent[] = [];
   const off = transport.subscribe((e) => events.push(e));
   return { transport, room, createRoom, events, off, screen };
@@ -230,6 +230,18 @@ describe('disconnect (47, 69)', () => {
     const t = setup();
 
     await expect(t.transport.disconnect()).resolves.toBeUndefined();
+  });
+});
+
+describe('sem seletor de tela (iOS)', () => {
+  it('75. não compartilha tela: screenSupported false e startScreen devolve erro sem tocar na sala', async () => {
+    const room = fakeRoom(null);
+    const transport = createRoomTransport(() => room);
+    await transport.enableE2ee(newKey());
+
+    expect(transport.screenSupported).toBe(false);
+    expect(await transport.startScreen()).toBe('error');
+    expect(room.startScreen).not.toHaveBeenCalled();
   });
 });
 

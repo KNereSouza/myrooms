@@ -1,4 +1,4 @@
-import type { TransportParticipant } from '@myrooms/client-core';
+import type { TransportParticipant } from './call-transport';
 
 /** O que a sala do LiveKit avisa ao adaptador (já traduzido; o SDK fica atrás da porta). */
 export type RoomSignal =

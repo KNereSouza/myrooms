@@ -24,3 +24,8 @@ export function activeLabel(
     ? `em chamada · ${participantIds.map(nameOf).join(', ')}`
     : null;
 }
+
+/** O aviso de permissão negada: a tela oferece o atalho para os ajustes do sistema (item 70). */
+export function needsSystemSettings(notice: string | null): boolean {
+  return notice?.includes('configurações do sistema') ?? false;
+}

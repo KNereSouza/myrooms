@@ -1,4 +1,5 @@
 import type {
+  CallStoreState,
   ChatState,
   FriendsStoreState,
   PreferencesState,
@@ -13,6 +14,10 @@ export interface AppServices {
   /** Id da pessoa logada (vazio só enquanto a sessão carrega). */
   selfId: string;
   chat: StoreApi<ChatState>;
+  /** A chamada em curso (no máximo uma) e quem está em chamada em cada sala. */
+  call: StoreApi<CallStoreState>;
+  /** A câmera de um participante no formato do `VideoTrack`; `undefined` sem vídeo. */
+  videoRef(identity: string): unknown;
   friends: StoreApi<FriendsStoreState>;
   sessions: StoreApi<SessionsState>;
   preferences: StoreApi<PreferencesState>;

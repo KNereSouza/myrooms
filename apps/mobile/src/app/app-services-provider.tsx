@@ -1,6 +1,8 @@
 import {
   changeVaultFlow,
   createAccountApi,
+  createCallStore,
+  createCallsApi,
   createChatStore,
   createFriendsApi,
   createFriendsStore,
@@ -23,6 +25,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Appearance, AppState, View } from 'react-native';
 import { useStore } from 'zustand';
 import { useSignOut } from '../features/auth/index';
+import { createMobileCall } from '../features/media-call/index';
 import { API_URL } from '../shared/api/config';
 import { authClient, fetchMe } from '../shared/api/index';
 import { type AppServices, ServicesContext } from '../shared/services/index';
@@ -48,20 +51,35 @@ interface SelfRef {
 type Sender = (event: ClientWsEvent) => boolean;
 
 function createStores(self: SelfRef, send: Sender) {
+  const chat = createChatStore({
+    api: createRoomsApi(api),
+    storage: createStorageApi(api),
+    send,
+    self: () => {
+      const me = self.current;
+      const privateKey = useCryptoSession.getState().privateKey;
+      return me?.publicKey && privateKey
+        ? { id: me.id, publicKey: me.publicKey, privateKey }
+        : null;
+    },
+  });
+  const mobileCall = createMobileCall();
+  const call = createCallStore({
+    api: createCallsApi(api),
+    transport: mobileCall.transport,
+    keys: {
+      callKey: (roomId) => chat.getState().callKey(roomId),
+      refreshRoom: (roomId) => chat.getState().refreshRoom(roomId),
+    },
+    selfId: () => self.current?.id ?? null,
+    name: (roomId, userId) =>
+      chat.getState().views[roomId]?.detail?.members.find((m) => m.id === userId)?.name ?? 'alguém',
+  });
   return {
     friends: createFriendsStore(createFriendsApi(api)),
-    chat: createChatStore({
-      api: createRoomsApi(api),
-      storage: createStorageApi(api),
-      send,
-      self: () => {
-        const me = self.current;
-        const privateKey = useCryptoSession.getState().privateKey;
-        return me?.publicKey && privateKey
-          ? { id: me.id, publicKey: me.publicKey, privateKey }
-          : null;
-      },
-    }),
+    chat,
+    call,
+    videoRef: mobileCall.videoRef,
     sessions: createSessionsStore(createAccountApi(api)),
     preferences: createPreferencesStore(AsyncStorage),
   };
@@ -96,10 +114,14 @@ export function AppServicesProvider({ children }: { children: ReactNode }) {
       onEvent: (event) => {
         state.handleEvent(event);
         void stores.chat.getState().handleEvent(event);
+        stores.call.getState().handleEvent(event);
       },
       onConnection: (up) => {
         state.setConnected(up);
         stores.chat.getState().setConnected(up);
+        if (up) {
+          void stores.call.getState().loadActive();
+        }
       },
       // Sessão encerrada em outro aparelho (ou conta banida): vai ao login, sem reconectar.
       onEnded: () => void signOut(),
@@ -125,6 +147,7 @@ export function AppServicesProvider({ children }: { children: ReactNode }) {
         idle.activity();
         void stores.friends.getState().load();
         void stores.chat.getState().loadRooms();
+        void stores.call.getState().loadActive();
       } else {
         idle.stop();
         realtime.stop();
@@ -139,8 +162,14 @@ export function AppServicesProvider({ children }: { children: ReactNode }) {
     };
   }, [stores, realtime, idle]);
 
-  // Sair (ou bloquear): as RoomKeys e o texto decifrado saem da memória.
-  useEffect(() => () => stores.chat.getState().lock(), [stores]);
+  // Sair (ou bloquear): as RoomKeys, o texto decifrado e a chamada (com a chave dela) saem da memória.
+  useEffect(
+    () => () => {
+      stores.call.getState().lock();
+      stores.chat.getState().lock();
+    },
+    [stores],
+  );
 
   useEffect(() => {
     idle.setMinutes(prefs.autoAwayMinutes);

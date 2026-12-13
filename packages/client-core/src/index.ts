@@ -23,7 +23,7 @@ export type {
   TransportEvent,
   TransportParticipant,
 } from './call-transport';
-export { activeLabel, participantStatus } from './call-view';
+export { activeLabel, needsSystemSettings, participantStatus } from './call-view';
 export {
   type CallsApi,
   type CallsApiOptions,
@@ -90,7 +90,9 @@ export {
   sendErrorMessage,
   storageErrorMessage,
 } from './room-errors';
+export type { RoomPort, RoomSignal, ScreenStart } from './room-port';
 export { roomTitle, typingLabel, UNNAMED_ROOM } from './room-title';
+export { createRoomTransport, type ScreenSelector } from './room-transport';
 export { createRoomsApi, type RoomsApi, type RoomsApiOptions } from './rooms-api';
 export { type AccountApi, createSessionsStore, type SessionsState } from './sessions-store';
 export { createStorageApi, type StorageApiOptions } from './storage-api';
