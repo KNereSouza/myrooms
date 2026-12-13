@@ -88,8 +88,9 @@ pnpm --filter @myrooms/mobile build:android
 adb install -r apps/mobile/android/app/build/outputs/apk/release/app-release.apk
 ```
 
-No emulador, o `pnpm app android` roda `adb reverse tcp:3000 tcp:3000`: o `localhost:3000` do emulador
-aponta para o Mac (API e retorno do OAuth). Rodando à mão, faça o mesmo antes de abrir o app.
+No emulador, o `pnpm app android` roda `adb reverse` das portas 3000 (API e retorno do OAuth) e 8333
+(S3: o servidor assina as URLs de anexo com `localhost:8333`, e o app envia e baixa direto do bucket);
+no modo `dev` também a 8081 (Metro). Rodando à mão, faça o mesmo antes de abrir o app.
 
 iOS de release para o simulador (requer Xcode e CocoaPods: `brew install cocoapods`):
 

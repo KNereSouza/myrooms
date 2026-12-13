@@ -260,6 +260,12 @@ function startAndroidEmulator() {
 }
 
 /** Espera o dispositivo terminar de iniciar e liga `localhost:porta` do aparelho ao Mac. */
+/**
+ * Portas do Mac que o app precisa alcançar por `localhost`: a API e o armazenamento S3 (o servidor
+ * assina as URLs de anexo com `S3_ENDPOINT`, `localhost:8333`, e o upload/download vai direto ao bucket).
+ */
+const ANDROID_PORTS = [3000, 8333];
+
 async function waitAndroid(a, ports) {
   step('Aguardando o dispositivo');
   run(a.adb, ['wait-for-device'], { env: a.env });
@@ -270,7 +276,7 @@ async function waitAndroid(a, ports) {
     await sleep(2000);
   }
   ok('pronto');
-  // localhost:<porta> dentro do emulador → localhost:<porta> do Mac (API, retorno do OAuth, Metro).
+  // localhost:<porta> dentro do aparelho → localhost:<porta> do Mac (API, retorno do OAuth, S3, Metro).
   for (const port of ports) {
     capture(a.adb, ['reverse', `tcp:${port}`, `tcp:${port}`], { env: a.env });
   }
@@ -293,7 +299,7 @@ async function android({ build }) {
     fail('Nenhum APK encontrado. Rode sem --no-build.');
   }
 
-  await waitAndroid(a, [3000]);
+  await waitAndroid(a, ANDROID_PORTS);
 
   step('Instalando e abrindo');
   run(a.adb, ['install', '-r', apk], { env: a.env });
@@ -413,7 +419,7 @@ async function devIos({ build }) {
 async function devAndroid({ build }) {
   const a = startAndroidEmulator();
   await prepareServer();
-  await waitAndroid(a, [3000, 8081]);
+  await waitAndroid(a, [...ANDROID_PORTS, 8081]);
   step('Metro + app Android (Fast Refresh) — Ctrl+C para parar');
   const args = build ? ['expo', 'run:android'] : ['expo', 'start', '--dev-client', '--android'];
   run('pnpm', ['--filter', '@myrooms/mobile', 'exec', ...args], { env: { ...EXPO_ENV, ...a.env } });
