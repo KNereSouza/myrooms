@@ -1,4 +1,5 @@
 import {
+  type CallEndReason,
   changeMembersInputSchema,
   createRoomInputSchema,
   keyVersionSchema,
@@ -22,6 +23,8 @@ export interface RoomsServiceDeps {
   friendIds: (userId: string) => Promise<string[]>;
   /** Apaga os anexos da sala excluída (nunca lança: o que sobrar a varredura limpa). */
   purgeFiles: (roomId: string) => Promise<void>;
+  /** Encerra a chamada da sala, se houver (nunca lança). `memberIds` são todos que devem ser avisados. */
+  endCall: (roomId: string, memberIds: string[], reason: CallEndReason) => Promise<void>;
 }
 
 const notFound = () => new HttpError(404, 'NOT_FOUND', 'sala não encontrada');
@@ -74,7 +77,7 @@ export const dmPairKey = (a: string, b: string) => (a < b ? `${a}:${b}` : `${b}:
  * dos envelopes; o conteúdo deles é opaco (a RoomKey só existe nos clientes).
  */
 export function createRoomsService(deps: RoomsServiceDeps) {
-  const { store, notify, friendIds, purgeFiles } = deps;
+  const { store, notify, friendIds, purgeFiles, endCall } = deps;
 
   const detail = async (roomId: string, userId: string): Promise<RoomDetail> => {
     const found = await store.detailFor(roomId, userId);
@@ -194,6 +197,7 @@ export function createRoomsService(deps: RoomsServiceDeps) {
       if (!advances || !(await store.changeMembers(room.id, room.keyVersion, data.members))) {
         throw conflict(await currentVersion(room.id, actorId, room.keyVersion));
       }
+      await endCall(room.id, [...new Set([...memberIds, ...next])], 'key_rotated');
       announce(actorId, { ...room, keyVersion: data.keyVersion }, memberIds, next);
     },
 
@@ -202,6 +206,7 @@ export function createRoomsService(deps: RoomsServiceDeps) {
       const { room, memberIds } = await loadManaged(actorId, rawId);
       await store.deleteRoom(room.id);
       await purgeFiles(room.id);
+      await endCall(room.id, memberIds, 'room_deleted');
       for (const userId of memberIds) {
         notify(userId, { type: 'room.removed', roomId: room.id });
       }

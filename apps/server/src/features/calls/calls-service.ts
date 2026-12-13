@@ -5,6 +5,8 @@ import { HttpError } from '../../shared/http/index';
 /** O que o serviço precisa do LiveKit: garantir que a sala existe. A rede fica atrás desta porta. */
 export interface CallsLiveKit {
   ensureRoom(name: string): Promise<void>;
+  /** Encerra a sala e derruba quem está nela; sala que já não existe conta como encerrada. */
+  endRoom(name: string): Promise<void>;
 }
 
 export interface CallsServiceDeps {
