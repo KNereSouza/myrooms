@@ -1,8 +1,4 @@
-import {
-  CALL_TOKEN_TTL_DEFAULT_SECONDS,
-  type CallToken,
-  callTokenInputSchema,
-} from '@myrooms/shared-types';
+import { type CallToken, callTokenInputSchema } from '@myrooms/shared-types';
 import { AccessToken } from 'livekit-server-sdk';
 import { HttpError } from '../../shared/http/index';
 
@@ -25,7 +21,7 @@ export interface CallsServiceDeps {
   url: string;
   apiKey: string;
   apiSecret: string;
-  ttlSeconds?: number;
+  ttlSeconds: number;
   now?: () => Date;
 }
 
@@ -55,7 +51,7 @@ function onlyRoomIdIsMalformed(raw: unknown): boolean {
  */
 export function createCallsService(deps: CallsServiceDeps) {
   const { rooms, friendIds, livekit, url, apiKey, apiSecret } = deps;
-  const ttl = deps.ttlSeconds ?? CALL_TOKEN_TTL_DEFAULT_SECONDS;
+  const ttl = deps.ttlSeconds;
   const now = deps.now ?? (() => new Date());
 
   /** Membro, amizade (DM) e versão atual da chave, nesta ordem; qualquer falha é um erro HTTP. */
