@@ -6,6 +6,13 @@ import type {
 } from '@myrooms/client-core';
 import type { RoomPort } from './room-port';
 
+/** O seletor de tela do app e o aviso ao main da fonte escolhida (`setDisplayMediaRequestHandler`). */
+export interface ScreenSelector {
+  /** Abre o seletor; `null` = a pessoa cancelou. */
+  pick(): Promise<string | null>;
+  select(sourceId: string, withSystemAudio: boolean): Promise<void>;
+}
+
 /** O navegador recusou o acesso (a pessoa ou o sistema negou)? */
 function isDenied(error: unknown): boolean {
   return (
@@ -19,7 +26,10 @@ function isDenied(error: unknown): boolean {
  * chamada. A chave da chamada é **copiada** para a sala e a cópia é zerada assim que o E2EE fica
  * ligado; sem E2EE ligado, não conecta.
  */
-export function createLiveKitTransport(createRoom: () => RoomPort): CallTransport {
+export function createLiveKitTransport(
+  createRoom: () => RoomPort,
+  screen: ScreenSelector,
+): CallTransport {
   const listeners = new Set<(event: TransportEvent) => void>();
   let room: RoomPort | null = null;
   let unsubscribeRoom: (() => void) | null = null;
@@ -61,9 +71,18 @@ export function createLiveKitTransport(createRoom: () => RoomPort): CallTranspor
     }
   };
 
+  /** Escolhe a fonte, avisa o main (pedindo o áudio do sistema) e captura. */
+  const share = async (current: RoomPort): Promise<ScreenOutcome> => {
+    const sourceId = await screen.pick();
+    if (sourceId === null) {
+      return 'cancelled';
+    }
+    await screen.select(sourceId, true);
+    return current.startScreen();
+  };
+
   return {
-    // A tela entra na fase 9 (seletor de fontes, áudio do sistema sem eco).
-    screenSupported: false,
+    screenSupported: true,
 
     async enableE2ee(key) {
       const copy = new Uint8Array(key).buffer;
@@ -92,8 +111,20 @@ export function createLiveKitTransport(createRoom: () => RoomPort): CallTranspor
 
     setMicrophone: (on) => media((r) => r.setMicrophone(on)),
     setCamera: (on) => media((r) => r.setCamera(on)),
-    startScreen: (): Promise<ScreenOutcome> => Promise.resolve('error'),
-    stopScreen: () => Promise.resolve(),
+    async startScreen() {
+      if (!room) {
+        return 'error';
+      }
+      try {
+        return await share(room);
+      } catch (error) {
+        return isDenied(error) ? 'denied' : 'error';
+      }
+    },
+
+    async stopScreen() {
+      await room?.stopScreen();
+    },
 
     async disconnect() {
       const current = room;

@@ -1,8 +1,16 @@
 /** Como terminou um pedido de mídia (microfone, câmera): `denied` = a pessoa ou o sistema negou. */
 export type MediaOutcome = 'ok' | 'denied' | 'error';
 
-/** `cancelled` = a pessoa fechou o seletor de tela; não é erro. */
-export type ScreenOutcome = MediaOutcome | 'cancelled';
+/**
+ * `cancelled` = a pessoa fechou o seletor de tela; não é erro. As duas últimas são compartilhamento
+ * que **começou** só com vídeo: `ok-without-system-audio` (o aparelho não captura o áudio do
+ * sistema) e `ok-audio-unconfirmed` (não deu para separar a voz da chamada; falha fechada).
+ */
+export type ScreenOutcome =
+  | MediaOutcome
+  | 'cancelled'
+  | 'ok-without-system-audio'
+  | 'ok-audio-unconfirmed';
 
 /** Um participante como o transporte o vê (a pessoa que eu sou também aparece na lista). */
 export interface TransportParticipant {
