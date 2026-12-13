@@ -1,8 +1,8 @@
 import { desktopCapturer, ipcMain, session } from 'electron';
 import { z } from 'zod';
-import { type CaptureSource, IPC } from './bridge-types';
+import { type CaptureSource, IPC } from '../bridge-types';
+import { assertTrustedSender } from '../security/security';
 import { createScreenSelection, grantFor } from './display-media';
-import { assertTrustedSender } from './security';
 
 const getSourcesSchema = z.object({
   types: z.array(z.enum(['screen', 'window'])).min(1),

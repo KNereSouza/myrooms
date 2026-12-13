@@ -5,10 +5,10 @@ import {
   uploadKeysInputSchema,
 } from '@myrooms/shared-types';
 import { ipcMain } from 'electron';
-import { authClient } from './auth';
-import { type ApiResult, IPC } from './bridge-types';
-import { mainEnv } from './env';
-import { assertTrustedSender } from './security';
+import { authClient } from '../auth/auth';
+import { type ApiResult, IPC } from '../bridge-types';
+import { mainEnv } from '../env';
+import { assertTrustedSender } from '../security/security';
 
 async function usersRequest(path: string, init: RequestInit = {}): Promise<Response> {
   return await fetch(`${mainEnv.VITE_API_URL}/api/users${path}`, {

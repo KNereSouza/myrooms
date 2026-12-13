@@ -1,9 +1,9 @@
 import { createCallsApi } from '@myrooms/client-core';
 import { ipcMain } from 'electron';
-import { authClient } from './auth';
-import { IPC } from './bridge-types';
-import { mainEnv } from './env';
-import { assertTrustedSender } from './security';
+import { authClient } from '../auth/auth';
+import { IPC } from '../bridge-types';
+import { mainEnv } from '../env';
+import { assertTrustedSender } from '../security/security';
 
 /**
  * IPC das chamadas: o cookie da sessão fica no main, então o pedido do token e a lista de quem está

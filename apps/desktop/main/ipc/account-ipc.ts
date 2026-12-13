@@ -1,9 +1,9 @@
 import { createAccountApi } from '@myrooms/client-core';
 import { ipcMain, powerMonitor } from 'electron';
-import { authClient } from './auth';
-import { IPC } from './bridge-types';
-import { mainEnv } from './env';
-import { assertTrustedSender } from './security';
+import { authClient } from '../auth/auth';
+import { IPC } from '../bridge-types';
+import { mainEnv } from '../env';
+import { assertTrustedSender } from '../security/security';
 
 /**
  * IPC de `/api/account/*` (sessões) e da troca do cofre, mais o tempo ocioso do sistema. O cookie

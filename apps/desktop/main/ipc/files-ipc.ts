@@ -2,12 +2,12 @@ import { writeFile } from 'node:fs/promises';
 import { createStorageApi } from '@myrooms/client-core';
 import type { PresignedUrl, PresignInput } from '@myrooms/shared-types';
 import { app, BrowserWindow, dialog, ipcMain } from 'electron';
-import { authClient } from './auth';
-import { IPC } from './bridge-types';
-import { mainEnv } from './env';
-import { saveFile } from './save-file';
-import { assertTrustedSender } from './security';
-import { guardStorage } from './storage-guard';
+import { authClient } from '../auth/auth';
+import { IPC } from '../bridge-types';
+import { mainEnv } from '../env';
+import { saveFile } from '../files/save-file';
+import { assertTrustedSender } from '../security/security';
+import { guardStorage } from '../security/storage-guard';
 
 /**
  * IPC dos anexos. O cookie e o tráfego com o bucket ficam no main (sem CORS, e o renderer nunca

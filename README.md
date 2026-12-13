@@ -1,156 +1,132 @@
 # myrooms
 
-Plataforma privada de comunicação em tempo real — voz, vídeo, screen share 1080p60 com áudio do
-sistema e chat — para Desktop e Mobile, com **Allowlist** e **criptografia ponta a ponta (Zero-Knowledge)**.
+Plataforma **privada** de comunicação em tempo real — chat, voz, vídeo e compartilhamento de tela
+(1080p60) — para **Desktop** e **Mobile**, com acesso por **allowlist** e **criptografia de ponta a
+ponta zero-knowledge**: o servidor nunca vê mensagens, anexos, mídia das chamadas nem chaves.
 
-## Stack
+> **Estado:** a v0.1 está funcionalmente completa (acesso, amigos e presença, salas e chat com anexos,
+> chamadas). Falta o release: servidor em produção, assinatura dos binários e a tag `v0.1.0`
+> ([plano de releases](.agents/specs/releases.md)).
 
-| Camada    | Tecnologia                                                                     |
-| --------- | ------------------------------------------------------------------------------ |
-| Monorepo  | pnpm workspaces · Turborepo · TypeScript strict · Biome · Vitest · Lefthook    |
-| Server    | Fastify · Better Auth (Google/GitHub + admin) · Drizzle/PostgreSQL 19 · Valkey 9.2 · LiveKit SDK · S3 SDK · Zod · pino |
-| Desktop   | Electron · React · Vite · Tailwind · livekit-client · Zustand                  |
-| Mobile    | Expo (dev-client / Prebuild) · @livekit/react-native · react-native-quick-crypto · Zustand |
-| Admin     | React · Vite · Tailwind · Better Auth client                                   |
-| Infra     | Docker Compose: Postgres 19, Valkey 9.2, LiveKit Server, SeaweedFS             |
+## O que tem
+
+| Área | O que faz |
+| ---- | --------- |
+| **Acesso** | Entrada só para e-mails da allowlist (admin web); login Google/GitHub; frase-senha que protege as chaves no cliente |
+| **Amigos e presença** | Pedidos por e-mail, online/ausente/offline em tempo real |
+| **Salas e chat** | DMs e grupos, mensagens cifradas, anexos de até 100 MiB cifrados e enviados direto ao bucket |
+| **Chamadas** | Voz, vídeo e tela com E2EE; tela própria da chamada, quadros 1:1, controles em ícones; no celular, a tela compartilhada em tela cheia com o aparelho deitado |
+| **Plataformas** | macOS (Electron), Android e iOS (Expo); iOS sem compartilhar tela na v0.1 |
+
+## Como funciona (resumo)
+
+```text
+  Desktop / Mobile ──(HTTPS + WebSocket)──▶ Server (Fastify) ──▶ Postgres · Valkey · S3
+        │                                        │
+        │  cifra no aparelho                     └─ emite token curto do LiveKit e recebe webhook
+        ▼
+   LiveKit (SFU) ◀── só repassa pacotes cifrados
+```
+
+- **Frase-senha → KEK (PBKDF2) → chaves**: a identidade ECDH P-256 e as chaves das salas ficam cifradas;
+  quem tem só o servidor não lê nada.
+- **RoomKey por versão** (AES-256-GCM): adicionar ou remover alguém gira a chave.
+- **Anexos**: uma chave por arquivo, dentro dos metadados cifrados; o servidor só assina URLs.
+- **Chamadas**: a chave de mídia é derivada da RoomKey (HKDF); o LiveKit só vê quadros cifrados.
+
+Detalhes: [`security-e2ee.md`](.agents/rules/security-e2ee.md), [`e2ee-protocol`](.agents/skills/e2ee-protocol/SKILL.md)
+e os [ADRs](.agents/ADR/).
 
 ## Estrutura
 
 ```text
-apps/      server · desktop · mobile · admin
-packages/  shared-types · crypto-core · media-core · design-tokens · ui · ui-native · config
-infra/     docker-compose.yml · livekit.yaml
-scripts/   pnpm app (rodar a stack e os apps) · pnpm icons
-.agents/   regras, skills, specs, ADRs, relatórios e hooks para agentes de código (qualquer harness)
-.config/   configs de ferramentas que aceitam outro lugar (lefthook, knip, dependency-cruiser)
+apps/
+  server/     API Fastify (features: auth, users, friends, rooms, messages, storage, calls, admin, account)
+  desktop/    Electron: main/ (ipc, auth, media, security, files) · renderer/ (React, features por domínio)
+  mobile/     Expo (React Native): src/features por domínio · modules/ (Kotlin do serviço de chamada)
+  admin/      Painel web da allowlist
+packages/
+  shared-types/   schemas Zod e contratos (API, WebSocket)         crypto-core/   cifras (PBKDF2, ECDH, AES-GCM, HKDF)
+  client-core/    lógica dos clientes (stores, APIs, chamadas)     media-core/    presets e opções de captura
+  design-tokens/  cores, texto, ícones da chamada                  ui/ · ui-native/   design system (web e React Native)
+  config/         tsconfig base
+infra/    docker-compose (dev) · livekit.yaml          scripts/   pnpm app · pnpm icons
+docs/     desenvolvimento e builds                     .agents/   regras, specs, ADRs, skills e hooks
 ```
 
-Na raiz ficam só os arquivos que as ferramentas exigem lá (`package.json`, `pnpm-*`, `turbo.json`,
-`biome.json`, `.editorconfig`, `.nvmrc`, `.gitignore`, `.env.example`, `.mcp.json`) e as convenções
-do GitHub e dos agentes (`README.md`, `LICENSE`, `AGENTS.md`).
+Cada feature é isolada: só se importa de outra feature pelo `index.ts` dela, e `packages/*` nunca
+importam `apps/*` (verificado por `pnpm arch`).
 
-## Atalho: `pnpm app`
+## Começando
 
-Um comando para tudo. Ele detecta o JDK, o Android SDK, os emuladores e os simuladores sozinho.
+Pré-requisitos: Node ≥ 24, pnpm ≥ 12, Docker. Para o mobile: Xcode (iOS) e/ou JDK + Android SDK.
 
 ```bash
 pnpm install
-pnpm app            # menu interativo
-pnpm app doctor     # verifica pré-requisitos
-pnpm app up         # infra + migrations + server (:3000) e admin (:5174) em dev
-pnpm app mac        # empacota e abre o app desktop
-pnpm app android    # compila, liga o emulador, instala e abre
-pnpm app ios        # compila, liga o simulador, instala e abre (iPhone Pro mais recente)
-pnpm app ios --device "iPhone 17"   # escolhe o simulador (ou MYROOMS_IOS_DEVICE)
-pnpm app down       # para a infra (mantém os dados)
+cp .env.example .env     # preencha OAuth e INITIAL_ADMIN_EMAIL
+pnpm app doctor          # confere os pré-requisitos
+pnpm app up              # infra + migrations + server (:3000) e admin (:5174)
+pnpm app mac             # empacota e abre o desktop
+pnpm app android         # compila, liga o emulador, instala e abre
+pnpm app ios             # idem, no simulador
+pnpm app dev             # recarga rápida: server + admin + desktop num terminal
+pnpm app dev:android     # mobile com Fast Refresh (ou dev:ios)
+pnpm app down            # para a infra (mantém os dados)
 ```
 
-Use `--no-build` em `mac`/`android`/`ios` para reabrir o último build sem recompilar.
-Um dispositivo por vez: `android` desliga os simuladores iOS e `ios` desliga o emulador Android e o Gradle.
-Os comandos detalhados estão abaixo, caso precise de algo específico.
+`--no-build` reabre o último build sem recompilar (ao adicionar módulo nativo, **não** use).
+Um dispositivo nativo por vez: `android` desliga os simuladores iOS e `ios` desliga o emulador.
 
-Ícones e favicon (`[m]_`) de todos os apps são gerados por `pnpm icons`.
+| Serviço | URL |
+| ------- | --- |
+| API | http://localhost:3000 (`/health`) |
+| Admin | http://localhost:5174 |
+| LiveKit | ws://localhost:7880 |
+| S3 (SeaweedFS) | http://localhost:8333 |
 
-## Começando (passo a passo manual)
-
-Pré-requisitos: Node ≥ 24, pnpm ≥ 12, Docker.
-
-```bash
-pnpm install                                  # deps + git hooks
-cp .env.example .env                          # preencha OAuth e INITIAL_ADMIN_EMAIL
-pnpm infra:up                                 # sobe Postgres, Valkey, LiveKit, SeaweedFS
-pnpm --filter @myrooms/server db:migrate      # aplica migrations
-pnpm dev                                      # server :3000 · desktop · admin :5174
-```
-
-| Serviço         | URL                                   |
-| --------------- | ------------------------------------- |
-| API             | http://localhost:3000 (`/health`)     |
-| Admin           | http://localhost:5174                 |
-| LiveKit         | ws://localhost:7880                   |
-| SeaweedFS S3    | http://localhost:8333 (filer UI: http://localhost:8888) |
-
-Mobile (requer dev build nativo):
-
-```bash
-pnpm --filter @myrooms/mobile prebuild
-pnpm --filter @myrooms/mobile ios       # ou android
-```
-
-Android APK de release (JS embutido, assinado com a chave de debug — serve para testes):
-
-```bash
-# Sem JDK no sistema? Use o que vem com o Android Studio:
-export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-export ANDROID_HOME="$HOME/Library/Android/sdk"
-
-pnpm --filter @myrooms/mobile build:android
-adb install -r apps/mobile/android/app/build/outputs/apk/release/app-release.apk
-```
-
-No emulador, o `pnpm app android` roda `adb reverse` das portas 3000 (API e retorno do OAuth) e 8333
-(S3: o servidor assina as URLs de anexo com `localhost:8333`, e o app envia e baixa direto do bucket);
-no modo `dev` também a 8081 (Metro). Rodando à mão, faça o mesmo antes de abrir o app.
-
-iOS de release para o simulador (requer Xcode e CocoaPods: `brew install cocoapods`):
-
-```bash
-pnpm --filter @myrooms/mobile build:ios
-xcrun simctl boot "iPhone 18 Pro"   # ou outro simulador de `xcrun simctl list devices`
-xcrun simctl install booted apps/mobile/ios/build/Build/Products/Release-iphonesimulator/myrooms.app
-xcrun simctl launch booted dev.myrooms.app
-open /Applications/Xcode.app/Contents/Applications/DeviceHub.app   # janela do simulador (Xcode 27+)
-```
-
-Para rodar num iPhone físico é preciso uma conta Apple Developer (Team) configurada no Xcode.
-
-Desktop macOS (`.dmg` + `.zip` em `apps/desktop/release/`):
-
-```bash
-pnpm --filter @myrooms/desktop package:mac            # Apple Silicon (arm64)
-pnpm --filter @myrooms/desktop package:mac:x64        # Intel
-pnpm --filter @myrooms/desktop package:mac:universal  # binário universal
-```
-
-O build usa assinatura ad-hoc (sem certificado Apple). Na primeira execução, clique com o botão
-direito em **myrooms.app → Abrir**. Para distribuir, configure um certificado Developer ID
-(`CSC_LINK`/`CSC_KEY_PASSWORD`) e a notarização, e remova `identity: "-"` de
-`apps/desktop/electron-builder.yml`. A `VITE_API_URL` é embutida no build a partir do `.env`.
+Subir peça por peça, gerar APK/IPA/`.dmg` e soluções para problemas comuns:
+[`docs/desenvolvimento.md`](docs/desenvolvimento.md).
 
 ## Qualidade
 
 ```bash
-pnpm quality        # tudo abaixo
-pnpm lint           # Biome (regras estritas)
-pnpm typecheck      # TypeScript em todos os workspaces
-pnpm test           # Vitest
-pnpm arch           # fronteiras da arquitetura (dependency-cruiser)
-pnpm knip           # código, exports e dependências mortos
-pnpm test:coverage  # cobertura (crypto-core ≥ 90%)
+pnpm quality         # lint + typecheck + testes + arch + knip (o mesmo do CI)
+pnpm test            # Vitest: unitário e integração (precisa de Docker)
+pnpm test:coverage   # cobertura com piso por pacote (só sobe)
+pnpm --filter @myrooms/ui storybook          # design system web (:6006)
+pnpm --filter @myrooms/ui-native storybook   # design system mobile (:6007)
 ```
 
-Os mesmos portões rodam no `pre-push` e no CI (`.github/workflows/ci.yml`). Agentes de código
-recebem lint + typecheck a cada edição (`.agents/hooks/check-file.sh`). API: [`.agents/specs/api.md`](.agents/specs/api.md).
+Desenvolvimento **test-first**: spec em `.agents/specs/`, teste vermelho, código, refatoração. O server
+usa testes de integração com Postgres e Valkey reais (testcontainers). Os portões rodam no `pre-push`
+e no CI (`quality` e `tests`, obrigatórios na `main`). Regras completas:
+[`testing-workflow.md`](.agents/rules/testing-workflow.md).
 
-Git hooks: `pre-commit` → Biome nos arquivos staged + segredos; `commit-msg` → Conventional Commits; `pre-push` → os portões acima.
+## Contribuindo
 
-## Roadmap e contribuição
+- Uma fase = uma branch `fase-<n>/<assunto>` e um PR para `main`, mesclado por **merge commit** com o CI verde.
+- **Histórico imutável**: sem rebase, cherry-pick, `--amend` ou push forçado; para atualizar a branch,
+  `git merge <base>`.
+- Commits em [Conventional Commits](https://www.conventionalcommits.org/) (verificado por hook).
+- Rota nova ou alterada atualiza [`api.md`](.agents/specs/api.md) no mesmo commit.
 
-O caminho até a v0.1 está em [`.agents/specs/v0.1-roadmap.md`](.agents/specs/v0.1-roadmap.md). Cada fase
-é entregue em branch `fase-<n>/<assunto>` com PR para `main` (**merge commit**, CI verde). O histórico é
-imutável: sem rebase, cherry-pick, amend ou push forçado — branches são atualizadas com `git merge`.
+## Documentação
 
-## Trabalhando com agentes de código
-
-Comece por [`AGENTS.md`](AGENTS.md). Toda a governança fica em [`.agents/`](.agents/README.md) e
-é independente de ferramenta; Claude Code, Codex, Cursor, Gemini CLI e outros leem as mesmas regras e
-podem ligar os mesmos hooks.
+| Para… | Veja |
+| ----- | ---- |
+| Saber o que falta e a ordem | [`v0.1-roadmap.md`](.agents/specs/v0.1-roadmap.md) |
+| Lançar uma versão | [`releases.md`](.agents/specs/releases.md) |
+| Rotas e contratos | [`api.md`](.agents/specs/api.md) |
+| Arquitetura e padrões | [`architecture.md`](.agents/rules/architecture.md), [`coding-standards.md`](.agents/rules/coding-standards.md) |
+| Design system | [`design-system.md`](.agents/rules/design-system.md) |
+| Decisões já tomadas | [`.agents/ADR/`](.agents/ADR/) |
+| Trabalhar com agentes de código | [`AGENTS.md`](AGENTS.md) |
 
 ## Licença
 
 [MIT](LICENSE) — uso livre, inclusive comercial, com manutenção do aviso de copyright.
 
-Os serviços de infraestrutura usados no `docker-compose` são projetos separados, com licenças
-próprias, e não são distribuídos com este código: PostgreSQL (PostgreSQL License), Valkey
-(BSD-3-Clause), LiveKit Server (Apache-2.0) e SeaweedFS (Apache-2.0). O SeaweedFS é o backend S3
-de desenvolvimento/self-hosted e pode ser trocado por R2, AWS S3 ou outro serviço compatível (ADR 003, ADR 004).
+Os serviços de infraestrutura do `docker-compose` são projetos separados, com licenças próprias, e não
+são distribuídos aqui: PostgreSQL (PostgreSQL License), Valkey (BSD-3-Clause), LiveKit Server
+(Apache-2.0) e SeaweedFS (Apache-2.0). O SeaweedFS é o S3 de desenvolvimento e pode ser trocado por R2,
+AWS S3 ou outro compatível (ADR 003 e 004).

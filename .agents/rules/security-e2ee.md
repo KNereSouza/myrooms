@@ -97,7 +97,7 @@ A frase (atual e nova) e as chaves continuam só no cliente.
 
 ## 6. Electron (checklist oficial de segurança)
 
-Implementado em `apps/desktop/main/security.ts` (política pura e testada em `security-policy.ts`):
+Implementado em `apps/desktop/main/security/security.ts` (política pura e testada em `security-policy.ts`):
 
 - `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, `webSecurity: true`, CSP no `index.html`.
 - **Navegação restrita** (`will-navigate`): só o app, a API e os provedores OAuth. `<webview>` bloqueado.

@@ -1,10 +1,10 @@
 import { createFriendsApi } from '@myrooms/client-core';
 import type { RespondFriendRequestInput } from '@myrooms/shared-types';
 import { ipcMain } from 'electron';
-import { authClient } from './auth';
-import { IPC } from './bridge-types';
-import { mainEnv } from './env';
-import { assertTrustedSender } from './security';
+import { authClient } from '../auth/auth';
+import { IPC } from '../bridge-types';
+import { mainEnv } from '../env';
+import { assertTrustedSender } from '../security/security';
 
 /**
  * IPC de `/api/friends/*`. O cookie fica no main; a validação de entrada e saída e a chamada HTTP

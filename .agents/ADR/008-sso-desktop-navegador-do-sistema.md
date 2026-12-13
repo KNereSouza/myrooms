@@ -45,7 +45,7 @@ resolve isso: interceptar o deep link não basta sem o `code_verifier`.
 - ⚠️ O bundle do main e do preload passa a incluir `better-auth` (dependências ficam em
   `devDependencies` de propósito: o app empacotado não leva `node_modules`).
 - ⚠️ Os tipos do plugin não passam em `exactOptionalPropertyTypes`; há um cast isolado em
-  `apps/desktop/main/auth.ts`.
+  `apps/desktop/main/auth/auth.ts`.
 - ⚠️ **Fuse `GrantFileProtocolExtraPrivileges` ligado.** Com ele desligado, o Electron não abre o
   `index.html` do asar por `file://` (tela preta, `ERR_FILE_NOT_FOUND`); o app empacotado nunca
   tinha carregado a interface. Mitigações: só o renderer empacotado usa `file://`, a CSP não libera

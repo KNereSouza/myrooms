@@ -21,6 +21,7 @@ Desktop e Mobile, com **Allowlist** + **E2EE Zero-Knowledge**. Especificação: 
 | Antes de concluir                    | [`.agents/rules/testing-workflow.md`](.agents/rules/testing-workflow.md)     |
 | Rotas e contratos da API             | [`.agents/specs/api.md`](.agents/specs/api.md)                               |
 | O que fazer a seguir                 | [`.agents/specs/v0.1-roadmap.md`](.agents/specs/v0.1-roadmap.md)             |
+| Lançar uma versão                    | [`.agents/specs/releases.md`](.agents/specs/releases.md)                     |
 | Decisões já tomadas                  | [`.agents/ADR/`](.agents/ADR/)                                               |
 
 ## Skills (procedimentos passo a passo)

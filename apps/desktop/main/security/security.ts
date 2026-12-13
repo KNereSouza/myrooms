@@ -1,5 +1,5 @@
 import { app, type IpcMainInvokeEvent, session, shell } from 'electron';
-import { mainEnv } from './env';
+import { mainEnv } from '../env';
 import {
   isAllowedNavigation,
   isAllowedPermission,

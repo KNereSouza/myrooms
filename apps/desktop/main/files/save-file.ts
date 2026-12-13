@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { safeFileName } from '@myrooms/client-core';
-import type { SaveResult } from './bridge-types';
+import type { SaveResult } from '../bridge-types';
 
 export interface SaveDeps {
   /** Pasta de Downloads: onde o diálogo abre (a pessoa escolhe onde gravar de verdade). */

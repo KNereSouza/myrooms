@@ -1,9 +1,9 @@
 import { electronClient } from '@better-auth/electron/client';
 import { DESKTOP_AUTH } from '@myrooms/shared-types';
 import { type BetterAuthClientPlugin, createAuthClient } from 'better-auth/client';
+import type { SessionUser } from '../bridge-types';
+import { mainEnv } from '../env';
 import { fileStorage } from './auth-storage';
-import type { SessionUser } from './bridge-types';
-import { mainEnv } from './env';
 
 /** Campos do usuário do Better Auth que lemos (o resto, inclusive o cofre, não passa daqui). */
 interface RawUser {

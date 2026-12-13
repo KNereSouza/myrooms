@@ -2,10 +2,10 @@ import { createRealtime, toWebSocketUrl } from '@myrooms/client-core';
 import { clientWsEventSchema, settablePresenceSchema } from '@myrooms/shared-types';
 import { BrowserWindow, ipcMain } from 'electron';
 import WebSocket from 'ws';
-import { authClient } from './auth';
-import { IPC } from './bridge-types';
-import { mainEnv } from './env';
-import { assertTrustedSender } from './security';
+import { authClient } from '../auth/auth';
+import { IPC } from '../bridge-types';
+import { mainEnv } from '../env';
+import { assertTrustedSender } from '../security/security';
 
 const broadcast = (channel: string, payload: unknown) => {
   for (const win of BrowserWindow.getAllWindows()) {
