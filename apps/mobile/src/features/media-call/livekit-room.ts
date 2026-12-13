@@ -133,7 +133,13 @@ export function createMobileRoom(): MobileRoom {
           send({ type: 'screen-ended' });
         }
       });
-      room.on(RoomEvent.EncryptionError, (_error, who) => {
+      room.on(RoomEvent.EncryptionError, (error, who) => {
+        // Diagnóstico: quem não decifrou, e por quê (chave ausente, inválida ou erro interno).
+        console.warn(
+          `[e2ee celular] erro de cifra de ${who?.identity ?? 'ninguém'} (${
+            who?.identity === room.localParticipant.identity ? 'eu' : 'outro'
+          }): ${error.message} (motivo ${String((error as { reason?: unknown }).reason)})`,
+        );
         if (who) {
           keyless.add(who.identity);
           refresh();

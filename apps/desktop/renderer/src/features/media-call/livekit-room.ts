@@ -164,7 +164,13 @@ export function createLiveKitRoom(): LiveKitRoom {
       room.on(RoomEvent.Disconnected, (reason) =>
         send({ type: 'disconnected', reason: disconnectReason(reason) }),
       );
-      room.on(RoomEvent.EncryptionError, (_error, who) => {
+      room.on(RoomEvent.EncryptionError, (error, who) => {
+        // Diagnóstico: quem não decifrou, e por quê (chave ausente, inválida ou erro interno).
+        console.warn(
+          `[e2ee desktop] erro de cifra de ${who?.identity ?? 'ninguém'} (${
+            who?.identity === room.localParticipant.identity ? 'eu' : 'outro'
+          }): ${error.message} (motivo ${String((error as { reason?: unknown }).reason)})`,
+        );
         if (who) {
           keyless.add(who.identity);
           refresh();
