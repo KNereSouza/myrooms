@@ -21,6 +21,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useStore } from 'zustand';
 import { useServices } from '../../shared/services/index';
+import { CallPanel } from '../media-call/index';
 
 /** Uma conversa aberta (`/salas/:roomId`): abre a sala ao entrar e a solta ao sair. */
 export function ChatScreen() {
@@ -81,6 +82,7 @@ export function ChatScreen() {
 
   return (
     <>
+      {view.load === 'ready' ? <CallPanel roomId={roomId} /> : null}
       <ChatPanel
         title={detail ? roomTitle(detail, selfId) : 'sala'}
         subtitle={detail ? chatSubtitle(detail, selfId, presenceOf) : undefined}

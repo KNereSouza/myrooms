@@ -1,5 +1,6 @@
 import {
   changeVaultFlow,
+  createCallStore,
   createChatStore,
   createFriendsStore,
   createIdlePresence,
@@ -11,6 +12,7 @@ import type { OwnPresence } from '@myrooms/ui';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { useSignOut } from '../features/auth/index';
+import { createDesktopCall } from '../features/media-call/index';
 import { fetchMe, useSession } from '../shared/api/index';
 import { type AppServices, ServicesContext } from '../shared/services/index';
 import { useCryptoSession } from '../shared/store/index';
@@ -24,20 +26,35 @@ interface SelfRef {
 }
 
 function createStores(self: SelfRef) {
+  const chat = createChatStore({
+    api: window.myrooms.rooms,
+    send: (event) => window.myrooms.realtime.send(event),
+    storage: window.myrooms.storage,
+    self: () => {
+      const me = self.current;
+      const privateKey = useCryptoSession.getState().privateKey;
+      return me?.publicKey && privateKey
+        ? { id: me.id, publicKey: me.publicKey, privateKey }
+        : null;
+    },
+  });
+  const desktopCall = createDesktopCall();
+  const call = createCallStore({
+    api: window.myrooms.calls,
+    transport: desktopCall.transport,
+    keys: {
+      callKey: (roomId) => chat.getState().callKey(roomId),
+      refreshRoom: (roomId) => chat.getState().refreshRoom(roomId),
+    },
+    selfId: () => self.current?.id ?? null,
+    name: (roomId, userId) =>
+      chat.getState().views[roomId]?.detail?.members.find((m) => m.id === userId)?.name ?? 'alguém',
+  });
   return {
     friends: createFriendsStore(window.myrooms.friends),
-    chat: createChatStore({
-      api: window.myrooms.rooms,
-      send: (event) => window.myrooms.realtime.send(event),
-      storage: window.myrooms.storage,
-      self: () => {
-        const me = self.current;
-        const privateKey = useCryptoSession.getState().privateKey;
-        return me?.publicKey && privateKey
-          ? { id: me.id, publicKey: me.publicKey, privateKey }
-          : null;
-      },
-    }),
+    chat,
+    call,
+    attachVideo: desktopCall.attachVideo,
     sessions: createSessionsStore(window.myrooms.account),
     preferences: createPreferencesStore(window.localStorage),
   };
@@ -73,19 +90,25 @@ export function AppServicesProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const { handleEvent, setConnected, load } = stores.friends.getState();
     const chat = stores.chat.getState();
+    const call = stores.call.getState();
     const offEvent = window.myrooms.realtime.onEvent((event) => {
       handleEvent(event);
       void chat.handleEvent(event);
+      call.handleEvent(event);
     });
     const offConnection = window.myrooms.realtime.onConnection((up) => {
       setConnected(up);
       chat.setConnected(up);
+      if (up) {
+        void call.loadActive();
+      }
     });
     // Sessão encerrada em outro aparelho (ou conta banida): vai ao login, sem reconectar.
     const offEnded = window.myrooms.realtime.onEnded(() => void signOutRef.current());
     void window.myrooms.realtime.start();
     void load();
     void chat.loadRooms();
+    void call.loadActive();
     void stores.preferences.getState().load();
     return () => {
       offEvent();
@@ -95,8 +118,21 @@ export function AppServicesProvider({ children }: { children: ReactNode }) {
     };
   }, [stores]);
 
-  // Sair (ou bloquear): as RoomKeys e o texto decifrado saem da memória.
-  useEffect(() => () => stores.chat.getState().lock(), [stores]);
+  // Sair (ou bloquear): as RoomKeys, o texto decifrado e a chamada (com a chave dela) saem da memória.
+  useEffect(
+    () => () => {
+      stores.call.getState().lock();
+      stores.chat.getState().lock();
+    },
+    [stores],
+  );
+
+  // Fechar a janela ou sair do app: desconecta e para o microfone, a câmera e a tela (item 69).
+  useEffect(() => {
+    const leave = () => void stores.call.getState().leave();
+    window.addEventListener('pagehide', leave);
+    return () => window.removeEventListener('pagehide', leave);
+  }, [stores]);
 
   useEffect(() => {
     idle.setMinutes(minutes);

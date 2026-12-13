@@ -1,4 +1,4 @@
-import type { ApiResult, RoomsApi, StorageApi } from '@myrooms/client-core';
+import type { ApiResult, CallsApi, RoomsApi, StorageApi } from '@myrooms/client-core';
 
 /** Contrato do IPC bridge exposto em `window.myrooms` pelo preload. */
 export interface CaptureSource {
@@ -77,6 +77,8 @@ export interface MyroomsBridge {
    * rede); o main só aceita URLs que ele mesmo recebeu do `presign`.
    */
   storage: StorageApi;
+  /** `/api/calls/*`: token de entrada e quem está em chamada. Nada de mídia passa pelo main. */
+  calls: CallsApi;
   files: {
     /** Abre o diálogo "salvar como" do sistema e grava onde a pessoa escolher. */
     save(file: { name: string; bytes: Uint8Array<ArrayBuffer> }): Promise<SaveResult>;
@@ -138,6 +140,8 @@ export const IPC = {
   storagePut: 'storage:put',
   storageGet: 'storage:get',
   filesSave: 'files:save',
+  callsToken: 'calls:token',
+  callsActive: 'calls:active',
   realtimeStart: 'realtime:start',
   realtimeStop: 'realtime:stop',
   realtimeSetPresence: 'realtime:set-presence',
