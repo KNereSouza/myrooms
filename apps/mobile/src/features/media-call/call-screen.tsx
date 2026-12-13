@@ -1,8 +1,10 @@
 import { VideoTrack } from '@livekit/react-native';
-import { callTiles, needsSystemSettings } from '@myrooms/client-core';
+import { callTiles, fitSquares, needsSystemSettings } from '@myrooms/client-core';
 import {
   Button,
   CallBar,
+  CallIconButton,
+  CallStatus,
   ParticipantGrid,
   type ParticipantItem,
   SCREEN_GUTTER,
@@ -10,7 +12,7 @@ import {
   TOUCH_TARGET,
 } from '@myrooms/ui-native';
 import type { ComponentProps } from 'react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from 'zustand';
@@ -19,16 +21,20 @@ import { ScreenViewer } from './screen-viewer';
 
 type TrackRef = ComponentProps<typeof VideoTrack>['trackRef'];
 
+const GAP = spacing[3];
+
 /**
- * A tela da chamada no celular (como a do Discord): a grade de quadros ocupa a tela, os controles
- * ficam embaixo e `[conversa]` abre a conversa. A tela compartilhada tem `[assistir]`, que a abre
- * em tela cheia com o telefone deitado.
+ * A tela da chamada no celular (itens 86 a 90): tudo é da chamada. Quadrados 1:1 centralizados; a
+ * tela compartilhada vira o palco, com um ícone que a abre em tela cheia com o telefone deitado.
+ * Controles em ícones embaixo e o balão abre a conversa.
  */
 export function CallScreen({ roomId, onChat }: { roomId: string; onChat: () => void }) {
   const { call, videoRef } = useServices();
   const state = useStore(call);
   const insets = useSafeAreaInsets();
   const [watching, setWatching] = useState<string | null>(null);
+  const [area, setArea] = useState({ width: 0, height: 0 });
+  const stopWatching = useCallback(() => setWatching(null), []);
   const live = state.status === 'connected' || state.status === 'reconnecting';
   const { tiles, featuredKey } = callTiles(state.participants);
 
@@ -40,6 +46,7 @@ export function CallScreen({ roomId, onChat }: { roomId: string; onChat: () => v
       self: tile.self && tile.source === 'camera',
       statusText: tile.statusText,
       speaking: tile.speaking,
+      muted: tile.muted,
       keyless: tile.keyless,
       media: ref ? (
         <VideoTrack
@@ -50,13 +57,12 @@ export function CallScreen({ roomId, onChat }: { roomId: string; onChat: () => v
       ) : undefined,
     };
   });
+  const { side } = fitSquares(items.length, area.width, area.height, GAP);
 
   const watched = watching ? tiles.find((t) => t.key === watching) : undefined;
   const watchedRef = watched ? (videoRef(watched.participantId, 'screen') as TrackRef) : undefined;
   if (watched && watchedRef) {
-    return (
-      <ScreenViewer trackRef={watchedRef} title={watched.name} onClose={() => setWatching(null)} />
-    );
+    return <ScreenViewer trackRef={watchedRef} title={watched.name} onClose={stopWatching} />;
   }
 
   return (
@@ -69,31 +75,26 @@ export function CallScreen({ roomId, onChat }: { roomId: string; onChat: () => v
         paddingBottom: insets.bottom + spacing[3],
       }}
     >
-      <View style={{ flex: 1 }}>
-        {live ? <ParticipantGrid participants={items} featuredId={featuredKey} fill /> : null}
-      </View>
-      {featuredKey && live ? (
-        <Button
-          label="assistir a tela"
-          style={{ minHeight: TOUCH_TARGET, justifyContent: 'center' }}
-          onPress={() => setWatching(featuredKey)}
-        />
-      ) : null}
-      <CallBar
+      <CallStatus
         status={state.status === 'idle' ? 'ended' : state.status}
         message={state.message}
         notice={state.notice}
-        microphone={state.microphone}
-        camera={state.camera}
-        screen={state.screen}
-        screenSupported={state.screenSupported}
-        canRejoin={state.canRejoin}
-        onMicrophone={() => void state.toggleMicrophone()}
-        onCamera={() => void state.toggleCamera()}
-        onScreen={() => void state.toggleScreen()}
-        onLeave={() => void state.leave()}
-        onRejoin={() => void state.join(roomId)}
       />
+      <View style={{ flex: 1 }} onLayout={(e) => setArea(e.nativeEvent.layout)}>
+        {live ? (
+          <ParticipantGrid participants={items} featuredId={featuredKey} tileSize={side} />
+        ) : null}
+        {featuredKey && live ? (
+          <View style={{ position: 'absolute', top: spacing[2], right: spacing[2] }}>
+            <CallIconButton
+              icon="expand"
+              label="tela cheia"
+              hint="assistir a tela compartilhada com o telefone deitado"
+              onPress={() => setWatching(featuredKey)}
+            />
+          </View>
+        ) : null}
+      </View>
       {needsSystemSettings(state.notice) ? (
         <Button
           label="abrir ajustes"
@@ -101,20 +102,21 @@ export function CallScreen({ roomId, onChat }: { roomId: string; onChat: () => v
           onPress={() => void Linking.openSettings()}
         />
       ) : null}
-      <View style={{ flexDirection: 'row', gap: spacing[3] }}>
-        <Button
-          label="conversa"
-          style={{ minHeight: TOUCH_TARGET, justifyContent: 'center' }}
-          onPress={onChat}
-        />
-        {state.status === 'ended' ? (
-          <Button
-            label="fechar"
-            style={{ minHeight: TOUCH_TARGET, justifyContent: 'center' }}
-            onPress={() => state.dismiss()}
-          />
-        ) : null}
-      </View>
+      <CallBar
+        status={state.status === 'idle' ? 'ended' : state.status}
+        microphone={state.microphone}
+        camera={state.camera}
+        screen={state.screen}
+        screenSupported={state.screenSupported}
+        canRejoin={state.canRejoin}
+        onChat={onChat}
+        onMicrophone={() => void state.toggleMicrophone()}
+        onCamera={() => void state.toggleCamera()}
+        onScreen={() => void state.toggleScreen()}
+        onLeave={() => void state.leave()}
+        onRejoin={() => void state.join(roomId)}
+        onClose={() => state.dismiss()}
+      />
     </View>
   );
 }

@@ -27,6 +27,7 @@ export {
   activeLabel,
   type CallTile,
   callTiles,
+  fitSquares,
   needsSystemSettings,
   participantStatus,
 } from './call-view';

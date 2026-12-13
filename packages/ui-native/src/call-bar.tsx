@@ -1,27 +1,44 @@
-import { View } from 'react-native';
+import type { CallIconName } from '@myrooms/design-tokens';
+import { Pressable, View } from 'react-native';
 import { Button } from './button';
-import { type CallBarStatus, type CallControl, callControls, TOUCH_TARGET } from './call-format';
+import {
+  type CallBarStatus,
+  type CallControl,
+  callControls,
+  controlHint,
+  controlLabel,
+  TOUCH_TARGET,
+} from './call-format';
+import { CallIcon } from './call-icon';
 import { TerminalLine } from './terminal-line';
-import { spacing } from './theme';
+import { type Palette, spacing, usePalette } from './theme';
 
 export interface CallBarProps {
   status: CallBarStatus;
-  /** Texto fixo do estado: "reconectando..." ou o motivo do fim da chamada. */
-  message?: string | null | undefined;
-  /** Aviso passageiro (permissão negada, outra chamada em curso). */
-  notice?: string | null | undefined;
   microphone: boolean;
   camera: boolean;
   screen: boolean;
-  /** `false` esconde `[tela]` (o iOS não compartilha tela na v0.1). */
+  /** `false` esconde o botão de tela (o iOS não compartilha tela na v0.1). */
   screenSupported?: boolean | undefined;
   /** No fim da chamada: mostra `[entrar de novo]`. */
   canRejoin?: boolean | undefined;
+  /** O balão da conversa; sem `onChat`, não há balão. */
+  onChat?: (() => void) | undefined;
   onMicrophone: () => void;
   onCamera: () => void;
   onScreen: () => void;
   onLeave: () => void;
   onRejoin: () => void;
+  /** No fim da chamada: `[fechar]`. */
+  onClose?: (() => void) | undefined;
+}
+
+export interface CallStatusProps {
+  status: CallBarStatus;
+  /** Texto fixo do estado: "reconectando..." ou o motivo do fim da chamada. */
+  message?: string | null | undefined;
+  /** Aviso passageiro (permissão negada, outra chamada em curso). */
+  notice?: string | null | undefined;
 }
 
 const STATUS_LINE: Record<Exclude<CallBarStatus, 'ended'>, string> = {
@@ -30,80 +47,142 @@ const STATUS_LINE: Record<Exclude<CallBarStatus, 'ended'>, string> = {
   reconnecting: 'reconectando...',
 };
 
+/** O estado da chamada em **texto** (item 82), numa região anunciada (`aria-live`). */
+export function CallStatus({ status, message, notice }: CallStatusProps) {
+  const ended = status === 'ended';
+  return (
+    <View accessibilityLiveRegion="polite" style={{ gap: spacing[1] }}>
+      <TerminalLine tone={ended ? 'muted' : 'fg'} typing={false}>
+        {ended ? (message ?? 'a chamada acabou.') : (message ?? STATUS_LINE[status])}
+      </TerminalLine>
+      {notice ? (
+        <TerminalLine tone="muted" typing={false}>
+          {notice}
+        </TerminalLine>
+      ) : null}
+    </View>
+  );
+}
+
+function iconColor(palette: Palette, danger: boolean, off: boolean) {
+  if (danger) {
+    return palette.danger;
+  }
+  return off ? palette.muted : palette.fg;
+}
+
+/** Botão quadrado só com ícone (ADR 014); a tela cheia o usa para a saída. */
+export function CallIconButton({
+  icon,
+  label,
+  hint,
+  pressed,
+  danger = false,
+  disabled = false,
+  onPress,
+}: {
+  icon: CallIconName;
+  label: string;
+  hint: string;
+  pressed?: boolean | undefined;
+  danger?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  const palette = usePalette();
+  const off = pressed === false;
+  const color = iconColor(palette, danger, off);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      accessibilityState={{ selected: pressed ?? false, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={{
+        width: TOUCH_TARGET + 8,
+        height: TOUCH_TARGET + 8,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth: 1,
+        borderColor: danger || off ? palette.border : palette.fg,
+        backgroundColor: palette.bg,
+        opacity: disabled ? 0.3 : 1,
+      }}
+    >
+      <CallIcon name={icon} color={color} />
+    </Pressable>
+  );
+}
+
 /**
- * Barra da chamada no celular: o estado em **texto** (`> em chamada`, `[microfone ligado]`), nunca
- * só cor; todo botão com alvo de toque de 44 pt. Sem `[tela]` onde o aparelho não compartilha.
+ * Os controles da chamada no celular, só com ícones (ADR 014): o ícone mostra o estado (riscado =
+ * desligado); o nome acessível é o substantivo e a dica o verbo. Alvo de toque ≥ 44 pt. Sem o botão
+ * de tela onde o aparelho não compartilha.
  */
 export function CallBar({
   status,
-  message,
-  notice,
   microphone,
   camera,
   screen,
   screenSupported = true,
   canRejoin = false,
+  onChat,
   onMicrophone,
   onCamera,
   onScreen,
   onLeave,
   onRejoin,
+  onClose,
 }: CallBarProps) {
-  const ended = status === 'ended';
   const frozen = status === 'reconnecting';
-  const controls = callControls({ status, screenSupported });
   const target = { minHeight: TOUCH_TARGET, justifyContent: 'center' } as const;
-  const buttons: Record<CallControl, React.ReactNode> = {
-    microphone: (
-      <Button
-        key="microphone"
-        label={microphone ? 'microfone ligado' : 'microfone desligado'}
-        accessibilityState={{ selected: microphone, disabled: frozen }}
-        disabled={frozen}
-        style={target}
-        onPress={onMicrophone}
-      />
-    ),
-    camera: (
-      <Button
-        key="camera"
-        label={camera ? 'câmera ligada' : 'câmera desligada'}
-        accessibilityState={{ selected: camera, disabled: frozen }}
-        disabled={frozen}
-        style={target}
-        onPress={onCamera}
-      />
-    ),
-    screen: (
-      <Button
-        key="screen"
-        label={screen ? 'tela compartilhando' : 'tela desligada'}
-        accessibilityState={{ selected: screen, disabled: frozen }}
-        disabled={frozen}
-        style={target}
-        onPress={onScreen}
-      />
-    ),
-    leave: <Button key="leave" label="sair" tone="danger" style={target} onPress={onLeave} />,
+  if (status === 'ended') {
+    return (
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: spacing[3] }}>
+        {canRejoin ? <Button label="entrar de novo" style={target} onPress={onRejoin} /> : null}
+        {onClose ? <Button label="fechar" style={target} onPress={onClose} /> : null}
+      </View>
+    );
+  }
+  const state: Record<CallControl, { on: boolean; icon: CallIconName; press: () => void }> = {
+    microphone: {
+      on: microphone,
+      icon: microphone ? 'microphone' : 'microphoneOff',
+      press: onMicrophone,
+    },
+    camera: { on: camera, icon: camera ? 'camera' : 'cameraOff', press: onCamera },
+    screen: { on: screen, icon: screen ? 'screen' : 'screenOff', press: onScreen },
+    leave: { on: false, icon: 'leave', press: onLeave },
   };
+  const buttons = callControls({ status, screenSupported }).map((control) => {
+    const s = state[control];
+    return (
+      <CallIconButton
+        key={control}
+        icon={s.icon}
+        label={controlLabel(control)}
+        hint={controlHint(control, s.on)}
+        pressed={control === 'leave' ? undefined : s.on}
+        danger={control === 'leave'}
+        disabled={frozen && control !== 'leave'}
+        onPress={s.press}
+      />
+    );
+  });
+  const leave = buttons.pop();
   return (
-    <View accessibilityLabel="chamada" style={{ gap: spacing[3] }}>
-      <View accessibilityLiveRegion="polite" style={{ gap: spacing[1] }}>
-        <TerminalLine tone={ended ? 'muted' : 'fg'} typing={false}>
-          {ended ? (message ?? 'a chamada acabou.') : (message ?? STATUS_LINE[status])}
-        </TerminalLine>
-        {notice ? (
-          <TerminalLine tone="muted" typing={false}>
-            {notice}
-          </TerminalLine>
-        ) : null}
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[3] }}>
-        {controls.map((control) => buttons[control])}
-        {ended && canRejoin ? (
-          <Button label="entrar de novo" style={target} onPress={onRejoin} />
-        ) : null}
-      </View>
+    <View
+      accessibilityRole="toolbar"
+      accessibilityLabel="chamada"
+      style={{ flexDirection: 'row', justifyContent: 'center', gap: spacing[3] }}
+    >
+      {buttons}
+      {onChat ? (
+        <CallIconButton icon="chat" label="conversa" hint="abrir a conversa" onPress={onChat} />
+      ) : null}
+      {leave}
     </View>
   );
 }

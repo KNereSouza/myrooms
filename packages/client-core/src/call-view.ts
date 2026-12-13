@@ -41,6 +41,8 @@ export interface CallTile {
   statusText: string;
   speaking: boolean;
   keyless: boolean;
+  /** Microfone desligado (o quadro mostra `mudo`). */
+  muted: boolean;
   /** Há imagem para mostrar (câmera ligada, ou a tela) e a mídia decifra. */
   hasVideo: boolean;
 }
@@ -65,6 +67,7 @@ export function callTiles(rows: CallParticipantRow[]): {
       statusText: 'compartilhando a tela',
       speaking: false,
       keyless: false,
+      muted: false,
       hasVideo: true,
     }));
   const people: CallTile[] = rows.map((r) => ({
@@ -76,7 +79,34 @@ export function callTiles(rows: CallParticipantRow[]): {
     statusText: participantStatus(r),
     speaking: r.speaking,
     keyless: r.keyless,
+    muted: !r.microphone,
     hasVideo: r.camera && !r.keyless,
   }));
   return { tiles: [...screens, ...people], featuredKey: screens[0]?.key };
+}
+
+/**
+ * O maior quadrado 1:1 que cabe `count` vezes na área `width` x `height` com `gap` entre eles (item
+ * 77): tenta de 1 a `count` colunas e fica com a que dá o maior lado (em empate, a com menos colunas).
+ */
+export function fitSquares(
+  count: number,
+  width: number,
+  height: number,
+  gap: number,
+): { side: number; columns: number } {
+  if (count <= 0) {
+    return { side: 0, columns: 0 };
+  }
+  let best = { side: 0, columns: 1 };
+  for (let columns = 1; columns <= count; columns++) {
+    const rows = Math.ceil(count / columns);
+    const side = Math.floor(
+      Math.min((width - gap * (columns - 1)) / columns, (height - gap * (rows - 1)) / rows),
+    );
+    if (side > best.side) {
+      best = { side, columns };
+    }
+  }
+  return best;
 }

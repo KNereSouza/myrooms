@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { CallParticipantRow } from './call-store';
-import { activeLabel, callTiles, needsSystemSettings, participantStatus } from './call-view';
+import {
+  activeLabel,
+  callTiles,
+  fitSquares,
+  needsSystemSettings,
+  participantStatus,
+} from './call-view';
 
 const row = (over: object = {}) => ({
   id: 'bia',
@@ -146,5 +152,59 @@ describe('callTiles', () => {
     const { tiles } = callTiles([person({ id: 'a', speaking: true })]);
 
     expect(tiles[0]?.speaking).toBe(true);
+  });
+});
+
+describe('fitSquares (item 77: um quadrado 1:1 por pessoa)', () => {
+  it('ninguém: lado 0 e nenhuma coluna', () => {
+    expect(fitSquares(0, 800, 600, 12)).toEqual({ side: 0, columns: 0 });
+  });
+
+  it('uma pessoa: o maior quadrado que cabe (limitado pelo menor lado da área)', () => {
+    expect(fitSquares(1, 800, 600, 12)).toEqual({ side: 600, columns: 1 });
+    expect(fitSquares(1, 300, 900, 12)).toEqual({ side: 300, columns: 1 });
+  });
+
+  it('duas pessoas: lado a lado em janela larga, uma sobre a outra em janela alta', () => {
+    expect(fitSquares(2, 1000, 400, 10)).toEqual({ side: 400, columns: 2 });
+    expect(fitSquares(2, 400, 1000, 10)).toEqual({ side: 400, columns: 1 });
+  });
+
+  it('desconta o espaço entre os quadrados e arredonda para baixo', () => {
+    expect(fitSquares(3, 101, 101, 0)).toEqual({ side: 50, columns: 2 });
+    expect(fitSquares(4, 1000, 1000, 10)).toEqual({ side: 495, columns: 2 });
+  });
+
+  it('empate de lado: fica com menos colunas', () => {
+    expect(fitSquares(2, 1000, 1000, 0)).toEqual({ side: 500, columns: 1 });
+  });
+
+  it('muitas pessoas: nunca passa da área nem da quantidade', () => {
+    for (const count of [3, 5, 7, 12, 30]) {
+      const { side, columns } = fitSquares(count, 900, 500, 8);
+      const rows = Math.ceil(count / columns);
+      expect(columns * side + (columns - 1) * 8).toBeLessThanOrEqual(900);
+      expect(rows * side + (rows - 1) * 8).toBeLessThanOrEqual(500);
+      expect(side).toBeGreaterThan(0);
+    }
+  });
+
+  it('área sem espaço: lado 0, nunca negativo', () => {
+    expect(fitSquares(3, 5, 5, 12).side).toBe(0);
+    expect(fitSquares(3, -10, 100, 12).side).toBe(0);
+  });
+});
+
+describe('callTiles: mudo (item 79)', () => {
+  it('quadro de pessoa sem microfone vem mudo; o quadro da tela, nunca', () => {
+    const { tiles } = callTiles([
+      person({ id: 'bia', microphone: false, screen: true }),
+      person({ id: 'caio', microphone: true }),
+    ]);
+    expect(tiles.map((t) => [t.key, t.muted])).toEqual([
+      ['bia:screen', false],
+      ['bia', true],
+      ['caio', false],
+    ]);
   });
 });

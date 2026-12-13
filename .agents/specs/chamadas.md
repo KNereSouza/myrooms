@@ -228,6 +228,30 @@ empilhado (merge de cima para baixo). Celular: **um aparelho por vez**.
 | 12 | Mobile Android: foreground service e compartilhar tela (72, 73) | à mão | UI |
 | 13 | Docs: `api.md`, `security-e2ee.md`, skill, `design-system.md`, ADR 013, roadmap, pisos | — | docs |
 
+## Redesenho da tela de chamada (itens 77 a 92)
+
+Pedido após o primeiro teste real: a tela tinha botões demais com texto, o vídeo esticava na vertical
+e a chamada dividia a janela com a conversa. Decisões (ADR [014](../ADR/014-icones-da-chamada.md)):
+
+| # | Comportamento | Onde |
+|---|---|---|
+| 77 | **Um quadrado 1:1 por pessoa** (`object-cover` no vídeo). `fitSquares(count, width, height, gap)` devolve o lado e as colunas que cabem na área; nunca passa de `height`/`width`, é ≥ 0 e maximiza o lado | `client-core` (spec) |
+| 78 | Os quadrados ficam centralizados na área, sem esticar; 2 pessoas lado a lado em janela larga, uma sobre a outra em janela alta | `ParticipantGrid` (web e nativo) |
+| 79 | O quadro mostra **só o nome** (e `você`); o estado completo vai no nome acessível (`statusText`). Aparece em texto: `mudo` (microfone desligado) e `sem chave`; quem fala ganha borda `fg` | `ParticipantGrid` |
+| 80 | Tela compartilhada: palco (`object-contain`, sem cortar) com os quadrados numa faixa fixa de 112 px (nativo) / 128 px (web) | `ParticipantGrid` |
+| 81 | **Controles só com ícones** (microfone, câmera, tela, sair), quadrados com borda; o ícone mostra o estado (riscado = desligado); `aria-label` com o verbo (`desligar o microfone`), `aria-pressed` e `title` no web. Sair: ícone e borda `danger` | `CallBar` |
+| 82 | O estado da conexão (`> em chamada`, `> reconectando...`, o fim) e os avisos ficam numa linha de texto separada, no topo da tela; `aria-live` | `CallBar`, `CallScreen` |
+| 83 | Desktop: a chamada é uma **rota própria** (`#/chamada/:roomId`) fora da casca do app (sem barra lateral). A conversa abre num painel lateral (ícone de balão) | desktop |
+| 84 | Entrar na chamada navega para a rota própria; sair (ou a chamada acabar e fechar) volta para `#/salas/:roomId`. Abrir a rota sem estar na chamada dessa sala redireciona para a conversa | desktop (spec do roteamento) |
+| 85 | Voltar à conversa **sem sair** da chamada (seta de voltar ao app): na conversa, em vez de `[chamar]`, aparece `> em chamada` com `[abrir a chamada]`, e a chamada segue ligada | `CallPanel` |
+| 86 | Celular: a tela de chamada ocupa tudo; controles em ícones embaixo (alvo ≥ 44 pt); o balão abre a conversa | mobile |
+| 87 | Tela cheia (celular deitado): **sem botões por padrão**; um toque na tela mostra `sair da tela cheia` e os controles; somem sozinhos após 3 s sem toque, e cada toque reinicia a contagem | `createAutoHide` (spec) |
+| 88 | Em tela cheia, voltar do sistema (Android) sai da tela cheia, não da chamada | mobile |
+| 89 | Reduzir movimento: a barra aparece e some sem animação | mobile |
+| 90 | A faixa e o painel respeitam as áreas seguras (notch, barra de gestos) | mobile |
+| 91 | O desktop tem uma saída da rota própria que **não** encerra a chamada (`voltar ao app`, ícone de seta), além do ícone de sair; vale o mesmo para o celular pelo balão da conversa | desktop e mobile |
+| 92 | Ícones: um conjunto único de caminhos 24x24 em `@myrooms/design-tokens`, desenhados em SVG nos dois lados | `design-tokens` (spec) |
+
 ## Fora de escopo
 
 Notificação e toque de chamada (push, CallKit, ConnectionService); gravação; chat ou reações dentro da

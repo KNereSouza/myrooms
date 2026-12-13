@@ -35,8 +35,15 @@ export {
   type ButtonVariant,
 } from './button/button';
 export { CallBanner, type CallBannerProps } from './call/call-banner';
-export { CallBar, type CallBarProps, type CallBarStatus } from './call/call-bar';
-export { gridColumns, splitFeatured } from './call/call-format';
+export {
+  CallBar,
+  type CallBarProps,
+  type CallBarStatus,
+  CallStatus,
+  type CallStatusProps,
+} from './call/call-bar';
+export { splitFeatured } from './call/call-format';
+export { CallIcon } from './call/call-icon';
 export {
   ParticipantGrid,
   type ParticipantGridProps,

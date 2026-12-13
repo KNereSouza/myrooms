@@ -1,16 +1,18 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { AsciiAvatar } from '../ascii-avatar/ascii-avatar';
 import { cx } from '../lib/cx';
-import { gridColumns, splitFeatured } from './call-format';
+import { splitFeatured } from './call-format';
 
 export interface ParticipantItem {
   id: string;
   name: string;
   /** Sou eu: o nome ganha `você`. */
   self: boolean;
-  /** O estado já em texto (`microfone ligado · câmera desligada · falando`). */
+  /** O estado completo em texto (`microfone ligado · câmera desligada · falando`): nome acessível. */
   statusText: string;
   speaking: boolean;
+  /** Microfone desligado: o quadro mostra `mudo`. */
+  muted: boolean;
   /** A mídia dele não decifra: o quadro mostra o texto e **nunca** a imagem. */
   keyless: boolean;
   /** O vídeo ou a tela (um `<video>` do app). Sem ele, o quadro mostra o avatar. */
@@ -19,97 +21,84 @@ export interface ParticipantItem {
 
 export interface ParticipantGridProps {
   participants: ParticipantItem[];
-  /** Quem está compartilhando a tela: o quadro dele fica em destaque. */
+  /** Quem está compartilhando a tela: o quadro dele vira o palco. */
   featuredId?: string | undefined;
   /**
-   * Modo palco (a tela de chamada): a grade enche a altura do espaço; o destaque ocupa o que sobra e
-   * os outros ficam numa faixa rolável embaixo. Sem isso, os quadros têm altura própria.
+   * Lado, em px, dos quadrados 1:1 (o app calcula com `fitSquares` sobre a área medida). Sem ele, os
+   * quadros ficam com o lado padrão pela classe.
    */
-  fill?: boolean | undefined;
+  tileSize?: number | undefined;
 }
 
-const COLUMNS = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3' } as const;
+/** Lado dos quadrados da faixa embaixo do palco (item 80). */
+const STRIP_SIDE = 128;
 
 function Tile({
   item,
-  featured,
-  fill,
-  strip = false,
+  side,
+  featured = false,
 }: {
   item: ParticipantItem;
-  featured: boolean;
-  fill: boolean;
-  strip?: boolean;
+  /** `undefined` e `featured`: o quadro enche o espaço; `undefined` sozinho: lado padrão. */
+  side?: number | undefined;
+  featured?: boolean;
 }) {
+  const style: CSSProperties | undefined =
+    side === undefined ? undefined : { width: `${side}px`, height: `${side}px` };
   return (
     <li
+      data-tile="true"
       data-featured={featured ? 'true' : undefined}
+      aria-label={`${item.name}${item.self ? ' (você)' : ''}: ${item.statusText}`}
+      style={style}
       className={cx(
-        'm-0 flex list-none flex-col gap-2 border p-3',
+        'relative m-0 flex list-none items-center justify-center overflow-hidden border p-0',
         item.speaking ? 'border-fg' : 'border-border',
-        featured && !fill && 'min-h-48',
-        fill && 'h-full min-h-0',
-        strip && 'w-56 shrink-0',
+        featured ? 'h-full w-full' : side === undefined && 'aspect-square w-48',
       )}
     >
-      <div
-        className={cx(
-          'flex items-center justify-center',
-          fill ? 'min-h-0 flex-1' : 'min-h-24 flex-1',
-        )}
-      >
-        {item.media && !item.keyless ? (
-          item.media
-        ) : (
+      {item.media && !item.keyless ? (
+        <div className="absolute inset-0 flex items-center justify-center">{item.media}</div>
+      ) : (
+        <div className="flex flex-col items-center gap-2">
           <AsciiAvatar seed={item.id} size="lg" active={item.speaking} />
-        )}
-      </div>
-      <p className="m-0 truncate text-sm text-fg">
-        {item.name}
-        {item.self ? <span className="text-muted"> · você</span> : null}
+          {item.keyless ? <span className="text-xs text-muted">sem chave</span> : null}
+        </div>
+      )}
+      <p className="absolute inset-x-0 bottom-0 m-0 flex items-center gap-2 truncate bg-bg/70 px-2 py-1 text-xs text-fg">
+        <span className="truncate">
+          {item.name}
+          {item.self ? <span className="text-muted"> · você</span> : null}
+        </span>
+        {item.muted ? <span className="shrink-0 text-muted">mudo</span> : null}
       </p>
-      <p className="m-0 truncate text-xs text-muted">{item.statusText}</p>
     </li>
   );
 }
 
 /**
- * Grade de participantes: nome, estados em texto e borda `fg` em quem fala. 1 pessoa em uma coluna,
- * 2 a 4 em duas, 5 ou mais em três; a tela compartilhada sobe para um destaque acima da grade. Com
- * `fill` (a tela de chamada) a grade enche o espaço e o destaque vira o palco, com os outros numa
- * faixa embaixo.
+ * Participantes em **quadrados 1:1** (itens 77 a 80), centralizados, com o nome e `mudo` sobre o
+ * quadro; quem fala ganha borda `fg`. Com `featuredId` (a tela compartilhada) o palco enche o espaço
+ * e os outros viram uma faixa de quadrados fixos embaixo.
  */
-export function ParticipantGrid({ participants, featuredId, fill = false }: ParticipantGridProps) {
+export function ParticipantGrid({ participants, featuredId, tileSize }: ParticipantGridProps) {
   const { featured, rest } = splitFeatured(participants, featuredId);
-  const columns = gridColumns(rest.length);
-  if (fill) {
+  if (featured) {
     return (
       <ul
         aria-label="participantes"
         data-layout="stage"
         className="m-0 flex h-full min-h-0 list-none flex-col gap-3 p-0"
       >
-        {featured ? (
-          <li className="m-0 min-h-0 flex-1 list-none p-0">
-            <ul className="m-0 h-full list-none p-0">
-              <Tile item={featured} featured fill />
-            </ul>
-          </li>
-        ) : null}
-        <li
-          data-strip={featured ? 'true' : undefined}
-          className={cx('m-0 list-none p-0', featured ? 'h-40 shrink-0' : 'min-h-0 flex-1')}
-        >
-          <ul
-            className={cx(
-              'm-0 h-full list-none p-0',
-              featured
-                ? 'flex gap-3 overflow-x-auto'
-                : cx('grid auto-rows-fr gap-3', COLUMNS[columns]),
-            )}
-          >
+        <li className="m-0 min-h-0 flex-1 list-none p-0">
+          <ul className="m-0 h-full list-none p-0">
+            <Tile item={featured} featured />
+          </ul>
+        </li>
+        <li data-strip="true" className="m-0 shrink-0 list-none p-0">
+          <ul className="m-0 flex list-none justify-center gap-3 overflow-x-auto p-0">
             {rest.map((item) => (
-              <Tile key={item.id} item={item} featured={false} fill strip={featured !== null} />
+              <Tile key={item.id} item={item} side={STRIP_SIDE} />
             ))}
           </ul>
         </li>
@@ -117,15 +106,13 @@ export function ParticipantGrid({ participants, featuredId, fill = false }: Part
     );
   }
   return (
-    <ul aria-label="participantes" className="m-0 flex list-none flex-col gap-3 p-0">
-      {featured ? <Tile item={featured} featured fill={false} /> : null}
-      <li className="m-0 list-none p-0">
-        <ul className={cx('m-0 grid list-none gap-3 p-0', COLUMNS[columns])}>
-          {rest.map((item) => (
-            <Tile key={item.id} item={item} featured={false} fill={false} />
-          ))}
-        </ul>
-      </li>
+    <ul
+      aria-label="participantes"
+      className="m-0 flex h-full min-h-0 list-none flex-wrap content-center items-center justify-center gap-3 p-0"
+    >
+      {rest.map((item) => (
+        <Tile key={item.id} item={item} side={tileSize} />
+      ))}
     </ul>
   );
 }

@@ -1,7 +1,7 @@
-import { callTiles } from '@myrooms/client-core';
+import { callTiles, fitSquares } from '@myrooms/client-core';
 import {
-  Button,
   CallBar,
+  CallStatus,
   ParticipantGrid,
   type ParticipantItem,
   ScreenSourcePicker,
@@ -10,16 +10,29 @@ import { type ReactNode, useState } from 'react';
 import { useStore } from 'zustand';
 import { useServices } from '../../shared/services/index';
 import { ParticipantVideo } from './participant-video';
+import { useElementSize } from './use-element-size';
+
+const GAP = 12;
 
 /**
- * A tela da chamada (como a do Discord): a grade de quadros ocupa a janela, os controles ficam
- * embaixo e a conversa abre num painel ao lado (`[conversa]`). A tela compartilhada ganha o palco.
+ * A tela da chamada (itens 77 a 91): a janela inteira é da chamada. Os quadros são quadrados 1:1
+ * centralizados; a tela compartilhada vira o palco. Os controles são ícones numa barra embaixo e a
+ * conversa abre num painel ao lado (`conversa`). O estado em texto fica no topo.
  */
-export function CallScreen({ roomId, chat }: { roomId: string; chat: ReactNode }) {
+export function CallScreen({
+  roomId,
+  chat,
+  onBack,
+}: {
+  roomId: string;
+  chat: ReactNode;
+  onBack: () => void;
+}) {
   const { call, screenPicker } = useServices();
   const state = useStore(call);
   const picker = useStore(screenPicker);
   const [chatOpen, setChatOpen] = useState(false);
+  const [areaRef, area] = useElementSize<HTMLDivElement>();
   const live = state.status === 'connected' || state.status === 'reconnecting';
   const { tiles, featuredKey } = callTiles(state.participants);
   const items: ParticipantItem[] = tiles.map((tile) => ({
@@ -28,6 +41,7 @@ export function CallScreen({ roomId, chat }: { roomId: string; chat: ReactNode }
     self: tile.self && tile.source === 'camera',
     statusText: tile.statusText,
     speaking: tile.speaking,
+    muted: tile.muted,
     keyless: tile.keyless,
     media: tile.hasVideo ? (
       <ParticipantVideo
@@ -37,44 +51,44 @@ export function CallScreen({ roomId, chat }: { roomId: string; chat: ReactNode }
       />
     ) : undefined,
   }));
+  const { side } = fitSquares(items.length, area.width, area.height, GAP);
 
   return (
-    <div className="flex h-full min-h-0 gap-3">
-      <section aria-label="chamada" className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="min-h-0 flex-1">
-          {live ? <ParticipantGrid participants={items} featuredId={featuredKey} fill /> : null}
-        </div>
-        <CallBar
-          status={state.status === 'idle' ? 'ended' : state.status}
-          message={state.message}
-          notice={state.notice}
-          microphone={state.microphone}
-          camera={state.camera}
-          screen={state.screen}
-          screenSupported={state.screenSupported}
-          canRejoin={state.canRejoin}
-          onMicrophone={() => void state.toggleMicrophone()}
-          onCamera={() => void state.toggleCamera()}
-          onScreen={() => void state.toggleScreen()}
-          onLeave={() => void state.leave()}
-          onRejoin={() => void state.join(roomId)}
-        />
-        <div className="flex gap-2">
-          <Button size="sm" aria-pressed={chatOpen} onClick={() => setChatOpen((open) => !open)}>
-            {chatOpen ? 'esconder a conversa' : 'conversa'}
-          </Button>
-          {state.status === 'ended' ? (
-            <Button size="sm" onClick={() => state.dismiss()}>
-              fechar
-            </Button>
+    <div className="flex h-screen flex-col gap-3 p-4">
+      <CallStatus
+        status={state.status === 'idle' ? 'ended' : state.status}
+        message={state.message}
+        notice={state.notice}
+      />
+      <div className="flex min-h-0 flex-1 gap-3">
+        <div ref={areaRef} className="min-h-0 min-w-0 flex-1">
+          {live ? (
+            <ParticipantGrid participants={items} featuredId={featuredKey} tileSize={side} />
           ) : null}
         </div>
-      </section>
-      {chatOpen ? (
-        <aside aria-label="conversa" className="flex w-96 shrink-0 flex-col overflow-hidden">
-          {chat}
-        </aside>
-      ) : null}
+        {chatOpen ? (
+          <aside aria-label="conversa" className="flex w-96 shrink-0 flex-col overflow-hidden">
+            {chat}
+          </aside>
+        ) : null}
+      </div>
+      <CallBar
+        status={state.status === 'idle' ? 'ended' : state.status}
+        microphone={state.microphone}
+        camera={state.camera}
+        screen={state.screen}
+        screenSupported={state.screenSupported}
+        canRejoin={state.canRejoin}
+        chatOpen={chatOpen}
+        onMicrophone={() => void state.toggleMicrophone()}
+        onCamera={() => void state.toggleCamera()}
+        onScreen={() => void state.toggleScreen()}
+        onLeave={() => void state.leave()}
+        onRejoin={() => void state.join(roomId)}
+        onChat={() => setChatOpen((open) => !open)}
+        onBack={onBack}
+        onClose={() => state.dismiss()}
+      />
       <ScreenSourcePicker
         open={picker.open}
         sources={picker.sources}

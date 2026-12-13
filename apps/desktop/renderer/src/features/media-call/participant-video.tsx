@@ -29,7 +29,7 @@ export function ParticipantVideo({
       playsInline
       muted
       aria-label={label}
-      className="h-full max-h-full w-full object-contain"
+      className={`h-full w-full ${source === 'screen' ? 'object-contain' : 'object-cover'}`}
     />
   );
 }

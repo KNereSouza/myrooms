@@ -1,20 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { callControls, gridColumns, gridRows, splitFeatured, TOUCH_TARGET } from './call-format';
+import {
+  callControls,
+  controlHint,
+  controlLabel,
+  splitFeatured,
+  TOUCH_TARGET,
+} from './call-format';
 
 /** Spec `chamadas.md`, itens 53 e 57: grade do celular e controles da chamada. */
-describe('gridColumns (celular: no máximo 2 colunas)', () => {
-  it.each([
-    [0, 1],
-    [1, 1],
-    [2, 2],
-    [4, 2],
-    [5, 2],
-    [12, 2],
-  ])('%s pessoa(s) → %s coluna(s)', (count, columns) => {
-    expect(gridColumns(count)).toBe(columns);
-  });
-});
-
 describe('splitFeatured', () => {
   const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
 
@@ -68,16 +61,18 @@ describe('callControls (57)', () => {
   });
 });
 
-describe('gridRows (tela de chamada: a grade enche a altura em linhas iguais)', () => {
-  it('1 coluna: uma linha por pessoa', () => {
-    expect(gridRows(['a', 'b', 'c'], 1)).toEqual([['a'], ['b'], ['c']]);
-  });
-
-  it('2 colunas: pares; a última linha pode ter um só', () => {
-    expect(gridRows(['a', 'b', 'c', 'd', 'e'], 2)).toEqual([['a', 'b'], ['c', 'd'], ['e']]);
-  });
-
-  it('ninguém: nenhuma linha', () => {
-    expect(gridRows([], 2)).toEqual([]);
+describe('controlLabel e controlHint (item 81: ícones com nome acessível)', () => {
+  it('o nome é o substantivo; a dica é o verbo conforme o estado', () => {
+    expect(controlLabel('microphone')).toBe('microfone');
+    expect(controlLabel('camera')).toBe('câmera');
+    expect(controlLabel('screen')).toBe('compartilhar a tela');
+    expect(controlLabel('leave')).toBe('sair da chamada');
+    expect(controlHint('microphone', true)).toBe('desligar o microfone');
+    expect(controlHint('microphone', false)).toBe('ligar o microfone');
+    expect(controlHint('camera', true)).toBe('desligar a câmera');
+    expect(controlHint('camera', false)).toBe('ligar a câmera');
+    expect(controlHint('screen', true)).toBe('parar de compartilhar a tela');
+    expect(controlHint('screen', false)).toBe('compartilhar a tela');
+    expect(controlHint('leave', false)).toBe('sair da chamada');
   });
 });

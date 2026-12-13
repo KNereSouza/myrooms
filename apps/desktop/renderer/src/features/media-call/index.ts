@@ -6,7 +6,8 @@ import { type CallTransport, createRoomTransport, type ScreenSelector } from '@m
 import { createLiveKitRoom, type LiveKitRoom } from './livekit-room';
 
 export { CallPanel } from './call-panel';
-export { CallScreen } from './call-screen';
+export { callPath, roomPath } from './call-path';
+export { CallRoute } from './call-route';
 
 export interface DesktopCall {
   transport: CallTransport;

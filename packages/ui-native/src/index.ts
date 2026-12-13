@@ -23,11 +23,19 @@ export {
   type UnlockFormProps,
 } from './auth';
 export { AUTH_PROVIDERS, type AuthProvider } from './auth-providers';
+export { type AutoHide, createAutoHide } from './auto-hide';
 export { Backdrop, type BackdropProps } from './backdrop';
 export { Button, type ButtonProps } from './button';
 export { CallBanner, type CallBannerProps } from './call-banner';
-export { CallBar, type CallBarProps } from './call-bar';
+export {
+  CallBar,
+  type CallBarProps,
+  CallIconButton,
+  CallStatus,
+  type CallStatusProps,
+} from './call-bar';
 export { type CallBarStatus, callControls, TOUCH_TARGET } from './call-format';
+export { CallIcon } from './call-icon';
 export { ChangePassphraseForm, type ChangePassphraseFormProps } from './change-passphrase-form';
 export {
   attachmentIssue,

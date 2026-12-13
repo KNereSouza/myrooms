@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { CallBanner } from './call-banner';
-import { CallBar, type CallBarProps } from './call-bar';
+import { CallBar, type CallBarProps, CallStatus } from './call-bar';
 import { ParticipantGrid, type ParticipantItem } from './participant-grid';
 import { ScreenSourcePicker } from './screen-source-picker';
 
@@ -22,66 +22,118 @@ const bar = (over: Partial<CallBarProps> = {}) =>
     />,
   );
 
-/** Spec `chamadas.md`, itens 52 a 57: estado sempre em texto, botões nomeados e anúncios `aria-live`. */
-describe('CallBar (52, 56, 57)', () => {
-  it('52. controles com o estado no texto e aria-pressed; [sair] em perigo', () => {
+/** O botão (com o `aria-label` dado) como um trecho de HTML, para conferir os atributos dele. */
+const button = (html: string, label: string) =>
+  new RegExp(`<button[^>]*aria-label="${label}"[^>]*>.*?</button>`).exec(html)?.[0] ?? '';
+
+/** Spec `chamadas.md`, itens 81 e 82: controles só com ícones; o estado da conexão em texto, à parte. */
+describe('CallBar (81)', () => {
+  it('um botão por controle, com nome acessível, aria-pressed e título; sem texto visível', () => {
     const html = bar();
 
-    expect(html).toContain('[microfone ligado]');
-    expect(html).toContain('[câmera desligada]');
-    expect(html).toContain('[tela desligada]');
-    expect(html).toContain('[sair]');
-    expect(html).toMatch(/aria-pressed="true"[^>]*>\[microfone ligado\]/);
-    expect(html).toMatch(/aria-pressed="false"[^>]*>\[câmera desligada\]/);
+    for (const label of ['microfone', 'câmera', 'compartilhar a tela', 'sair da chamada']) {
+      expect(html).toContain(`aria-label="${label}"`);
+    }
+    expect(button(html, 'microfone')).toContain('aria-pressed="true"');
+    expect(button(html, 'microfone')).toContain('title="desligar o microfone"');
+    expect(button(html, 'câmera')).toContain('aria-pressed="false"');
+    expect(button(html, 'câmera')).toContain('title="ligar a câmera"');
+    expect(button(html, 'compartilhar a tela')).toContain('title="compartilhar a tela"');
+    expect(html).not.toMatch(/>\[?(microfone|câmera|tela|sair)/);
   });
 
-  it('52. com a câmera e a tela ligadas o texto muda', () => {
-    const html = bar({ camera: true, screen: true });
+  it('o ícone mostra o estado: riscado quando desligado', () => {
+    const off = bar();
+    const on = bar({ microphone: false, camera: true, screen: true });
 
-    expect(html).toContain('[câmera ligada]');
-    expect(html).toContain('[tela compartilhando]');
+    expect(button(off, 'câmera')).toContain('M4 4L20 20');
+    expect(button(off, 'microfone')).not.toContain('M4 4L20 20');
+    expect(button(on, 'microfone')).toContain('M4 4L20 20');
+    expect(button(on, 'câmera')).not.toContain('M4 4L20 20');
+    expect(button(on, 'compartilhar a tela')).toContain('aria-pressed="true"');
+    expect(button(on, 'compartilhar a tela')).toContain('title="parar de compartilhar a tela"');
   });
+
+  it('ligado: borda e texto fg; desligado: border e muted', () => {
+    const html = bar({ camera: false });
+
+    expect(button(html, 'microfone')).toContain('border-fg text-fg');
+    expect(button(html, 'câmera')).toContain('border-border text-muted');
+  });
+
+  it('sair tem a borda de perigo', () => {
+    expect(button(bar(), 'sair da chamada')).toContain('text-danger');
+    expect(button(bar(), 'microfone')).not.toContain('text-danger');
+  });
+
+  it('o ícone é decorativo (aria-hidden)', () => {
+    expect(button(bar(), 'microfone')).toContain('<svg aria-hidden="true"');
+  });
+
+  it('57. sem compartilhamento de tela no aparelho: o botão não aparece', () => {
+    expect(bar({ screenSupported: false })).not.toContain('compartilhar a tela');
+  });
+
+  it('conectando: só o de sair; reconectando: controles desligados', () => {
+    const connecting = bar({ status: 'connecting' });
+    const reconnecting = bar({ status: 'reconnecting' });
+
+    expect(connecting).not.toContain('aria-label="microfone"');
+    expect(connecting).toContain('aria-label="sair da chamada"');
+    expect(button(reconnecting, 'microfone')).toContain('disabled=""');
+    expect(button(reconnecting, 'sair da chamada')).not.toContain('disabled=""');
+  });
+
+  it('o balão da conversa e a seta de voltar só existem quando o app os trata', () => {
+    expect(bar()).not.toContain('aria-label="conversa"');
+    expect(bar()).not.toContain('aria-label="voltar ao app"');
+
+    const html = bar({ chatOpen: true, onChat: noop, onBack: noop });
+
+    expect(button(html, 'conversa')).toContain('aria-pressed="true"');
+    expect(button(html, 'conversa')).toContain('title="fechar a conversa"');
+    expect(button(html, 'voltar ao app')).toContain('title="voltar ao app (a chamada continua)"');
+    expect(button(bar({ chatOpen: false, onChat: noop }), 'conversa')).toContain(
+      'title="abrir a conversa"',
+    );
+  });
+
+  it('fim da chamada: sem controles; [entrar de novo] só quando pode e [fechar] quando há onde', () => {
+    const rejoin = bar({ status: 'ended', canRejoin: true, onClose: noop });
+    const final = bar({ status: 'ended', canRejoin: false });
+
+    expect(rejoin).not.toContain('aria-label="microfone"');
+    expect(rejoin).not.toContain('aria-label="sair da chamada"');
+    expect(rejoin).toContain('[entrar de novo]');
+    expect(rejoin).toContain('[fechar]');
+    expect(final).not.toContain('[entrar de novo]');
+    expect(final).not.toContain('[fechar]');
+  });
+});
+
+describe('CallStatus (82, 56)', () => {
+  const status = (over: Partial<Parameters<typeof CallStatus>[0]> = {}) =>
+    renderToStaticMarkup(<CallStatus status="connected" {...over} />);
 
   it('56. o estado é anunciado: região role=status aria-live=polite', () => {
-    const html = bar();
-
-    expect(html).toMatch(
+    expect(status()).toMatch(
       /role="status"[^>]*aria-live="polite"|aria-live="polite"[^>]*role="status"/,
     );
-    expect(html).toContain('&gt; em chamada');
+    expect(status()).toContain('&gt; em chamada');
+    expect(status({ status: 'connecting' })).toContain('&gt; conectando...');
+    expect(status({ status: 'reconnecting' })).toContain('&gt; reconectando...');
   });
 
-  it('57. sem compartilhamento de tela no aparelho: [tela] não aparece', () => {
-    expect(bar({ screenSupported: false })).not.toContain('tela');
-  });
-
-  it('conectando: só o [sair]; reconectando: controles desligados com a mensagem', () => {
-    const connecting = bar({ status: 'connecting' });
-    const reconnecting = bar({ status: 'reconnecting', message: 'reconectando...' });
-
-    expect(connecting).toContain('&gt; conectando...');
-    expect(connecting).not.toContain('[microfone');
-    expect(reconnecting).toContain('reconectando...');
-    expect(reconnecting).toMatch(/disabled=""[^>]*>\[microfone ligado\]/);
-  });
-
-  it('fim da chamada: mensagem e [entrar de novo] só quando pode; sem controles', () => {
-    const rejoin = bar({
-      status: 'ended',
-      message: 'a chave da sala mudou. entre de novo.',
-      canRejoin: true,
-    });
-    const final = bar({ status: 'ended', message: 'o grupo foi excluído.', canRejoin: false });
-
-    expect(rejoin).toContain('a chave da sala mudou. entre de novo.');
-    expect(rejoin).toContain('[entrar de novo]');
-    expect(rejoin).not.toContain('[sair]');
-    expect(final).toContain('o grupo foi excluído.');
-    expect(final).not.toContain('[entrar de novo]');
+  it('a mensagem fixa substitui a linha; o fim mostra o motivo ou o padrão', () => {
+    expect(status({ message: 'reconectando...' })).toContain('reconectando...');
+    expect(status({ status: 'ended', message: 'o grupo foi excluído.' })).toContain(
+      'o grupo foi excluído.',
+    );
+    expect(status({ status: 'ended' })).toContain('&gt; a chamada acabou.');
   });
 
   it('aviso passageiro aparece na região anunciada', () => {
-    expect(bar({ notice: 'microfone bloqueado.' })).toContain('microfone bloqueado.');
+    expect(status({ notice: 'microfone bloqueado.' })).toContain('microfone bloqueado.');
   });
 });
 
@@ -96,11 +148,15 @@ const person = (
   statusText: 'microfone ligado · câmera desligada',
   speaking: false,
   keyless: false,
+  muted: false,
   ...over,
 });
 
-describe('ParticipantGrid (53)', () => {
-  it('cada quadro tem nome, estados em texto; eu sou "você"; falando marcado em texto', () => {
+const tiles = (html: string) =>
+  [...html.matchAll(/<li [^>]*data-tile="true"[^>]*>/g)].map((m) => m[0]);
+
+describe('ParticipantGrid (53, 77 a 80)', () => {
+  it('cada quadro tem o nome; eu sou "você"; o estado completo vai no nome acessível', () => {
     const html = renderToStaticMarkup(
       <ParticipantGrid
         participants={[
@@ -115,9 +171,51 @@ describe('ParticipantGrid (53)', () => {
 
     expect(html).toContain('Ana');
     expect(html).toContain('você');
-    expect(html).toContain('Bia');
-    expect(html).toContain('microfone ligado · câmera desligada · falando');
+    expect(html).toContain('aria-label="Bia: microfone ligado · câmera desligada · falando"');
+    expect(html).toContain('aria-label="Ana (você): microfone ligado · câmera desligada"');
     expect(html).toContain('aria-label="participantes"');
+  });
+
+  it('77. os quadros são quadrados do lado pedido', () => {
+    const html = renderToStaticMarkup(
+      <ParticipantGrid participants={[person('a', 'Ana'), person('b', 'Bia')]} tileSize={240} />,
+    );
+
+    expect(tiles(html)).toHaveLength(2);
+    for (const t of tiles(html)) {
+      expect(t).toContain('width:240px');
+      expect(t).toContain('height:240px');
+    }
+  });
+
+  it('77. sem medida, o quadro segue 1:1 pela classe', () => {
+    const html = renderToStaticMarkup(<ParticipantGrid participants={[person('a', 'Ana')]} />);
+
+    expect(tiles(html)[0]).toContain('aspect-square');
+    expect(tiles(html)[0]).not.toContain('style=');
+  });
+
+  it('78. os quadros ficam centralizados', () => {
+    const html = renderToStaticMarkup(<ParticipantGrid participants={[person('a', 'Ana')]} />);
+
+    expect(html).toContain('justify-center');
+    expect(html).toContain('flex-wrap');
+  });
+
+  it('79. mostra "mudo" só para quem está sem microfone', () => {
+    const html = renderToStaticMarkup(
+      <ParticipantGrid participants={[person('a', 'Ana', { muted: true }), person('b', 'Bia')]} />,
+    );
+
+    expect(html.match(/>mudo</g)).toHaveLength(1);
+    expect(
+      renderToStaticMarkup(<ParticipantGrid participants={[person('b', 'Bia')]} />),
+    ).not.toContain('mudo');
+    expect(
+      renderToStaticMarkup(
+        <ParticipantGrid participants={[person('a', 'Ana', { muted: true })]} />,
+      ),
+    ).toContain('>mudo<');
   });
 
   it('quem fala ganha a borda fg no quadro; os outros ficam com border', () => {
@@ -126,49 +224,15 @@ describe('ParticipantGrid (53)', () => {
         participants={[person('a', 'Ana', { speaking: true }), person('b', 'Bia')]}
       />,
     );
-    const withBorder = [...html.matchAll(/<li class="([^"]*)"/g)]
-      .map((m) => m[1] ?? '')
-      .filter((c) => c.includes('border p-3'));
 
-    expect(withBorder).toHaveLength(2);
-    expect(withBorder.filter((c) => c.includes('border-fg'))).toHaveLength(1);
-    expect(withBorder.filter((c) => c.includes('border-border'))).toHaveLength(1);
-  });
-
-  it.each([
-    [1, 'grid-cols-1'],
-    [2, 'grid-cols-2'],
-    [4, 'grid-cols-2'],
-    [5, 'grid-cols-3'],
-  ])('%s pessoas: %s', (count, cls) => {
-    const list = Array.from({ length: count }, (_, i) => person(`p${i}`, `P${i}`));
-
-    expect(renderToStaticMarkup(<ParticipantGrid participants={list} />)).toContain(cls);
-  });
-
-  it('a tela compartilhada fica em destaque, fora da grade', () => {
-    const html = renderToStaticMarkup(
-      <ParticipantGrid
-        participants={[person('a', 'Ana'), person('b', 'Bia', { media: <p>tela da bia</p> })]}
-        featuredId="b"
-      />,
-    );
-
-    expect(html).toContain('data-featured="true"');
-    expect(html.indexOf('Bia')).toBeLessThan(html.indexOf('Ana'));
-    expect(html).toContain('tela da bia');
+    expect(tiles(html).filter((t) => t.includes('border-fg'))).toHaveLength(1);
+    expect(tiles(html).filter((t) => t.includes('border-border'))).toHaveLength(1);
   });
 
   it('sem chave: o quadro mostra o texto e nunca a mídia', () => {
     const html = renderToStaticMarkup(
       <ParticipantGrid
-        participants={[
-          person('a', 'Ana', {
-            keyless: true,
-            statusText: 'sem chave',
-            media: <p>video-a</p>,
-          }),
-        ]}
+        participants={[person('a', 'Ana', { keyless: true, media: <p>video-a</p> })]}
       />,
     );
 
@@ -176,56 +240,53 @@ describe('ParticipantGrid (53)', () => {
     expect(html).not.toContain('video-a');
   });
 
-  it('o vídeo, quando há, aparece no quadro', () => {
-    const html = renderToStaticMarkup(
+  it('o vídeo, quando há, aparece no quadro; sem ele, o avatar', () => {
+    const withVideo = renderToStaticMarkup(
       <ParticipantGrid participants={[person('a', 'Ana', { media: <p>video-a</p> })]} />,
     );
+    const without = renderToStaticMarkup(<ParticipantGrid participants={[person('a', 'Ana')]} />);
 
-    expect(html).toContain('video-a');
+    expect(withVideo).toContain('video-a');
+    expect(without).not.toContain('video-a');
+    expect(without).toContain('aria-hidden');
   });
-});
 
-describe('ParticipantGrid em modo palco (tela de chamada)', () => {
-  const stage = (participants: ParticipantItem[], featuredId?: string) =>
-    renderToStaticMarkup(
-      <ParticipantGrid participants={participants} featuredId={featuredId} fill />,
+  it('80. a tela compartilhada vira o palco; os outros, uma faixa de quadrados fixos', () => {
+    const html = renderToStaticMarkup(
+      <ParticipantGrid
+        participants={[person('a', 'Ana'), person('b', 'Bia · tela', { media: <p>tela</p> })]}
+        featuredId="b"
+        tileSize={300}
+      />,
     );
-
-  it('ocupa a altura toda do espaço da chamada (grade que enche)', () => {
-    const html = stage([person('a', 'Ana'), person('b', 'Bia')]);
 
     expect(html).toContain('data-layout="stage"');
-    expect(html).toContain('h-full');
-    expect(html).toContain('auto-rows-fr');
-  });
-
-  it('sem modo palco, nada disso aparece (a grade segue como antes)', () => {
-    const html = renderToStaticMarkup(
-      <ParticipantGrid participants={[person('a', 'Ana'), person('b', 'Bia')]} />,
-    );
-
-    expect(html).not.toContain('data-layout="stage"');
-    expect(html).not.toContain('auto-rows-fr');
-  });
-
-  it('com destaque: a tela enche o espaço e os outros viram uma faixa rolável embaixo', () => {
-    const html = stage([person('a', 'Ana'), person('b', 'Bia', { media: <p>tela</p> })], 'b');
-
     expect(html).toContain('data-featured="true"');
     expect(html).toContain('data-strip="true"');
-    expect(html).toContain('overflow-x-auto');
     expect(html.indexOf('Bia')).toBeLessThan(html.indexOf('Ana'));
+    const strip = tiles(html).filter((t) => !t.includes('data-featured'));
+    expect(strip).toHaveLength(1);
+    expect(strip[0]).toContain('width:128px');
+    expect(strip[0]).toContain('height:128px');
   });
 
-  it('sem destaque não há faixa', () => {
-    expect(stage([person('a', 'Ana')])).not.toContain('data-strip');
+  it('o palco da tela não usa o lado dos quadrados nem corta (a mídia ocupa o quadro todo)', () => {
+    const html = renderToStaticMarkup(
+      <ParticipantGrid
+        participants={[person('b', 'Bia · tela', { media: <p>tela</p> })]}
+        featuredId="b"
+        tileSize={300}
+      />,
+    );
+
+    expect(tiles(html)[0]).not.toContain('width:300px');
   });
 
-  it('o vídeo do quadro ocupa o quadro (sem altura fixa pequena)', () => {
-    const html = stage([person('a', 'Ana', { media: <p>câmera</p> })]);
+  it('sem destaque não há palco nem faixa', () => {
+    const html = renderToStaticMarkup(<ParticipantGrid participants={[person('a', 'Ana')]} />);
 
-    expect(html).toContain('câmera');
-    expect(html).toContain('min-h-0 flex-1');
+    expect(html).not.toContain('data-layout');
+    expect(html).not.toContain('data-strip');
   });
 });
 

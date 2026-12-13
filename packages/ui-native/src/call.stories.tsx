@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { View } from 'react-native';
 import { fn } from 'storybook/test';
 import { CallBanner } from './call-banner';
-import { CallBar } from './call-bar';
+import { CallBar, CallStatus } from './call-bar';
 import { ParticipantGrid, type ParticipantItem } from './participant-grid';
 import { spacing } from './theme';
 
@@ -35,6 +35,7 @@ const people: ParticipantItem[] = [
     self: true,
     statusText: 'microfone ligado · câmera desligada',
     speaking: false,
+    muted: false,
     keyless: false,
   },
   {
@@ -43,6 +44,7 @@ const people: ParticipantItem[] = [
     self: false,
     statusText: 'microfone ligado · câmera desligada · falando',
     speaking: true,
+    muted: false,
     keyless: false,
   },
   {
@@ -51,6 +53,7 @@ const people: ParticipantItem[] = [
     self: false,
     statusText: 'sem chave: não dá para ver nem ouvir',
     speaking: false,
+    muted: true,
     keyless: true,
   },
 ];
@@ -58,8 +61,18 @@ const people: ParticipantItem[] = [
 export const Conectada: Story = {
   render: () => (
     <>
-      <CallBar status="connected" microphone camera={false} screen={false} {...handlers} />
-      <ParticipantGrid participants={people} />
+      <CallStatus status="connected" />
+      <View style={{ height: 420 }}>
+        <ParticipantGrid participants={people} tileSize={150} />
+      </View>
+      <CallBar
+        status="connected"
+        microphone
+        camera={false}
+        screen={false}
+        onChat={fn()}
+        {...handlers}
+      />
     </>
   ),
 };
@@ -87,8 +100,8 @@ export const Encerrada: Story = {
   render: () => (
     <CallBar
       status="ended"
-      message="a chave da sala mudou. a chamada foi encerrada."
       canRejoin
+      onClose={fn()}
       microphone={false}
       camera={false}
       screen={false}
@@ -98,26 +111,13 @@ export const Encerrada: Story = {
 };
 
 export const TelaEmDestaque: Story = {
-  render: () => <ParticipantGrid participants={people} featuredId="u2" />,
+  render: () => (
+    <View style={{ height: 520 }}>
+      <ParticipantGrid participants={people} featuredId="u2" />
+    </View>
+  ),
 };
 
 export const Faixa: Story = {
   render: () => <CallBanner label="em chamada · Bia, Caio" onJoin={fn()} />,
-};
-
-/** Tela de chamada (modo palco): a grade enche a altura; a tela compartilhada fica com o espaço e os outros numa faixa. */
-export const Palco: Story = {
-  render: () => (
-    <View style={{ height: 520 }}>
-      <ParticipantGrid participants={people} fill />
-    </View>
-  ),
-};
-
-export const PalcoComTela: Story = {
-  render: () => (
-    <View style={{ height: 520 }}>
-      <ParticipantGrid participants={people} featuredId="u2" fill />
-    </View>
-  ),
 };
