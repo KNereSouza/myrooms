@@ -25,7 +25,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Appearance, AppState, View } from 'react-native';
 import { useStore } from 'zustand';
 import { useSignOut } from '../features/auth/index';
-import { createMobileCall } from '../features/media-call/index';
+import { bindCallService, createMobileCall, nativeCallService } from '../features/media-call/index';
 import { API_URL } from '../shared/api/config';
 import { authClient, fetchMe } from '../shared/api/index';
 import { type AppServices, ServicesContext } from '../shared/services/index';
@@ -163,6 +163,12 @@ export function AppServicesProvider({ children }: { children: ReactNode }) {
   }, [stores, realtime, idle]);
 
   // Sair (ou bloquear): as RoomKeys, o texto decifrado e a chamada (com a chave dela) saem da memória.
+  // Android: o serviço em primeiro plano da chamada (notificação `em chamada` com `[sair]`).
+  useEffect(() => {
+    const service = nativeCallService();
+    return service ? bindCallService(stores.call, service) : undefined;
+  }, [stores]);
+
   useEffect(
     () => () => {
       stores.call.getState().lock();

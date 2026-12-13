@@ -4,11 +4,6 @@ export type CallControl = 'microphone' | 'camera' | 'screen' | 'leave';
 /** Menor lado de um alvo de toque (spec `chamadas.md`, item 57). */
 export const TOUCH_TARGET = 44;
 
-/** Colunas da grade no celular: 1 pessoa em uma coluna; 2 ou mais em duas (a tela é estreita). */
-export function gridColumns(count: number): 1 | 2 {
-  return count <= 1 ? 1 : 2;
-}
-
 /** Separa o quadro em destaque (a tela compartilhada) do resto; sem destaque, tudo fica na grade. */
 export function splitFeatured<T extends { id: string }>(
   items: T[],
@@ -32,4 +27,28 @@ export function callControls(input: {
   return input.screenSupported
     ? ['microphone', 'camera', 'screen', 'leave']
     : ['microphone', 'camera', 'leave'];
+}
+
+const LABEL: Record<CallControl, string> = {
+  microphone: 'microfone',
+  camera: 'câmera',
+  screen: 'compartilhar a tela',
+  leave: 'sair da chamada',
+};
+
+/** O nome acessível do botão de ícone (o substantivo). */
+export const controlLabel = (control: CallControl): string => LABEL[control];
+
+/** A dica do botão: o verbo que o toque faz, conforme esteja ligado ou não. */
+export function controlHint(control: CallControl, on: boolean): string {
+  switch (control) {
+    case 'microphone':
+      return on ? 'desligar o microfone' : 'ligar o microfone';
+    case 'camera':
+      return on ? 'desligar a câmera' : 'ligar a câmera';
+    case 'screen':
+      return on ? 'parar de compartilhar a tela' : 'compartilhar a tela';
+    default:
+      return LABEL.leave;
+  }
 }

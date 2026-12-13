@@ -1,6 +1,11 @@
 import { AudioSession, RNE2EEManager, RNKeyProvider } from '@livekit/react-native';
 import type { RoomPort, RoomSignal, TransportParticipant } from '@myrooms/client-core';
-import { cameraOptions, microphoneOptions, publishOptions } from '@myrooms/media-core';
+import {
+  cameraOptions,
+  microphoneOptions,
+  publishOptions,
+  screenVideoOptions,
+} from '@myrooms/media-core';
 import { DisconnectReason, type Participant, Room, RoomEvent, Track } from 'livekit-client';
 
 /** Eventos do SDK que mudam algo que a tela mostra (lista, microfone, câmera, falando). */
@@ -27,7 +32,10 @@ function disconnectReason(reason: DisconnectReason | undefined): 'left' | 'dupli
 
 export interface MobileRoom extends RoomPort {
   /** A câmera de um participante, no formato que o `VideoTrack` do SDK recebe; `undefined` sem vídeo. */
-  videoRef(identity: string):
+  videoRef(
+    identity: string,
+    source: 'camera' | 'screen',
+  ):
     | {
         participant: Participant;
         publication: NonNullable<ReturnType<Participant['getTrackPublication']>>;
@@ -90,9 +98,16 @@ export function createMobileRoom(): MobileRoom {
       await room.localParticipant.setCameraEnabled(on, cameraOptions(), publishOptions());
     },
 
-    // A tela do Android entra na fase 12; no iOS ela não existe (C8).
-    startScreen: () => Promise.reject(new Error('compartilhar tela não está disponível')),
-    stopScreen: () => Promise.resolve(),
+    // Android: o SDK abre o pedido do sistema (MediaProjection) e cuida do serviço da tela. Só vídeo:
+    // o WebRTC nativo não captura o áudio do sistema (item 73). No iOS a tela não existe (C8).
+    async startScreen() {
+      await room.localParticipant.setScreenShareEnabled(true, screenVideoOptions());
+      return 'ok-without-system-audio';
+    },
+
+    async stopScreen() {
+      await room.localParticipant.setScreenShareEnabled(false);
+    },
 
     async disconnect() {
       await room.disconnect();
@@ -112,7 +127,19 @@ export function createMobileRoom(): MobileRoom {
       room.on(RoomEvent.Disconnected, (reason) =>
         send({ type: 'disconnected', reason: disconnectReason(reason) }),
       );
-      room.on(RoomEvent.EncryptionError, (_error, who) => {
+      // A tela parada pelo sistema (o botão de parar da barra do Android) volta o estado a desligado.
+      room.on(RoomEvent.LocalTrackUnpublished, (publication) => {
+        if (publication.source === Track.Source.ScreenShare) {
+          send({ type: 'screen-ended' });
+        }
+      });
+      room.on(RoomEvent.EncryptionError, (error, who) => {
+        // Diagnóstico: quem não decifrou, e por quê (chave ausente, inválida ou erro interno).
+        console.warn(
+          `[e2ee celular] erro de cifra de ${who?.identity ?? 'ninguém'} (${
+            who?.identity === room.localParticipant.identity ? 'eu' : 'outro'
+          }): ${error.message} (motivo ${String((error as { reason?: unknown }).reason)})`,
+        );
         if (who) {
           keyless.add(who.identity);
           refresh();
@@ -123,14 +150,15 @@ export function createMobileRoom(): MobileRoom {
       };
     },
 
-    videoRef(identity) {
+    videoRef(identity, source) {
       const who =
         identity === room.localParticipant.identity
           ? room.localParticipant
           : room.remoteParticipants.get(identity);
-      const publication = who?.getTrackPublication(Track.Source.Camera);
+      const wanted = source === 'screen' ? Track.Source.ScreenShare : Track.Source.Camera;
+      const publication = who?.getTrackPublication(wanted);
       return who && publication?.videoTrack
-        ? { participant: who, publication, source: Track.Source.Camera }
+        ? { participant: who, publication, source: wanted }
         : undefined;
     },
   };

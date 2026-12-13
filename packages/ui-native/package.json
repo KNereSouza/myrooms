@@ -16,9 +16,10 @@
     "test": "vitest run --passWithNoTests"
   },
   "peerDependencies": {
+    "expo-blur": "*",
     "react": "*",
     "react-native": "*",
-    "expo-blur": "*"
+    "react-native-svg": "*"
   },
   "dependencies": {
     "@myrooms/design-tokens": "workspace:*"
@@ -33,6 +34,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
+    "react-native-svg": "15.16.0",
     "react-native-web": "^0.21.4",
     "storybook": "^10.6.9",
     "typescript": "^7.0.2",

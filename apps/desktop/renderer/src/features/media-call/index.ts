@@ -6,11 +6,13 @@ import { type CallTransport, createRoomTransport, type ScreenSelector } from '@m
 import { createLiveKitRoom, type LiveKitRoom } from './livekit-room';
 
 export { CallPanel } from './call-panel';
+export { callPath, roomPath } from './call-path';
+export { CallRoute } from './call-route';
 
 export interface DesktopCall {
   transport: CallTransport;
   /** Põe a câmera ou a tela de um participante num `<video>`; devolve quem solta. */
-  attachVideo(identity: string, element: HTMLVideoElement): () => void;
+  attachVideo(identity: string, element: HTMLVideoElement, source: 'camera' | 'screen'): () => void;
 }
 
 /** O transporte do desktop (uma sala do LiveKit por chamada) e o acesso ao vídeo dela. */
@@ -22,7 +24,7 @@ export function createDesktopCall(screen: ScreenSelector): DesktopCall {
   }, screen);
   return {
     transport,
-    attachVideo: (identity, element) =>
-      current?.attachVideo(identity, element) ?? (() => undefined),
+    attachVideo: (identity, element, source) =>
+      current?.attachVideo(identity, element, source) ?? (() => undefined),
   };
 }

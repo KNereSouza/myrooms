@@ -5,6 +5,7 @@ export {
   cameraOptions,
   microphoneOptions,
   publishOptions,
+  screenVideoOptions,
   type TrackPublishDefaults,
   type VideoCaptureOptions,
 } from './capture-options';

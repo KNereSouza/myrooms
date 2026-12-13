@@ -7,6 +7,7 @@ import {
   SessionsSection,
 } from '../features/account/index';
 import { FriendsScreen } from '../features/friends/index';
+import { CallRoute } from '../features/media-call/index';
 import { ChatScreen, NewRoomScreen, RoomsHome, RoomsScreen } from '../features/rooms/index';
 import { Shell } from './shell';
 
@@ -15,6 +16,7 @@ import { Shell } from './shell';
  * O destino inicial é amigos; as conversas ficam em `#/salas/:id`.
  */
 export const router = createHashRouter([
+  { path: '/chamada/:roomId', element: <CallRoute chat={<ChatScreen />} /> },
   {
     path: '/',
     Component: Shell,

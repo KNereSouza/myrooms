@@ -47,3 +47,24 @@ export function publishOptions(): TrackPublishDefaults {
     audioPreset: { maxBitrate: CALL_PROFILES.voice.audio.maxBitrate },
   };
 }
+
+export interface ScreenVideoOptions {
+  resolution: { width: number; height: number; frameRate: number };
+  contentHint: 'motion';
+  audio: false;
+}
+
+/**
+ * Tela só com vídeo (o celular): 1080p a 60 fps do preset `screen`. O áudio do sistema não vai: o
+ * WebRTC nativo do Android não o captura e o iOS não compartilha tela (item 73).
+ */
+export function screenVideoOptions(): ScreenVideoOptions {
+  const video = CALL_PROFILES.screen.video;
+  return {
+    resolution: video
+      ? { width: video.width, height: video.height, frameRate: video.maxFramerate }
+      : { width: 1920, height: 1080, frameRate: 60 },
+    contentHint: 'motion',
+    audio: false,
+  };
+}

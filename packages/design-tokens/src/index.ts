@@ -31,6 +31,7 @@ export {
   wordmarkAscii,
   wordmarkMotion,
 } from './brand';
+export { CALL_ICON_NAMES, CALL_ICON_SIZE, type CallIconName, callIcons } from './call-icons';
 export { contrastRatio } from './contrast';
 export {
   LOADING_LABEL,

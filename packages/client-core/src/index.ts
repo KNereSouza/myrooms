@@ -23,7 +23,14 @@ export type {
   TransportEvent,
   TransportParticipant,
 } from './call-transport';
-export { activeLabel, needsSystemSettings, participantStatus } from './call-view';
+export {
+  activeLabel,
+  type CallTile,
+  callTiles,
+  fitSquares,
+  needsSystemSettings,
+  participantStatus,
+} from './call-view';
 export {
   type CallsApi,
   type CallsApiOptions,

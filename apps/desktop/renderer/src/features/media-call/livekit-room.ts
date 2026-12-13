@@ -3,7 +3,6 @@ import { cameraOptions, microphoneOptions, publishOptions } from '@myrooms/media
 import {
   createLocalScreenTracks,
   DisconnectReason,
-  ExternalE2EEKeyProvider,
   type LocalAudioTrack,
   type LocalTrack,
   type LocalVideoTrack,
@@ -13,7 +12,9 @@ import {
   Track,
   TrackEvent,
 } from 'livekit-client';
+import { createRawKeyProvider } from './raw-key-provider';
 import { screenAudioPlan, screenCaptureOptions } from './screen-audio';
+import { bindVideo } from './video-binding';
 
 /** Eventos do SDK que mudam algo que a tela mostra (lista, microfone, câmera, tela, falando). */
 const REFRESH_EVENTS = [
@@ -39,7 +40,7 @@ function disconnectReason(reason: DisconnectReason | undefined): 'left' | 'dupli
 
 export interface LiveKitRoom extends RoomPort {
   /** Põe a câmera ou a tela de um participante num `<video>`; devolve quem solta. */
-  attachVideo(identity: string, element: HTMLVideoElement): () => void;
+  attachVideo(identity: string, element: HTMLVideoElement, source: 'camera' | 'screen'): () => void;
 }
 
 /**
@@ -47,7 +48,7 @@ export interface LiveKitRoom extends RoomPort {
  * porta `RoomPort`; não tem regra: isso é do `createCallStore` e do `createLiveKitTransport`.
  */
 export function createLiveKitRoom(): LiveKitRoom {
-  const keyProvider = new ExternalE2EEKeyProvider();
+  const keyProvider = createRawKeyProvider();
   const worker = new Worker(new URL('livekit-client/e2ee-worker', import.meta.url), {
     type: 'module',
   });
@@ -91,7 +92,7 @@ export function createLiveKitRoom(): LiveKitRoom {
 
   return {
     async prepareE2ee(key) {
-      await keyProvider.setKey(key);
+      await keyProvider.setRawKey(key);
       await room.setE2EEEnabled(true);
       return room.localParticipant.isE2EEEnabled;
     },
@@ -164,7 +165,13 @@ export function createLiveKitRoom(): LiveKitRoom {
       room.on(RoomEvent.Disconnected, (reason) =>
         send({ type: 'disconnected', reason: disconnectReason(reason) }),
       );
-      room.on(RoomEvent.EncryptionError, (_error, who) => {
+      room.on(RoomEvent.EncryptionError, (error, who) => {
+        // Diagnóstico: quem não decifrou, e por quê (chave ausente, inválida ou erro interno).
+        console.warn(
+          `[e2ee desktop] erro de cifra de ${who?.identity ?? 'ninguém'} (${
+            who?.identity === room.localParticipant.identity ? 'eu' : 'outro'
+          }): ${error.message} (motivo ${String((error as { reason?: unknown }).reason)})`,
+        );
         if (who) {
           keyless.add(who.identity);
           refresh();
@@ -177,28 +184,41 @@ export function createLiveKitRoom(): LiveKitRoom {
         }
       });
       room.on(RoomEvent.TrackUnsubscribed, (track) => {
-        track.detach().forEach((element) => {
-          element.remove();
-        });
+        // Só o som: os `<video>` são dos quadros (`bindVideo`) e o React os remove.
+        if (track.kind === Track.Kind.Audio) {
+          track.detach().forEach((element) => {
+            element.remove();
+          });
+        }
       });
       return () => {
         room.removeAllListeners();
       };
     },
 
-    attachVideo(identity, element) {
-      const who =
-        identity === room.localParticipant.identity
-          ? room.localParticipant
-          : room.remoteParticipants.get(identity);
-      const publication =
-        who?.getTrackPublication(Track.Source.ScreenShare) ??
-        who?.getTrackPublication(Track.Source.Camera);
-      const track = publication?.videoTrack;
-      track?.attach(element);
-      return () => {
-        track?.detach(element);
-      };
+    attachVideo(identity, element, source) {
+      const wanted = source === 'screen' ? Track.Source.ScreenShare : Track.Source.Camera;
+      return bindVideo(element, {
+        find: () => {
+          const who =
+            identity === room.localParticipant.identity
+              ? room.localParticipant
+              : room.remoteParticipants.get(identity);
+          return who?.getTrackPublication(wanted)?.videoTrack;
+        },
+        onChange: (listener) => {
+          room.on(RoomEvent.TrackSubscribed, listener);
+          room.on(RoomEvent.TrackUnsubscribed, listener);
+          room.on(RoomEvent.LocalTrackPublished, listener);
+          room.on(RoomEvent.LocalTrackUnpublished, listener);
+          return () => {
+            room.off(RoomEvent.TrackSubscribed, listener);
+            room.off(RoomEvent.TrackUnsubscribed, listener);
+            room.off(RoomEvent.LocalTrackPublished, listener);
+            room.off(RoomEvent.LocalTrackUnpublished, listener);
+          };
+        },
+      });
     },
   };
 }
