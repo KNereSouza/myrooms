@@ -29,8 +29,8 @@ function sanitizeUser(user: RawUser): SessionUser {
 
 /** O que usamos do cliente: registrar o deep link/IPC e ler o cookie da sessão (só no main). */
 interface DesktopAuthClient {
-  /** `csp: false` desliga a CSP por cabeçalho que o plugin instalaria (ver `index.ts`). */
-  setupMain(config?: { csp?: boolean }): void;
+  /** Com configuração, cada parte do plugin só liga se for `true` (ver `index.ts`). */
+  setupMain(config?: { csp?: boolean; scheme?: boolean; bridges?: boolean }): void;
   getCookie(): string;
 }
 

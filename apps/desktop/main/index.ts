@@ -59,9 +59,10 @@ function createWindow(): void {
 
 // SSO pelo navegador do sistema: registra o scheme `dev.myrooms.desktop://` e as pontes de auth.
 // Precisa rodar antes do `ready` (o scheme é registrado como privilegiado).
-// `csp: false`: o plugin injetaria um cabeçalho `connect-src 'self' <API>` que se soma à CSP do
-// `index.html` e bloquearia o LiveKit (outro host). A única CSP do app é a do `index.html`.
-authClient.setupMain({ csp: false });
+// Com configuração, o plugin liga só o que for `true`. `csp: false`: ele injetaria um cabeçalho
+// `connect-src 'self' <API>` que se soma à CSP do `index.html` e bloquearia o LiveKit (outro host);
+// a única CSP do app é a do `index.html`. O scheme (deep link) e as pontes IPC seguem ligados.
+authClient.setupMain({ csp: false, scheme: true, bridges: true });
 
 void app.whenReady().then(() => {
   // Empacotado, o ícone vem do bundle (electron-builder). Em dev, aplica o mesmo no Dock.
