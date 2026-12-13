@@ -16,7 +16,8 @@ import type {
 } from '@myrooms/shared-types';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RoomsApi } from '../api/rooms-api';
-import { type ChatDeps, createChatStore } from './chat-store';
+import { createChatStore } from './chat-store';
+import type { ChatDeps } from './chat-types';
 
 /** Spec `salas-chat.md`, linhas 61 a 73. Criptografia real (WebCrypto); só a rede é simulada. */
 interface Person {

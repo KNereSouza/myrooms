@@ -1,6 +1,6 @@
 import type { PresenceStatus, PublicUser, RoomDetail, RoomSummary } from '@myrooms/shared-types';
 import { formatFileSize } from './attachments';
-import type { AttachmentTransfer, ChatMessage, RoomView } from './chat-store';
+import type { AttachmentTransfer, ChatMessage, RoomView } from './chat-types';
 import { roomTitle, typingLabel } from './room-title';
 
 /** Presença de uma pessoa (a lista de amigos sabe; quem não está nela fica `undefined`). */

@@ -4,13 +4,11 @@ import { fn } from 'storybook/test';
 import { AccountCard } from '../account/account-card';
 import { ChangePassphraseForm } from '../account/change-passphrase-form';
 import { SessionsList } from '../account/sessions-list';
-import {
-  AuthLayout,
-  LoginPanel,
-  PassphraseSetupForm,
-  RegisterPanel,
-  UnlockForm,
-} from '../auth/auth';
+import { AuthLayout } from '../auth/auth-layout';
+import { LoginPanel } from '../auth/login-panel';
+import { PassphraseSetupForm } from '../auth/passphrase-setup-form';
+import { RegisterPanel } from '../auth/register-panel';
+import { UnlockForm } from '../auth/unlock-form';
 import { Backdrop } from '../backdrop/backdrop';
 import { SCREEN_GUTTER, spacing } from '../foundations/theme';
 import { FriendsPanel } from '../friends/friends-panel';

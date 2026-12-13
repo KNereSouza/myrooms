@@ -1,6 +1,6 @@
 import type { PublicUser, RoomDetail, RoomSummary } from '@myrooms/shared-types';
 import { describe, expect, it } from 'vitest';
-import type { ChatMessage, RoomView } from './chat-store';
+import type { ChatMessage, RoomView } from './chat-types';
 import {
   canManageMembers,
   chatSubtitle,

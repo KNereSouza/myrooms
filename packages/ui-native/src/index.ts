@@ -9,18 +9,12 @@ export {
   type ChangePassphraseFormProps,
 } from './account/change-passphrase-form';
 export { type SessionRowData, SessionsList, type SessionsListProps } from './account/sessions-list';
-export {
-  AuthLayout,
-  LoginPanel,
-  type LoginPanelProps,
-  PassphraseSetupForm,
-  type PassphraseSetupFormProps,
-  RegisterPanel,
-  type RegisterPanelProps,
-  UnlockForm,
-  type UnlockFormProps,
-} from './auth/auth';
+export { AuthLayout } from './auth/auth-layout';
 export { AUTH_PROVIDERS, type AuthProvider } from './auth/auth-providers';
+export { LoginPanel, type LoginPanelProps } from './auth/login-panel';
+export { PassphraseSetupForm, type PassphraseSetupFormProps } from './auth/passphrase-setup-form';
+export { RegisterPanel, type RegisterPanelProps } from './auth/register-panel';
+export { UnlockForm, type UnlockFormProps } from './auth/unlock-form';
 export { Backdrop, type BackdropProps } from './backdrop/backdrop';
 export { Button, type ButtonProps } from './button/button';
 export { type AutoHide, createAutoHide } from './call/auto-hide';

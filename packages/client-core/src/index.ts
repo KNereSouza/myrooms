@@ -55,21 +55,21 @@ export {
   type StorageApi,
   safeFileName,
 } from './chat/attachments';
-export {
-  type AttachmentTransfer,
-  type ChatAttachment,
-  type ChatDeps,
-  type ChatMessage,
-  type ChatSelf,
-  type ChatState,
-  createChatStore,
-  type MessageStatus,
-  type NewRoom,
-  type OutgoingFile,
-  type RoomLoad,
-  type RoomView,
-  UNREADABLE_TEXT,
-} from './chat/chat-store';
+export { createChatStore } from './chat/chat-store';
+export { UNREADABLE_TEXT } from './chat/chat-text';
+export type {
+  AttachmentTransfer,
+  ChatAttachment,
+  ChatDeps,
+  ChatMessage,
+  ChatSelf,
+  ChatState,
+  MessageStatus,
+  NewRoom,
+  OutgoingFile,
+  RoomLoad,
+  RoomView,
+} from './chat/chat-types';
 export {
   type AttachmentRowModel,
   canManageMembers,
