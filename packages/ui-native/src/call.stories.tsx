@@ -104,3 +104,20 @@ export const TelaEmDestaque: Story = {
 export const Faixa: Story = {
   render: () => <CallBanner label="em chamada · Bia, Caio" onJoin={fn()} />,
 };
+
+/** Tela de chamada (modo palco): a grade enche a altura; a tela compartilhada fica com o espaço e os outros numa faixa. */
+export const Palco: Story = {
+  render: () => (
+    <View style={{ height: 520 }}>
+      <ParticipantGrid participants={people} fill />
+    </View>
+  ),
+};
+
+export const PalcoComTela: Story = {
+  render: () => (
+    <View style={{ height: 520 }}>
+      <ParticipantGrid participants={people} featuredId="u2" fill />
+    </View>
+  ),
+};

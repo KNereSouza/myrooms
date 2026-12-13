@@ -17,7 +17,7 @@ export interface AppServices {
   /** A chamada em curso (no máximo uma) e quem está em chamada em cada sala. */
   call: StoreApi<CallStoreState>;
   /** A câmera de um participante no formato do `VideoTrack`; `undefined` sem vídeo. */
-  videoRef(identity: string): unknown;
+  videoRef(identity: string, source: 'camera' | 'screen'): unknown;
   friends: StoreApi<FriendsStoreState>;
   sessions: StoreApi<SessionsState>;
   preferences: StoreApi<PreferencesState>;

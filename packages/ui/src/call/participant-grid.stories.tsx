@@ -58,3 +58,36 @@ export const WithoutKey: Story = {
     participants: [ana, { ...bia, keyless: true, speaking: false, statusText: 'sem chave' }],
   },
 };
+
+const stage = (story: Story['args']): Story => ({
+  args: story ?? {},
+  parameters: { layout: 'fullscreen' },
+  decorators: [
+    (Render) => (
+      <div style={{ height: '80vh', padding: 16 }}>
+        <Render />
+      </div>
+    ),
+  ],
+});
+
+/** Tela de chamada (modo palco): a grade enche a altura; poucos participantes ficam grandes. */
+export const StageTwo: Story = stage({ fill: true, participants: [ana, bia] });
+
+/** Palco com 5 pessoas. */
+export const StageFive: Story = stage({
+  fill: true,
+  participants: [ana, bia, caio, duda, edu],
+});
+
+/** Palco com tela compartilhada: a tela enche o espaço; os outros ficam numa faixa embaixo. */
+export const StageScreenSharing: Story = stage({
+  fill: true,
+  featuredId: duda.id,
+  participants: [
+    ana,
+    bia,
+    caio,
+    { ...duda, statusText: 'microfone ligado · câmera desligada · compartilhando a tela' },
+  ],
+});

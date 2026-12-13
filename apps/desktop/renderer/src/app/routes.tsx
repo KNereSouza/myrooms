@@ -7,7 +7,7 @@ import {
   SessionsSection,
 } from '../features/account/index';
 import { FriendsScreen } from '../features/friends/index';
-import { ChatScreen, NewRoomScreen, RoomsHome, RoomsScreen } from '../features/rooms/index';
+import { NewRoomScreen, RoomRoute, RoomsHome, RoomsScreen } from '../features/rooms/index';
 import { Shell } from './shell';
 
 /**
@@ -27,7 +27,7 @@ export const router = createHashRouter([
         children: [
           { index: true, Component: RoomsHome },
           { path: 'nova', Component: NewRoomScreen },
-          { path: ':roomId', Component: ChatScreen },
+          { path: ':roomId', Component: RoomRoute },
         ],
       },
       {

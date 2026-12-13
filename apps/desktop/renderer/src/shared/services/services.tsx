@@ -22,7 +22,7 @@ export interface AppServices {
   /** O seletor de tela ou janela para compartilhar. */
   screenPicker: StoreApi<ScreenPickerState>;
   /** Põe a câmera ou a tela de um participante num `<video>`; devolve quem solta. */
-  attachVideo(identity: string, element: HTMLVideoElement): () => void;
+  attachVideo(identity: string, element: HTMLVideoElement, source: 'camera' | 'screen'): () => void;
   sessions: StoreApi<SessionsState>;
   preferences: StoreApi<PreferencesState>;
   /** Presença que a pessoa escolheu (o ausente automático não a altera). */

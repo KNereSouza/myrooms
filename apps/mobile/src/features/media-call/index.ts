@@ -7,13 +7,14 @@ import { Platform } from 'react-native';
 import { createMobileRoom, type MobileRoom } from './livekit-room';
 
 export { CallPanel } from './call-panel';
+export { CallScreen } from './call-screen';
 export { bindCallService } from './call-service';
 export { nativeCallService } from './native-call-service';
 
 export interface MobileCall {
   transport: CallTransport;
   /** A câmera de um participante para o `VideoTrack`; `undefined` sem vídeo. */
-  videoRef(identity: string): ReturnType<MobileRoom['videoRef']>;
+  videoRef(identity: string, source: 'camera' | 'screen'): ReturnType<MobileRoom['videoRef']>;
 }
 
 /**
@@ -35,5 +36,5 @@ export function createMobileCall(): MobileCall {
     },
     Platform.OS === 'android' ? ANDROID_SCREEN : undefined,
   );
-  return { transport, videoRef: (identity) => current?.videoRef(identity) };
+  return { transport, videoRef: (identity, source) => current?.videoRef(identity, source) };
 }

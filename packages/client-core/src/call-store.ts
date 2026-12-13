@@ -35,6 +35,8 @@ export interface CallStoreState {
   active: Record<string, string[]>;
   join(roomId: string): Promise<void>;
   leave(): Promise<void>;
+  /** Fecha a tela de uma chamada que acabou (`[fechar]`); em chamada, não faz nada. */
+  dismiss(): void;
   toggleMicrophone(): Promise<void>;
   toggleCamera(): Promise<void>;
   toggleScreen(): Promise<void>;
@@ -334,6 +336,12 @@ export function createCallStore(deps: CallStoreDeps): StoreApi<CallStoreState> {
         if (IN_CALL.includes(get().status)) {
           reset();
           await transport.disconnect();
+        }
+      },
+
+      dismiss() {
+        if (get().status === 'ended') {
+          reset();
         }
       },
 

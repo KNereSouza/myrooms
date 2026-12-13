@@ -39,7 +39,7 @@ function disconnectReason(reason: DisconnectReason | undefined): 'left' | 'dupli
 
 export interface LiveKitRoom extends RoomPort {
   /** Põe a câmera ou a tela de um participante num `<video>`; devolve quem solta. */
-  attachVideo(identity: string, element: HTMLVideoElement): () => void;
+  attachVideo(identity: string, element: HTMLVideoElement, source: 'camera' | 'screen'): () => void;
 }
 
 /**
@@ -186,15 +186,14 @@ export function createLiveKitRoom(): LiveKitRoom {
       };
     },
 
-    attachVideo(identity, element) {
+    attachVideo(identity, element, source) {
       const who =
         identity === room.localParticipant.identity
           ? room.localParticipant
           : room.remoteParticipants.get(identity);
-      const publication =
-        who?.getTrackPublication(Track.Source.ScreenShare) ??
-        who?.getTrackPublication(Track.Source.Camera);
-      const track = publication?.videoTrack;
+      const track = who?.getTrackPublication(
+        source === 'screen' ? Track.Source.ScreenShare : Track.Source.Camera,
+      )?.videoTrack;
       track?.attach(element);
       return () => {
         track?.detach(element);

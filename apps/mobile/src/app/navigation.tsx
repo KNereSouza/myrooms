@@ -24,7 +24,7 @@ import {
   SessionsScreen,
 } from '../features/account/screens';
 import { FriendsScreen } from '../features/friends/index';
-import { ChatScreen, NewRoomScreen, RoomsScreen } from '../features/rooms/index';
+import { NewRoomScreen, RoomRoute, RoomsScreen } from '../features/rooms/index';
 import { useServices } from '../shared/services/index';
 
 type AccountStackParams = Record<'menu' | AccountSection, undefined>;
@@ -167,7 +167,7 @@ export function AppNavigation() {
         </Root.Screen>
         <Root.Screen name="conversa">
           {({ navigation, route }) => (
-            <ChatScreen roomId={route.params.roomId} onBack={() => navigation.goBack()} />
+            <RoomRoute roomId={route.params.roomId} onBack={() => navigation.goBack()} />
           )}
         </Root.Screen>
         <Root.Screen name="nova-sala">

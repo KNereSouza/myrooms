@@ -33,3 +33,12 @@ export function callControls(input: {
     ? ['microphone', 'camera', 'screen', 'leave']
     : ['microphone', 'camera', 'leave'];
 }
+
+/** Quebra a lista em linhas de `columns` itens (a última pode ter menos). */
+export function gridRows<T>(items: T[], columns: number): T[][] {
+  const rows: T[][] = [];
+  for (let i = 0; i < items.length; i += columns) {
+    rows.push(items.slice(i, i + columns));
+  }
+  return rows;
+}

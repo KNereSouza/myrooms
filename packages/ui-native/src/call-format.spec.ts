@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callControls, gridColumns, splitFeatured, TOUCH_TARGET } from './call-format';
+import { callControls, gridColumns, gridRows, splitFeatured, TOUCH_TARGET } from './call-format';
 
 /** Spec `chamadas.md`, itens 53 e 57: grade do celular e controles da chamada. */
 describe('gridColumns (celular: no máximo 2 colunas)', () => {
@@ -65,5 +65,19 @@ describe('callControls (57)', () => {
 
   it('57. alvo de toque de 44 pt', () => {
     expect(TOUCH_TARGET).toBe(44);
+  });
+});
+
+describe('gridRows (tela de chamada: a grade enche a altura em linhas iguais)', () => {
+  it('1 coluna: uma linha por pessoa', () => {
+    expect(gridRows(['a', 'b', 'c'], 1)).toEqual([['a'], ['b'], ['c']]);
+  });
+
+  it('2 colunas: pares; a última linha pode ter um só', () => {
+    expect(gridRows(['a', 'b', 'c', 'd', 'e'], 2)).toEqual([['a', 'b'], ['c', 'd'], ['e']]);
+  });
+
+  it('ninguém: nenhuma linha', () => {
+    expect(gridRows([], 2)).toEqual([]);
   });
 });

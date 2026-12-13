@@ -32,7 +32,10 @@ function disconnectReason(reason: DisconnectReason | undefined): 'left' | 'dupli
 
 export interface MobileRoom extends RoomPort {
   /** A câmera de um participante, no formato que o `VideoTrack` do SDK recebe; `undefined` sem vídeo. */
-  videoRef(identity: string):
+  videoRef(
+    identity: string,
+    source: 'camera' | 'screen',
+  ):
     | {
         participant: Participant;
         publication: NonNullable<ReturnType<Participant['getTrackPublication']>>;
@@ -141,14 +144,15 @@ export function createMobileRoom(): MobileRoom {
       };
     },
 
-    videoRef(identity) {
+    videoRef(identity, source) {
       const who =
         identity === room.localParticipant.identity
           ? room.localParticipant
           : room.remoteParticipants.get(identity);
-      const publication = who?.getTrackPublication(Track.Source.Camera);
+      const wanted = source === 'screen' ? Track.Source.ScreenShare : Track.Source.Camera;
+      const publication = who?.getTrackPublication(wanted);
       return who && publication?.videoTrack
-        ? { participant: who, publication, source: Track.Source.Camera }
+        ? { participant: who, publication, source: wanted }
         : undefined;
     },
   };

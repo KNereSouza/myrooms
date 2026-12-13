@@ -669,6 +669,32 @@ describe('eventos do servidor', () => {
     });
   });
 
+  it('fechar a tela da chamada que acabou volta ao repouso (a conversa reaparece)', async () => {
+    const t = setup();
+    await joined(t);
+    t.state().handleEvent(ended('key_rotated'));
+    await vi.advanceTimersByTimeAsync(0);
+
+    t.state().dismiss();
+
+    expect(t.state()).toMatchObject({
+      status: 'idle',
+      roomId: null,
+      message: null,
+      canRejoin: false,
+    });
+  });
+
+  it('fechar sem a chamada ter acabado não faz nada (quem está em chamada usa [sair])', async () => {
+    const t = setup();
+    await joined(t);
+
+    t.state().dismiss();
+
+    expect(t.state().status).toBe('connected');
+    expect(t.state().roomId).toBe(ROOM);
+  });
+
   it('39. room_deleted: "o grupo foi excluído." sem entrar de novo', async () => {
     const t = setup();
     await joined(t);

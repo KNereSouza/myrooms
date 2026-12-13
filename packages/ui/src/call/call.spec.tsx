@@ -185,6 +185,50 @@ describe('ParticipantGrid (53)', () => {
   });
 });
 
+describe('ParticipantGrid em modo palco (tela de chamada)', () => {
+  const stage = (participants: ParticipantItem[], featuredId?: string) =>
+    renderToStaticMarkup(
+      <ParticipantGrid participants={participants} featuredId={featuredId} fill />,
+    );
+
+  it('ocupa a altura toda do espaço da chamada (grade que enche)', () => {
+    const html = stage([person('a', 'Ana'), person('b', 'Bia')]);
+
+    expect(html).toContain('data-layout="stage"');
+    expect(html).toContain('h-full');
+    expect(html).toContain('auto-rows-fr');
+  });
+
+  it('sem modo palco, nada disso aparece (a grade segue como antes)', () => {
+    const html = renderToStaticMarkup(
+      <ParticipantGrid participants={[person('a', 'Ana'), person('b', 'Bia')]} />,
+    );
+
+    expect(html).not.toContain('data-layout="stage"');
+    expect(html).not.toContain('auto-rows-fr');
+  });
+
+  it('com destaque: a tela enche o espaço e os outros viram uma faixa rolável embaixo', () => {
+    const html = stage([person('a', 'Ana'), person('b', 'Bia', { media: <p>tela</p> })], 'b');
+
+    expect(html).toContain('data-featured="true"');
+    expect(html).toContain('data-strip="true"');
+    expect(html).toContain('overflow-x-auto');
+    expect(html.indexOf('Bia')).toBeLessThan(html.indexOf('Ana'));
+  });
+
+  it('sem destaque não há faixa', () => {
+    expect(stage([person('a', 'Ana')])).not.toContain('data-strip');
+  });
+
+  it('o vídeo do quadro ocupa o quadro (sem altura fixa pequena)', () => {
+    const html = stage([person('a', 'Ana', { media: <p>câmera</p> })]);
+
+    expect(html).toContain('câmera');
+    expect(html).toContain('min-h-0 flex-1');
+  });
+});
+
 describe('CallBanner (54)', () => {
   it('"em chamada · nomes" com [entrar]', () => {
     const html = renderToStaticMarkup(<CallBanner label="em chamada · Bia, Caio" onJoin={noop} />);
