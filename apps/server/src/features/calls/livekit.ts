@@ -18,5 +18,14 @@ export function createLiveKitAdmin(config: {
     async ensureRoom(name) {
       await client.createRoom({ name });
     },
+    async endRoom(name) {
+      try {
+        await client.deleteRoom(name);
+      } catch (err) {
+        if ((err as { status?: number }).status !== 404) {
+          throw err;
+        }
+      }
+    },
   };
 }

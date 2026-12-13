@@ -14,6 +14,7 @@ import {
 import {
   callsRoutes,
   callWebhookRoutes,
+  createCallEnder,
   createCallEvents,
   createCallState,
   createCallsService,
@@ -92,6 +93,12 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
   const notify = (userId: string, event: ServerWsEvent) => registry.sendToUser(userId, event);
   const uploads = createUploadRegistry(kv);
   const callState = createCallState(kv);
+  const livekit = createLiveKitAdmin({
+    url: env.LIVEKIT_URL,
+    apiKey: env.LIVEKIT_API_KEY,
+    apiSecret: env.LIVEKIT_API_SECRET,
+  });
+  const endCall = createCallEnder({ state: callState, livekit, notify, logger: app.log });
   const messagesStore = drizzleMessagesStore(db);
   const messages = createMessagesService({
     store: messagesStore,
@@ -183,6 +190,7 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
       notify: (userId, event) => registry.sendToUser(userId, event),
       friendIds: (userId) => friendsStore.acceptedFriendIds(userId),
       purgeFiles: createRoomPurger({ storage, logger: app.log }),
+      endCall,
     }),
     kv,
   });
@@ -212,11 +220,7 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
     service: createCallsService({
       rooms: roomsStore,
       friendIds: (userId) => friendsStore.acceptedFriendIds(userId),
-      livekit: createLiveKitAdmin({
-        url: env.LIVEKIT_URL,
-        apiKey: env.LIVEKIT_API_KEY,
-        apiSecret: env.LIVEKIT_API_SECRET,
-      }),
+      livekit,
       url: env.LIVEKIT_PUBLIC_URL ?? env.LIVEKIT_URL,
       apiKey: env.LIVEKIT_API_KEY,
       apiSecret: env.LIVEKIT_API_SECRET,
