@@ -1,13 +1,19 @@
+import type { ActiveCall } from '@myrooms/shared-types';
 import type { FastifyPluginCallback } from 'fastify';
 import { HttpError } from '../../shared/http/index';
 import { type Kv, withinLimit } from '../../shared/kv/index';
 import { requireSession, type SessionResolver, sessionUserId } from '../../shared/middleware/index';
 import type { CallsService } from './calls-service';
+import type { CallState } from './calls-state';
 
 export interface CallsRoutesOptions {
   resolveSession: SessionResolver;
   service: CallsService;
   kv: Kv;
+  /** Quem está em cada chamada. */
+  state: CallState;
+  /** Salas da pessoa (para filtrar `GET /active`). */
+  roomIdsOf: (userId: string) => Promise<string[]>;
 }
 
 /** Pedidos de token por pessoa, por minuto. */
@@ -24,6 +30,18 @@ export const callsRoutes: FastifyPluginCallback<CallsRoutesOptions> = (app, opts
     }
     const name = request.session?.user.name ?? '';
     return opts.service.token({ id: userId, name }, request.body);
+  });
+
+  app.get('/active', async (request) => {
+    const userId = sessionUserId(request);
+    const calls: ActiveCall[] = [];
+    for (const roomId of await opts.roomIdsOf(userId)) {
+      const participants = await opts.state.participants(roomId);
+      if (participants.length > 0) {
+        calls.push({ roomId, participants });
+      }
+    }
+    return { calls };
   });
 
   done();

@@ -11,7 +11,14 @@ import {
   createAuth,
   desktopSignInRoutes,
 } from './features/auth/index';
-import { callsRoutes, createCallsService, createLiveKitAdmin } from './features/calls/index';
+import {
+  callsRoutes,
+  callWebhookRoutes,
+  createCallEvents,
+  createCallState,
+  createCallsService,
+  createLiveKitAdmin,
+} from './features/calls/index';
 import {
   createFriendsService,
   createPresenceService,
@@ -84,6 +91,7 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
   const roomsStore = drizzleRoomsStore(db);
   const notify = (userId: string, event: ServerWsEvent) => registry.sendToUser(userId, event);
   const uploads = createUploadRegistry(kv);
+  const callState = createCallState(kv);
   const messagesStore = drizzleMessagesStore(db);
   const messages = createMessagesService({
     store: messagesStore,
@@ -215,6 +223,19 @@ export async function buildApp({ env, db, kv, logger, resolveSession, authOption
       ttlSeconds: env.CALL_TOKEN_TTL_SECONDS,
     }),
     kv,
+    state: callState,
+    roomIdsOf: async (userId) => (await roomsStore.listFor(userId)).map((room) => room.id),
+  });
+
+  await app.register(callWebhookRoutes, {
+    prefix: '/api/calls',
+    events: createCallEvents({
+      state: callState,
+      rooms: roomsStore,
+      notify,
+      apiKey: env.LIVEKIT_API_KEY,
+      apiSecret: env.LIVEKIT_API_SECRET,
+    }),
   });
 
   return app;
