@@ -1,9 +1,4 @@
-import type {
-  CallTransport,
-  MediaOutcome,
-  ScreenOutcome,
-  TransportEvent,
-} from '@myrooms/client-core';
+import type { CallTransport, MediaOutcome, ScreenOutcome, TransportEvent } from './call-transport';
 import type { RoomPort } from './room-port';
 
 /** O seletor de tela do app e o aviso ao main da fonte escolhida (`setDisplayMediaRequestHandler`). */
@@ -26,9 +21,9 @@ function isDenied(error: unknown): boolean {
  * chamada. A chave da chamada é **copiada** para a sala e a cópia é zerada assim que o E2EE fica
  * ligado; sem E2EE ligado, não conecta.
  */
-export function createLiveKitTransport(
+export function createRoomTransport(
   createRoom: () => RoomPort,
-  screen: ScreenSelector,
+  screen?: ScreenSelector,
 ): CallTransport {
   const listeners = new Set<(event: TransportEvent) => void>();
   let room: RoomPort | null = null;
@@ -72,17 +67,17 @@ export function createLiveKitTransport(
   };
 
   /** Escolhe a fonte, avisa o main (pedindo o áudio do sistema) e captura. */
-  const share = async (current: RoomPort): Promise<ScreenOutcome> => {
-    const sourceId = await screen.pick();
+  const share = async (current: RoomPort, selector: ScreenSelector): Promise<ScreenOutcome> => {
+    const sourceId = await selector.pick();
     if (sourceId === null) {
       return 'cancelled';
     }
-    await screen.select(sourceId, true);
+    await selector.select(sourceId, true);
     return current.startScreen();
   };
 
   return {
-    screenSupported: true,
+    screenSupported: screen !== undefined,
 
     async enableE2ee(key) {
       const copy = new Uint8Array(key).buffer;
@@ -112,11 +107,11 @@ export function createLiveKitTransport(
     setMicrophone: (on) => media((r) => r.setMicrophone(on)),
     setCamera: (on) => media((r) => r.setCamera(on)),
     async startScreen() {
-      if (!room) {
+      if (!room || !screen) {
         return 'error';
       }
       try {
-        return await share(room);
+        return await share(room, screen);
       } catch (error) {
         return isDenied(error) ? 'denied' : 'error';
       }

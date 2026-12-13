@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeLabel, participantStatus } from './call-view';
+import { activeLabel, needsSystemSettings, participantStatus } from './call-view';
 
 const row = (over: object = {}) => ({
   id: 'bia',
@@ -32,6 +32,21 @@ describe('participantStatus', () => {
     expect(participantStatus(row({ keyless: true, speaking: true, camera: true }))).toBe(
       'sem chave',
     );
+  });
+});
+
+describe('needsSystemSettings (item 70)', () => {
+  it.each([
+    'microfone bloqueado. libere o acesso nas configurações do sistema e tente de novo.',
+    'câmera bloqueada. libere o acesso nas configurações do sistema e tente de novo.',
+    'tela bloqueada. libere o acesso nas configurações do sistema e tente de novo.',
+  ])('aviso de permissão negada oferece os ajustes: %s', (notice) => {
+    expect(needsSystemSettings(notice)).toBe(true);
+  });
+
+  it('outros avisos e ausência de aviso não oferecem', () => {
+    expect(needsSystemSettings('não deu para mudar o microfone.')).toBe(false);
+    expect(needsSystemSettings(null)).toBe(false);
   });
 });
 

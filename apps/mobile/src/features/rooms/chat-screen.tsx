@@ -23,6 +23,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from 'zustand';
 import { Screen } from '../../app/screen';
 import { useServices } from '../../shared/services/index';
+import { CallPanel } from '../media-call/index';
 import { chooseFile, loadOutgoing, type PickedFile, shareDownload } from './attachment-files';
 import { nativeFilePorts } from './native-file-ports';
 
@@ -155,6 +156,7 @@ export function ChatScreen({ roomId, onBack }: { roomId: string; onBack: () => v
           paddingBottom: (keyboard ? 0 : insets.bottom) + spacing[3],
         }}
       >
+        {view?.load === 'ready' ? <CallPanel roomId={roomId} /> : null}
         <ChatPanel
           title={detail ? roomTitle(detail, selfId) : 'sala'}
           subtitle={detail ? chatSubtitle(detail, selfId, (id) => presence.get(id)) : undefined}

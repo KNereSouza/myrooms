@@ -1,4 +1,5 @@
-import type { TransportParticipant } from '@myrooms/client-core';
+import type { RoomPort, RoomSignal, ScreenStart, TransportParticipant } from '@myrooms/client-core';
+import { cameraOptions, microphoneOptions, publishOptions } from '@myrooms/media-core';
 import {
   createLocalScreenTracks,
   DisconnectReason,
@@ -12,8 +13,6 @@ import {
   Track,
   TrackEvent,
 } from 'livekit-client';
-import { cameraOptions, microphoneOptions, publishOptions } from './capture-options';
-import type { RoomPort, RoomSignal, ScreenStart } from './room-port';
 import { screenAudioPlan, screenCaptureOptions } from './screen-audio';
 
 /** Eventos do SDK que mudam algo que a tela mostra (lista, microfone, câmera, tela, falando). */
