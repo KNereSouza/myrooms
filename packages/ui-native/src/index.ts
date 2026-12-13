@@ -25,6 +25,9 @@ export {
 export { AUTH_PROVIDERS, type AuthProvider } from './auth-providers';
 export { Backdrop, type BackdropProps } from './backdrop';
 export { Button, type ButtonProps } from './button';
+export { CallBanner, type CallBannerProps } from './call-banner';
+export { CallBar, type CallBarProps } from './call-bar';
+export { type CallBarStatus, callControls, TOUCH_TARGET } from './call-format';
 export { ChangePassphraseForm, type ChangePassphraseFormProps } from './change-passphrase-form';
 export {
   attachmentIssue,
@@ -61,6 +64,11 @@ export {
 } from './message-list';
 export { MonoText, type MonoTextProps } from './mono-text';
 export { NewRoomForm, type NewRoomFormProps, type PersonOption } from './new-room-form';
+export {
+  ParticipantGrid,
+  type ParticipantGridProps,
+  type ParticipantItem,
+} from './participant-grid';
 export {
   type OwnPresenceChoice,
   PresenceChip,
