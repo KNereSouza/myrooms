@@ -5,7 +5,15 @@ import type { RoomPort, RoomSignal } from './room-port';
 
 /** Spec `chamadas.md`, itens 34, 35, 41 a 46, 58 e 59: o adaptador sobre uma sala falsa. */
 function fakeRoom(
-  over: Partial<{ e2ee: boolean; failConnect: boolean; failMic: unknown; failCam: unknown }> = {},
+  screenOrder: string[] | null,
+  over: Partial<{
+    e2ee: boolean;
+    failConnect: boolean;
+    failMic: unknown;
+    failCam: unknown;
+    screenResult: 'ok' | 'ok-without-system-audio' | 'ok-audio-unconfirmed';
+    failScreen: unknown;
+  }> = {},
 ) {
   let listener: ((s: RoomSignal) => void) | null = null;
   const calls: string[] = [];
@@ -27,6 +35,13 @@ function fakeRoom(
     setCamera: vi.fn((_on: boolean) =>
       over.failCam ? Promise.reject(over.failCam) : Promise.resolve(),
     ),
+    startScreen: vi.fn(() => {
+      screenOrder?.push('capture');
+      return over.failScreen
+        ? Promise.reject(over.failScreen)
+        : Promise.resolve(over.screenResult ?? 'ok');
+    }),
+    stopScreen: vi.fn(() => Promise.resolve()),
     disconnect: vi.fn(() => {
       calls.push('disconnect');
       return Promise.resolve();
@@ -42,13 +57,25 @@ function fakeRoom(
   return room;
 }
 
-function setup(over: Parameters<typeof fakeRoom>[0] = {}) {
-  const room = fakeRoom(over);
+function setup(over: NonNullable<Parameters<typeof fakeRoom>[1]> & { pick?: string | null } = {}) {
+  const order: string[] = [];
+  const room = fakeRoom(order, over);
   const createRoom = vi.fn(() => room);
-  const transport = createLiveKitTransport(createRoom);
+  const screen = {
+    order,
+    pick: vi.fn(() => {
+      order.push('pick');
+      return Promise.resolve(over.pick ?? null);
+    }),
+    select: vi.fn((_id: string, _audio: boolean) => {
+      order.push('select');
+      return Promise.resolve();
+    }),
+  };
+  const transport = createLiveKitTransport(createRoom, screen);
   const events: TransportEvent[] = [];
   const off = transport.subscribe((e) => events.push(e));
-  return { transport, room, createRoom, events, off };
+  return { transport, room, createRoom, events, off, screen };
 }
 const newKey = () => new Uint8Array(32).fill(9);
 
@@ -206,12 +233,71 @@ describe('disconnect (47, 69)', () => {
   });
 });
 
-describe('tela (fase 9)', () => {
-  it('ainda não compartilha: screenSupported false e startScreen devolve erro', async () => {
-    const t = setup();
+describe('tela (60, 61, 62, 63, 65, 68)', () => {
+  const denied = Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' });
 
-    expect(t.transport.screenSupported).toBe(false);
+  it('60/61/62. escolhe a fonte, avisa o main (pedindo o áudio) e só então captura', async () => {
+    const t = setup({ pick: 'screen:1:0' });
+    await t.transport.enableE2ee(newKey());
+
+    expect(await t.transport.startScreen()).toBe('ok');
+
+    expect(t.screen.select).toHaveBeenCalledWith('screen:1:0', true);
+    expect(t.screen.order).toEqual(['pick', 'select', 'capture']);
+  });
+
+  it('60. fechar o seletor: cancelado, sem avisar o main nem capturar', async () => {
+    const t = setup({ pick: null });
+    await t.transport.enableE2ee(newKey());
+
+    expect(await t.transport.startScreen()).toBe('cancelled');
+
+    expect(t.screen.select).not.toHaveBeenCalled();
+    expect(t.room.startScreen).not.toHaveBeenCalled();
+  });
+
+  it('63/65. só vídeo: o aviso de por que não há áudio do sistema vem do resultado', async () => {
+    const t = setup({ pick: 'screen:1:0', screenResult: 'ok-without-system-audio' });
+    await t.transport.enableE2ee(newKey());
+    expect(await t.transport.startScreen()).toBe('ok-without-system-audio');
+
+    const u = setup({ pick: 'screen:1:0', screenResult: 'ok-audio-unconfirmed' });
+    await u.transport.enableE2ee(newKey());
+    expect(await u.transport.startScreen()).toBe('ok-audio-unconfirmed');
+  });
+
+  it('68. o sistema negou a gravação de tela: denied; outro erro: error', async () => {
+    const t = setup({ pick: 'screen:1:0', failScreen: denied });
+    await t.transport.enableE2ee(newKey());
+    expect(await t.transport.startScreen()).toBe('denied');
+
+    const u = setup({ pick: 'screen:1:0', failScreen: new Error('boom') });
+    await u.transport.enableE2ee(newKey());
+    expect(await u.transport.startScreen()).toBe('error');
+  });
+
+  it('fora da chamada: error, sem abrir o seletor', async () => {
+    const t = setup({ pick: 'screen:1:0' });
+
     expect(await t.transport.startScreen()).toBe('error');
+    expect(t.screen.pick).not.toHaveBeenCalled();
+  });
+
+  it('parar a tela para a captura; o sistema parando vira screen-ended', async () => {
+    const t = setup({ pick: 'screen:1:0' });
+    await t.transport.enableE2ee(newKey());
+
+    await t.transport.stopScreen();
+    t.room.emit({ type: 'screen-ended' });
+
+    expect(t.room.stopScreen).toHaveBeenCalledOnce();
+    expect(t.events).toEqual([{ type: 'screen-ended' }]);
+  });
+
+  it('parar sem sala: não faz nada; compartilhar tela é suportado', async () => {
+    const t = setup({ pick: null });
+
     await expect(t.transport.stopScreen()).resolves.toBeUndefined();
+    expect(t.transport.screenSupported).toBe(true);
   });
 });

@@ -102,6 +102,12 @@ const NOTICES = {
   },
 } as const;
 
+/** Compartilhamento que começou só com vídeo: o motivo de não ter o áudio do sistema. */
+const SCREEN_VIDEO_ONLY = {
+  'ok-without-system-audio': 'sem áudio do sistema.',
+  'ok-audio-unconfirmed': 'sem áudio do sistema: não deu para separar a voz da chamada. use fones.',
+} as const;
+
 const without = (active: Record<string, string[]>, roomId: string): Record<string, string[]> =>
   Object.fromEntries(Object.entries(active).filter(([id]) => id !== roomId));
 
@@ -280,6 +286,8 @@ export function createCallStore(deps: CallStoreDeps): StoreApi<CallStoreState> {
     ) => {
       if (outcome === 'ok') {
         set({ [kind]: next, notice: null });
+      } else if (outcome === 'ok-without-system-audio' || outcome === 'ok-audio-unconfirmed') {
+        set({ [kind]: next, notice: SCREEN_VIDEO_ONLY[outcome] });
       } else if (outcome !== 'cancelled') {
         set({ notice: NOTICES[kind][outcome] });
       }

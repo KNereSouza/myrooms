@@ -1,5 +1,12 @@
 import { activeLabel, participantStatus } from '@myrooms/client-core';
-import { Button, CallBanner, CallBar, ParticipantGrid, type ParticipantItem } from '@myrooms/ui';
+import {
+  Button,
+  CallBanner,
+  CallBar,
+  ParticipantGrid,
+  type ParticipantItem,
+  ScreenSourcePicker,
+} from '@myrooms/ui';
 import { useStore } from 'zustand';
 import { useServices } from '../../shared/services/index';
 import { ParticipantVideo } from './participant-video';
@@ -11,8 +18,9 @@ const IN_CALL = ['connecting', 'connected', 'reconnecting'];
  * `em chamada · nomes` quando outros estão, ou `[chamar]` quando ninguém está.
  */
 export function CallPanel({ roomId }: { roomId: string }) {
-  const { call, chat, selfId } = useServices();
+  const { call, chat, screenPicker, selfId } = useServices();
   const state = useStore(call);
+  const picker = useStore(screenPicker);
   const members = useStore(chat, (s) => s.views[roomId]?.detail?.members);
   const nameOf = (id: string) => members?.find((m) => m.id === id)?.name ?? 'alguém';
   const here = state.roomId === roomId && state.status !== 'idle';
@@ -52,6 +60,13 @@ export function CallPanel({ roomId }: { roomId: string }) {
         {state.status === 'connected' || state.status === 'reconnecting' ? (
           <ParticipantGrid participants={items} featuredId={sharing?.id} />
         ) : null}
+        <ScreenSourcePicker
+          open={picker.open}
+          sources={picker.sources}
+          loading={picker.loading}
+          onPick={picker.pick}
+          onCancel={picker.cancel}
+        />
       </div>
     );
   }

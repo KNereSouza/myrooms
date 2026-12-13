@@ -1,14 +1,20 @@
 import type { TransportParticipant } from '@myrooms/client-core';
 import {
+  createLocalScreenTracks,
   DisconnectReason,
   ExternalE2EEKeyProvider,
+  type LocalAudioTrack,
+  type LocalTrack,
+  type LocalVideoTrack,
   type Participant,
   Room,
   RoomEvent,
   Track,
+  TrackEvent,
 } from 'livekit-client';
 import { cameraOptions, microphoneOptions, publishOptions } from './capture-options';
-import type { RoomPort, RoomSignal } from './room-port';
+import type { RoomPort, RoomSignal, ScreenStart } from './room-port';
+import { screenAudioPlan, screenCaptureOptions } from './screen-audio';
 
 /** Eventos do SDK que mudam algo que a tela mostra (lista, microfone, câmera, tela, falando). */
 const REFRESH_EVENTS = [
@@ -56,6 +62,8 @@ export function createLiveKitRoom(): LiveKitRoom {
   });
   /** Quem mandou mídia que não decifra com a nossa chave. */
   const keyless = new Set<string>();
+  let notify: (signal: RoomSignal) => void = () => undefined;
+  let screenTracks: LocalTrack[] = [];
   const sounds = document.createElement('div');
   sounds.hidden = true;
   document.body.append(sounds);
@@ -70,6 +78,17 @@ export function createLiveKitRoom(): LiveKitRoom {
   });
   const snapshot = (): TransportParticipant[] =>
     [room.localParticipant, ...room.remoteParticipants.values()].map(participant);
+
+  const settingsOf = (track: LocalAudioTrack) =>
+    track.mediaStreamTrack.getSettings() as MediaTrackSettings & { restrictOwnAudio?: boolean };
+
+  const stopScreenTracks = async () => {
+    const tracks = screenTracks;
+    screenTracks = [];
+    for (const track of tracks) {
+      await room.localParticipant.unpublishTrack(track, true);
+    }
+  };
 
   return {
     async prepareE2ee(key) {
@@ -90,6 +109,43 @@ export function createLiveKitRoom(): LiveKitRoom {
       await room.localParticipant.setCameraEnabled(on, cameraOptions(), publishOptions());
     },
 
+    async startScreen(): Promise<ScreenStart> {
+      const tracks = await createLocalScreenTracks(screenCaptureOptions());
+      const video = tracks.find((t): t is LocalVideoTrack => t.kind === Track.Kind.Video);
+      const audio = tracks.find((t): t is LocalAudioTrack => t.kind === Track.Kind.Audio);
+      const plan = screenAudioPlan({
+        hasAudioTrack: audio !== undefined,
+        restrictOwnAudio: audio ? settingsOf(audio).restrictOwnAudio : undefined,
+      });
+      // Falha fechada: sem a confirmação de que a voz da chamada ficou de fora, o áudio não vai.
+      if (audio && plan !== 'publish') {
+        audio.stop();
+      }
+      if (!video) {
+        audio?.stop();
+        throw new Error('sem vídeo na captura de tela');
+      }
+      video.on(TrackEvent.Ended, () => {
+        void stopScreenTracks();
+        notify({ type: 'screen-ended' });
+      });
+      screenTracks = [video];
+      await room.localParticipant.publishTrack(video, {
+        source: Track.Source.ScreenShare,
+        ...publishOptions(),
+      });
+      if (audio && plan === 'publish') {
+        screenTracks.push(audio);
+        await room.localParticipant.publishTrack(audio, { source: Track.Source.ScreenShareAudio });
+      }
+      if (plan === 'publish') {
+        return 'ok';
+      }
+      return plan === 'unconfirmed' ? 'ok-audio-unconfirmed' : 'ok-without-system-audio';
+    },
+
+    stopScreen: stopScreenTracks,
+
     async disconnect() {
       await room.disconnect();
       sounds.remove();
@@ -97,6 +153,7 @@ export function createLiveKitRoom(): LiveKitRoom {
     },
 
     subscribe(listener) {
+      notify = listener;
       const send = (signal: RoomSignal) => listener(signal);
       const refresh = () => send({ type: 'participants', participants: snapshot() });
       for (const event of REFRESH_EVENTS) {

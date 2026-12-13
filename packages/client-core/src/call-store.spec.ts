@@ -389,6 +389,23 @@ describe('durante a chamada', () => {
     expect(t.state()).toMatchObject({ screen: false, notice: null });
   });
 
+  it('63/65. a tela segue, mas sem o áudio do sistema: avisa o motivo', async () => {
+    const t = setup();
+    await joined(t);
+
+    t.transport.screen = 'ok-without-system-audio';
+    await t.state().toggleScreen();
+    expect(t.state()).toMatchObject({ screen: true, notice: 'sem áudio do sistema.' });
+
+    await t.state().toggleScreen();
+    t.transport.screen = 'ok-audio-unconfirmed';
+    await t.state().toggleScreen();
+    expect(t.state()).toMatchObject({
+      screen: true,
+      notice: 'sem áudio do sistema: não deu para separar a voz da chamada. use fones.',
+    });
+  });
+
   it('43. tela negada ou com erro: aviso; parar pelo sistema volta o estado a desligado', async () => {
     const t = setup();
     await joined(t);

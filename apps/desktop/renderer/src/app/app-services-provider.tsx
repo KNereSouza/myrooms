@@ -15,6 +15,7 @@ import { useSignOut } from '../features/auth/index';
 import { createDesktopCall } from '../features/media-call/index';
 import { fetchMe, useSession } from '../shared/api/index';
 import { type AppServices, ServicesContext } from '../shared/services/index';
+import { createScreenPickerStore } from '../shared/services/screen-picker-store';
 import { useCryptoSession } from '../shared/store/index';
 
 /** Sondagem da atividade do sistema: o ausente automático tem granularidade de 15 s. */
@@ -38,7 +39,14 @@ function createStores(self: SelfRef) {
         : null;
     },
   });
-  const desktopCall = createDesktopCall();
+  const screenPicker = createScreenPickerStore((options) =>
+    window.myrooms.media.getSources(options),
+  );
+  const desktopCall = createDesktopCall({
+    pick: () => screenPicker.getState().request(),
+    select: (sourceId, withSystemAudio) =>
+      window.myrooms.media.selectSource(sourceId, withSystemAudio),
+  });
   const call = createCallStore({
     api: window.myrooms.calls,
     transport: desktopCall.transport,
@@ -54,6 +62,7 @@ function createStores(self: SelfRef) {
     friends: createFriendsStore(window.myrooms.friends),
     chat,
     call,
+    screenPicker,
     attachVideo: desktopCall.attachVideo,
     sessions: createSessionsStore(window.myrooms.account),
     preferences: createPreferencesStore(window.localStorage),
