@@ -54,10 +54,11 @@ Eventos em tempo real: adicione variantes em `ws-events.ts` (`clientWsEventSchem
 apps/server/src/features/<nome>/
 ├── index.ts               # export { thingRoutes } + tipos públicos
 ├── <nome>-service.ts      # regra de negócio pura / deps injetadas
-├── <nome>-service.spec.ts
 ├── <nome>-repository.ts   # queries Drizzle (opcional, se o service crescer)
 └── routes.ts              # plugin Fastify
 ```
+
+Os testes ficam em `apps/server/test/features/<nome>/` (`<nome>-service.spec.ts`, `<nome>.int.spec.ts`).
 
 ### Service (testável, sem Fastify)
 

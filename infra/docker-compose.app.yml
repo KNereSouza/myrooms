@@ -1,0 +1,63 @@
+# myrooms — a stack inteira em containers (infra + server + admin).
+# Use SEMPRE junto do compose base:  pnpm stack up   (ou veja scripts/stack.mjs)
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.app.yml --env-file .env up -d --build
+#
+# Para empacotar/deploy: as imagens `myrooms-server` e `myrooms-admin` são autossuficientes.
+# `S3_PUBLIC_HOST`: o endpoint S3 vai dentro das URLs presigned, então precisa ser alcançável tanto
+# pelo server (container) quanto pelos clientes. Em dev, `host.docker.internal` serve para o desktop.
+name: myrooms
+
+x-server-env: &server-env
+  NODE_ENV: production
+  DATABASE_URL: postgres://${POSTGRES_USER:-myrooms}:${POSTGRES_PASSWORD:-myrooms}@postgres:5432/${POSTGRES_DB:-myrooms}
+
+services:
+  migrate:
+    build:
+      context: ..
+      dockerfile: apps/server/Dockerfile
+    image: myrooms-server:${MYROOMS_TAG:-dev}
+    command: ["node", "dist/scripts/migrate.mjs"]
+    environment: *server-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  server:
+    image: myrooms-server:${MYROOMS_TAG:-dev}
+    restart: unless-stopped
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      <<: *server-env
+      SERVER_HOST: "0.0.0.0"
+      VALKEY_URL: redis://valkey:6379
+      LIVEKIT_URL: ws://livekit:7880
+      LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL:-ws://localhost:7880}
+      S3_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://host.docker.internal:8333}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${SERVER_PORT:-3000}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      valkey:
+        condition: service_healthy
+      seaweedfs-init:
+        condition: service_completed_successfully
+
+  admin:
+    build:
+      context: ..
+      dockerfile: apps/admin/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
+    image: myrooms-admin:${MYROOMS_TAG:-dev}
+    restart: unless-stopped
+    ports:
+      - "${ADMIN_PORT:-5174}:8080"
+    depends_on:
+      - server

@@ -1,17 +1,17 @@
 import { join } from 'node:path';
 import { colors } from '@myrooms/design-tokens';
 import { app, BrowserWindow } from 'electron';
-import { registerAccountIpc } from './account-ipc';
-import { authClient } from './auth';
-import { registerCallsIpc } from './calls-ipc';
-import { registerCaptureIpc } from './capture';
+import { authClient } from './auth/auth';
 import { mainEnv } from './env';
-import { registerFilesIpc } from './files-ipc';
-import { registerFriendsIpc } from './friends-ipc';
-import { registerRealtimeIpc } from './realtime-ipc';
-import { registerRoomsIpc } from './rooms-ipc';
-import { applySecurityPolicy } from './security';
-import { registerUsersIpc } from './users-ipc';
+import { registerAccountIpc } from './ipc/account-ipc';
+import { registerCallsIpc } from './ipc/calls-ipc';
+import { registerFilesIpc } from './ipc/files-ipc';
+import { registerFriendsIpc } from './ipc/friends-ipc';
+import { registerRealtimeIpc } from './ipc/realtime-ipc';
+import { registerRoomsIpc } from './ipc/rooms-ipc';
+import { registerUsersIpc } from './ipc/users-ipc';
+import { registerCaptureIpc } from './media/capture';
+import { applySecurityPolicy } from './security/security';
 
 function createWindow(): void {
   const win = new BrowserWindow({

@@ -1,4 +1,4 @@
 {
   "extends": "@myrooms/config/tsconfig.react.json",
-  "include": ["src", ".storybook"]
+  "include": ["src", "test", ".storybook"]
 }

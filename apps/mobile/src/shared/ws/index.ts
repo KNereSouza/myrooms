@@ -1,2 +1,0 @@
-/** shared/ws — scaffold. */
-export {};

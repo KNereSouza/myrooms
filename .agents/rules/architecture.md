@@ -32,8 +32,12 @@ Cada app organiza o código em `features/<nome>/` + `shared/`.
 features/<nome>/
 ├── index.ts          ← ÚNICA superfície pública da feature
 ├── *.ts / *.tsx      ← internos (rotas, serviços, componentes, hooks, stores)
-└── *.spec.ts         ← testes ao lado do código
 ```
+
+**Testes ficam fora do código de produção**, em `test/` na raiz do pacote, espelhando `src/`
+(`src/features/rooms/rooms-service.ts` → `test/features/rooms/rooms-service.spec.ts`). No desktop, `test/main/`,
+`test/renderer/` e `test/config/`. Harness e fakes do server: `apps/server/test/support/`. Stories
+(`*.stories.tsx`) são documentação visual e continuam ao lado do componente.
 
 Regras:
 1. Uma feature **nunca** importa arquivos internos de outra: `import { x } from '../friends/friends-service'` ❌ → `import { x } from '../friends/index'` ✅ (ou evite a dependência).
@@ -61,3 +65,28 @@ Regras:
 - Todo acesso a object storage passa por `features/storage` (`createStorageService`), usando apenas `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner`.
 - Proibido SDK proprietário (R2 bindings, MinIO SDK, etc.) ou lógica condicional por provedor fora da config (`S3_ENDPOINT`, `S3_FORCE_PATH_STYLE`).
 - Troca de provedor = troca de variáveis de ambiente, zero mudança de código.
+
+## 6. Organização interna e tamanho
+
+Regras para o código **crescer sem virar bagunça** (aplicadas em revisão; as de dependência, por `pnpm arch`).
+
+- **Pastas por domínio, não por tipo.** Dentro de um pacote ou de `main/`, agrupe por assunto
+  (`client-core/{api,account,chat,calls,friends,realtime}`, `ui-native/{call,chat,auth,…}` espelhando o
+  `ui`, `desktop/main/{ipc,auth,media,security,files}`). Evite pasta com mais de ~15 arquivos soltos.
+- **Um componente (ou conceito) por arquivo**, com o nome do arquivo igual ao do que ele exporta
+  (`login-panel.tsx` → `LoginPanel`). A story fica ao lado; o spec, em `test/` espelhando o caminho.
+- **Tamanho:** passou de ~300 linhas de código (fora spec), divida. O chat é o exemplo: a fábrica
+  `createChatStore` só compõe as partes (`chat-crypto`, `chat-sending`, `chat-receiving`,
+  `chat-downloads`) que compartilham um `ChatContext` (mapas em memória e acesso ao estado).
+- **Stores de `client-core` em partes.** Estado e ações públicas ficam em `*-store.ts`; o que for
+  puro vai para `*-helpers.ts` (testado sozinho); textos e limites para `*-text.ts`; tipos
+  públicos para `*-types.ts`. Cada parte recebe o contexto e devolve só o que outras partes usam.
+- **Sem módulo de fachada.** Não crie `export {}` "para depois": a pasta nasce quando há código
+  (a skill `create-feature` diz o que uma feature leva).
+- **Nomes descritivos:** verbo para função (`openRoom`, `resendAfterStale`), substantivo para
+  tipo, nada de abreviações que só o autor entende. Constantes de texto em português viram uma
+  constante nomeada (`NOT_OPEN`), nunca um literal repetido.
+- **Comentário diz o porquê**, não o quê. Um `/** */` curto em cada função exportada; sem
+  comentário que repete o código.
+- **Duplicação entre plataformas:** lógica sem `react` vai para `client-core`; só o que depende de
+  DOM ou de React Native fica no `ui`/`ui-native` ou no app.

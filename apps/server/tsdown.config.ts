@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsdown';
 
 export default defineConfig({
-  entry: ['src/index.ts', 'src/scripts/storage-sweep.ts'],
+  entry: ['src/index.ts', 'src/scripts/storage-sweep.ts', 'src/scripts/migrate.ts'],
   format: 'esm',
   platform: 'node',
   target: 'node24',

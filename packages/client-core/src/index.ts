@@ -1,28 +1,42 @@
-export { type AccountApiOptions, createAccountApi } from './account-api';
-export { apiCall, toWebSocketUrl } from './api-call';
-export type { ApiResult } from './api-result';
+export { type ChangeVaultDeps, changeVaultFlow } from './account/change-vault-flow';
+export { deviceLabel, ipLabel, relativeTime } from './account/device-label';
 export {
-  type DownloadedFile,
-  type DownloadResult,
-  FILE_TOO_BIG,
-  formatFileSize,
-  type StorageApi,
-  safeFileName,
-} from './attachments';
+  type AutoAway,
+  createPreferencesStore,
+  DEFAULT_PREFERENCES,
+  type MotionPreference,
+  type Preferences,
+  type PreferencesState,
+  parsePreferences,
+  type StorageLike,
+  type ThemePreference,
+} from './account/preferences';
+export { type AccountApi, createSessionsStore, type SessionsState } from './account/sessions-store';
+export { type AccountApiOptions, createAccountApi } from './api/account-api';
+export { apiCall, toWebSocketUrl } from './api/api-call';
+export type { ApiResult } from './api/api-result';
+export {
+  type CallsApi,
+  type CallsApiOptions,
+  createCallsApi,
+} from './api/calls-api';
+export { createFriendsApi, type FriendsApiOptions } from './api/friends-api';
+export { createRoomsApi, type RoomsApi, type RoomsApiOptions } from './api/rooms-api';
+export { createStorageApi, type StorageApiOptions } from './api/storage-api';
 export {
   type CallParticipantRow,
   type CallStatus,
   type CallStoreDeps,
   type CallStoreState,
   createCallStore,
-} from './call-store';
+} from './calls/call-store';
 export type {
   CallTransport,
   MediaOutcome,
   ScreenOutcome,
   TransportEvent,
   TransportParticipant,
-} from './call-transport';
+} from './calls/call-transport';
 export {
   activeLabel,
   type CallTile,
@@ -30,28 +44,32 @@ export {
   fitSquares,
   needsSystemSettings,
   participantStatus,
-} from './call-view';
+} from './calls/call-view';
+export type { RoomPort, RoomSignal, ScreenStart } from './calls/room-port';
+export { createRoomTransport, type ScreenSelector } from './calls/room-transport';
 export {
-  type CallsApi,
-  type CallsApiOptions,
-  createCallsApi,
-} from './calls-api';
-export { type ChangeVaultDeps, changeVaultFlow } from './change-vault-flow';
-export {
-  type AttachmentTransfer,
-  type ChatAttachment,
-  type ChatDeps,
-  type ChatMessage,
-  type ChatSelf,
-  type ChatState,
-  createChatStore,
-  type MessageStatus,
-  type NewRoom,
-  type OutgoingFile,
-  type RoomLoad,
-  type RoomView,
-  UNREADABLE_TEXT,
-} from './chat-store';
+  type DownloadedFile,
+  type DownloadResult,
+  FILE_TOO_BIG,
+  formatFileSize,
+  type StorageApi,
+  safeFileName,
+} from './chat/attachments';
+export { createChatStore } from './chat/chat-store';
+export { UNREADABLE_TEXT } from './chat/chat-text';
+export type {
+  AttachmentTransfer,
+  ChatAttachment,
+  ChatDeps,
+  ChatMessage,
+  ChatSelf,
+  ChatState,
+  MessageStatus,
+  NewRoom,
+  OutgoingFile,
+  RoomLoad,
+  RoomView,
+} from './chat/chat-types';
 export {
   type AttachmentRowModel,
   canManageMembers,
@@ -66,12 +84,20 @@ export {
   roomRows,
   totalUnread,
   typingText,
-} from './chat-view';
-export { deviceLabel, ipLabel, relativeTime } from './device-label';
-export { createFriendsApi, type FriendsApiOptions } from './friends-api';
-export { createFriendsStore, type FriendsApi, type FriendsStoreState } from './friends-store';
-export { createIdlePresence, type IdlePresenceOptions } from './idle-presence';
-export { nativeSocketHeaders } from './native-socket';
+} from './chat/chat-view';
+export {
+  type RoomFailure,
+  roomErrorMessage,
+  sendErrorMessage,
+  storageErrorMessage,
+} from './chat/room-errors';
+export { roomTitle, typingLabel, UNNAMED_ROOM } from './chat/room-title';
+export {
+  createFriendsStore,
+  type FriendsApi,
+  type FriendsStoreState,
+} from './friends/friends-store';
+export { createIdlePresence, type IdlePresenceOptions } from './friends/idle-presence';
 export {
   badgeLabel,
   type Destination,
@@ -79,28 +105,6 @@ export {
   initialDestination,
   type NavigationPlatform,
 } from './navigation';
-export {
-  type AutoAway,
-  createPreferencesStore,
-  DEFAULT_PREFERENCES,
-  type MotionPreference,
-  type Preferences,
-  type PreferencesState,
-  parsePreferences,
-  type StorageLike,
-  type ThemePreference,
-} from './preferences';
-export { createRealtime, type RealtimeOptions, type RealtimeSocket } from './realtime';
-export {
-  type RoomFailure,
-  roomErrorMessage,
-  sendErrorMessage,
-  storageErrorMessage,
-} from './room-errors';
-export type { RoomPort, RoomSignal, ScreenStart } from './room-port';
-export { roomTitle, typingLabel, UNNAMED_ROOM } from './room-title';
-export { createRoomTransport, type ScreenSelector } from './room-transport';
-export { createRoomsApi, type RoomsApi, type RoomsApiOptions } from './rooms-api';
-export { type AccountApi, createSessionsStore, type SessionsState } from './sessions-store';
-export { createStorageApi, type StorageApiOptions } from './storage-api';
-export { fromWebSocket, type WebSocketLike } from './web-socket-adapter';
+export { nativeSocketHeaders } from './realtime/native-socket';
+export { createRealtime, type RealtimeOptions, type RealtimeSocket } from './realtime/realtime';
+export { fromWebSocket, type WebSocketLike } from './realtime/web-socket-adapter';
