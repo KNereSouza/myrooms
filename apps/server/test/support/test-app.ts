@@ -277,6 +277,8 @@ export async function startTestApp(options: StartTestAppOptions = {}): Promise<T
     },
     async close() {
       await app.close();
+      // O DROP ... FORCE abaixo pode derrubar uma conexão que ainda está fechando (57P01): é esperado.
+      pool.on('error', () => undefined);
       await pool.end();
       kv.disconnect();
       const cleanup = new Pool({ connectionString: adminUrl });
