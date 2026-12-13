@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { type RoomDetail, roomDetailSchema } from '@myrooms/shared-types';
 import { eq } from 'drizzle-orm';
 import { schema } from '../shared/db/index';
@@ -9,13 +10,15 @@ export const ENV = 'A'.repeat(168);
 /** Ferramentas dos testes de salas: gente com cofre, amizades, salas e envelopes. */
 export function roomsKit(t: TestApp) {
   let counter = 0;
+  /** Ids únicos por arquivo: os limites de taxa vivem no Valkey, que os arquivos do mesmo worker compartilham. */
+  const run = randomUUID().slice(0, 8);
 
   /** Usuário novo, com chave pública (a menos que `keys: false`). Cada teste usa gente própria. */
   async function person(name: string, opts: { keys?: boolean } = {}) {
     counter++;
     const user = {
-      id: `u${counter}-${name}`,
-      email: `${name}${counter}@example.com`,
+      id: `u${counter}-${name}-${run}`,
+      email: `${name}${counter}-${run}@example.com`,
       name,
       role: 'user',
     } as const;
