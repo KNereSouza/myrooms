@@ -12,6 +12,12 @@ import type { TestProject } from 'vitest/node';
 const POSTGRES_IMAGE = 'postgres:19-alpine';
 const VALKEY_IMAGE = 'valkey/valkey:9.2-alpine';
 const SEAWEED_IMAGE = 'chrislusf/seaweedfs:latest';
+const LIVEKIT_IMAGE = 'livekit/livekit-server:latest';
+/** Chaves do LiveKit de teste (o segredo precisa de 32 caracteres, como o env do app exige). */
+export const LIVEKIT_TEST = {
+  apiKey: 'testkey',
+  apiSecret: 'test-secret-test-secret-test-secret-01',
+};
 /** Credenciais do S3 de teste (o gateway as usa como identidade admin). */
 export const S3_TEST = { accessKeyId: 'test', secretAccessKey: 'test-secret', region: 'us-east-1' };
 export const TEMPLATE_DB = 'myrooms_template';
@@ -24,12 +30,15 @@ declare module 'vitest' {
     valkeyUrl: string;
     /** Endpoint S3 (SeaweedFS real); cada arquivo de teste cria o próprio bucket. */
     s3Url: string;
+    /** LiveKit real (SFU); as chamadas criam e derrubam salas nele. */
+    livekitUrl: string;
   }
 }
 
 let postgres: StartedPostgreSqlContainer | undefined;
 let valkey: StartedValkeyContainer | undefined;
 let seaweed: StartedTestContainer | undefined;
+let livekit: StartedTestContainer | undefined;
 
 /** O gateway S3 do SeaweedFS sobe depois do contêiner: espera até ele responder. */
 async function waitForS3(endpoint: string): Promise<void> {
@@ -59,7 +68,7 @@ async function waitForS3(endpoint: string): Promise<void> {
  * então roda isolado, em paralelo, sem reaplicar as migrations.
  */
 export async function setup(project: TestProject): Promise<void> {
-  [postgres, valkey, seaweed] = await Promise.all([
+  [postgres, valkey, seaweed, livekit] = await Promise.all([
     new PostgreSqlContainer(POSTGRES_IMAGE).start(),
     new ValkeyContainer(VALKEY_IMAGE).start(),
     new GenericContainer(SEAWEED_IMAGE)
@@ -76,6 +85,12 @@ export async function setup(project: TestProject): Promise<void> {
         AWS_SECRET_ACCESS_KEY: S3_TEST.secretAccessKey,
       })
       .withExposedPorts(8333)
+      .withWaitStrategy(Wait.forListeningPorts())
+      .start(),
+    new GenericContainer(LIVEKIT_IMAGE)
+      .withEnvironment({ LIVEKIT_KEYS: `${LIVEKIT_TEST.apiKey}: ${LIVEKIT_TEST.apiSecret}` })
+      .withCommand(['--bind', '0.0.0.0'])
+      .withExposedPorts(7880)
       .withWaitStrategy(Wait.forListeningPorts())
       .start(),
   ]);
@@ -97,10 +112,11 @@ export async function setup(project: TestProject): Promise<void> {
   project.provide('pgAdminUrl', adminUrl);
   project.provide('valkeyUrl', valkey.getConnectionUrl());
   project.provide('s3Url', s3Url);
+  project.provide('livekitUrl', `ws://${livekit.getHost()}:${livekit.getMappedPort(7880)}`);
 }
 
 export async function teardown(): Promise<void> {
-  await Promise.all([postgres?.stop(), valkey?.stop(), seaweed?.stop()]);
+  await Promise.all([postgres?.stop(), valkey?.stop(), seaweed?.stop(), livekit?.stop()]);
 }
 
 export function withDatabase(url: string, database: string): string {

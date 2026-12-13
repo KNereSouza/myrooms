@@ -16,6 +16,7 @@ export function roomsKit(t: TestApp) {
     const user = {
       id: `u${counter}-${name}`,
       email: `${name}${counter}@example.com`,
+      name,
       role: 'user',
     } as const;
     await t.seedUser(user);
