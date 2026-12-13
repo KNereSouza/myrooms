@@ -226,7 +226,7 @@ empilhado (merge de cima para baixo). Celular: **um aparelho por vez**.
 | 10 | Design system nativo: os mesmos componentes + stories (57) | stories | visual |
 | 11 | Mobile: voz e vídeo, permissões, E2EE, iOS (70, 71, 74, 75, 76) | à mão, um aparelho por vez | UI |
 | 12 | Mobile Android: foreground service e compartilhar tela (72, 73) | à mão | UI |
-| 13 | Docs: `api.md`, `security-e2ee.md`, skill, `design-system.md`, ADR 013, roadmap, pisos | — | docs |
+| 13 | Docs: `api.md`, `security-e2ee.md`, skill, `design-system.md`, ADR 013, roadmap, pisos (feita) | — | docs |
 
 ## Redesenho da tela de chamada (itens 77 a 92)
 
