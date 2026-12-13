@@ -1,4 +1,4 @@
 {
   "extends": "@myrooms/config/tsconfig.react.json",
-  "include": ["renderer/src", "main/bridge-types.ts"]
+  "include": ["renderer/src", "test/renderer", "main/bridge-types.ts"]
 }

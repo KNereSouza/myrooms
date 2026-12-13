@@ -50,7 +50,7 @@ packages/
   client-core/    lógica dos clientes (stores, APIs, chamadas)     media-core/    presets e opções de captura
   design-tokens/  cores, texto, ícones da chamada                  ui/ · ui-native/   design system (web e React Native)
   config/         tsconfig base
-infra/    docker-compose (dev) · livekit.yaml          scripts/   pnpm app · pnpm icons
+infra/    docker-compose (infra + app) · livekit.yaml  scripts/   pnpm app · pnpm stack · pnpm icons
 docs/     desenvolvimento e builds                     .agents/   regras, specs, ADRs, skills e hooks
 ```
 
@@ -72,6 +72,18 @@ pnpm app ios             # idem, no simulador
 pnpm app dev             # recarga rápida: server + admin + desktop num terminal
 pnpm app dev:android     # mobile com Fast Refresh (ou dev:ios)
 pnpm app down            # para a infra (mantém os dados)
+```
+
+Tarefas do dia a dia (todas na raiz):
+
+```bash
+pnpm stack up | down | logs | ps   # a stack inteira em containers (infra + server + admin)
+pnpm stack reset                   # derruba e apaga os volumes (pede confirmação)
+pnpm build:server | build:admin | build:desktop | build:images
+pnpm test:unit                     # rápido, sem Docker
+pnpm test:int                      # integração do server (Postgres/Valkey/S3 reais; precisa de Docker)
+pnpm db:migrate | db:studio        # banco de desenvolvimento
+pnpm clean                         # apaga dist/out/coverage gerados
 ```
 
 `--no-build` reabre o último build sem recompilar (ao adicionar módulo nativo, **não** use).

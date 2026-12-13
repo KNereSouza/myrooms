@@ -76,7 +76,7 @@ Tipos de DTO são **inferidos** (`z.infer`), nunca duplicados à mão.
 | Funções, variáveis            | `camelCase`      | `sealRoomKey`                   |
 | Constantes de módulo          | `SCREAMING_SNAKE`| `PBKDF2_ITERATIONS`             |
 | Schemas Zod                   | `<nome>Schema`   | `sendMessageInputSchema`        |
-| Testes                        | `<arquivo>.spec.ts(x)` | `room-key.spec.ts`        |
+| Testes (em `test/`, espelhando `src/`) | `<arquivo>.spec.ts(x)` | `room-key.spec.ts`        |
 | Tabelas/colunas SQL           | `snake_case` (Drizzle `casing: 'snake_case'`) | `room_members.encrypted_room_key` |
 
 ## Estilo de código

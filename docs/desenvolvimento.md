@@ -70,6 +70,30 @@ direito em **myrooms.app → Abrir**. Para distribuir, configure um certificado 
 (`CSC_LINK`/`CSC_KEY_PASSWORD`) e a notarização, e remova `identity: "-"` de
 `apps/desktop/electron-builder.yml`. A `VITE_API_URL` é embutida no build a partir do `.env`.
 
+## Containers (stack empacotada)
+
+Tudo que roda em servidor tem imagem: `apps/server/Dockerfile` (Fastify, multi-stage, usuário não-root,
+só dependências de produção) e `apps/admin/Dockerfile` (SPA servida por nginx sem privilégios). O
+contexto de build é sempre a **raiz** do monorepo. As migrations rodam como passo único
+(`node dist/scripts/migrate.mjs`, serviço `migrate`) antes do server subir.
+
+```bash
+pnpm stack up        # infra + migrate + server (:3000) + admin (:5174), esperando ficar saudável
+pnpm stack logs server
+pnpm stack down      # mantém os volumes; `pnpm stack reset` apaga tudo
+pnpm build:images    # só constrói myrooms-server e myrooms-admin
+```
+
+- `infra/docker-compose.yml` é a infraestrutura; `infra/docker-compose.app.yml` soma o app por cima
+  (use os dois, o `pnpm stack` já faz isso).
+- O `VITE_API_URL` do admin é **embutido no build**: gere uma imagem por ambiente
+  (`docker build -f apps/admin/Dockerfile --build-arg VITE_API_URL=https://api.exemplo.com .`).
+- O endpoint S3 vai dentro das URLs presigned, então precisa ser alcançável pelo server e pelos clientes.
+  No compose o padrão é `http://host.docker.internal:8333`; mude com `S3_PUBLIC_ENDPOINT`.
+- Desktop e mobile não são containerizáveis (Electron e apps nativos): continuam `pnpm app mac|android|ios`.
+- O dia a dia de código segue em `pnpm app dev` (recarga rápida); a stack em containers serve para
+  staging, para testar o empacotamento e para o deploy. O CI constrói as duas imagens a cada PR.
+
 ## Problemas comuns
 
 | Sintoma | Causa provável | O que fazer |

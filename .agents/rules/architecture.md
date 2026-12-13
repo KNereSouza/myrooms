@@ -32,8 +32,12 @@ Cada app organiza o código em `features/<nome>/` + `shared/`.
 features/<nome>/
 ├── index.ts          ← ÚNICA superfície pública da feature
 ├── *.ts / *.tsx      ← internos (rotas, serviços, componentes, hooks, stores)
-└── *.spec.ts         ← testes ao lado do código
 ```
+
+**Testes ficam fora do código de produção**, em `test/` na raiz do pacote, espelhando `src/`
+(`src/features/rooms/rooms-service.ts` → `test/features/rooms/rooms-service.spec.ts`). No desktop, `test/main/`,
+`test/renderer/` e `test/config/`. Harness e fakes do server: `apps/server/test/support/`. Stories
+(`*.stories.tsx`) são documentação visual e continuam ao lado do componente.
 
 Regras:
 1. Uma feature **nunca** importa arquivos internos de outra: `import { x } from '../friends/friends-service'` ❌ → `import { x } from '../friends/index'` ✅ (ou evite a dependência).
@@ -70,7 +74,7 @@ Regras para o código **crescer sem virar bagunça** (aplicadas em revisão; as 
   (`client-core/{api,account,chat,calls,friends,realtime}`, `ui-native/{call,chat,auth,…}` espelhando o
   `ui`, `desktop/main/{ipc,auth,media,security,files}`). Evite pasta com mais de ~15 arquivos soltos.
 - **Um componente (ou conceito) por arquivo**, com o nome do arquivo igual ao do que ele exporta
-  (`login-panel.tsx` → `LoginPanel`). Spec e story ficam ao lado (`login-panel.spec.tsx`).
+  (`login-panel.tsx` → `LoginPanel`). A story fica ao lado; o spec, em `test/` espelhando o caminho.
 - **Tamanho:** passou de ~300 linhas de código (fora spec), divida. O chat é o exemplo: a fábrica
   `createChatStore` só compõe as partes (`chat-crypto`, `chat-sending`, `chat-receiving`,
   `chat-downloads`) que compartilham um `ChatContext` (mapas em memória e acesso ao estado).
