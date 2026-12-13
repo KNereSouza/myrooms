@@ -109,8 +109,16 @@ Use as funções do `crypto-core` (`attachment-crypto`):
 Nunca persista a FileKey nem os bytes claros; o nome vindo dos metadados é saneado antes de ir ao disco.
 
 ### Mídia (LiveKit)
-Use `ExternalE2EEKeyProvider` + worker E2EE do `livekit-client`; material de chave = bytes da RoomKey
-(via `exportAesKey`, mantido só em memória). Mobile: `@livekit/react-native` com E2EE habilitado.
+`deriveCallKey(roomKey, { roomId, keyVersion })` (`crypto-core`) devolve os 32 bytes da chave da
+chamada: HKDF-SHA256 da RoomKey, `info = myrooms:call:v1:<roomId>:<keyVersion>`. Os bytes só vivem em
+memória e são zerados no fim da chamada.
+
+- **Desktop:** `livekit-client` com o worker E2EE; entregue a chave pelo `createRawKeyProvider`
+  (`apps/desktop/.../raw-key-provider.ts`), que importa os bytes como material **PBKDF2**. O
+  `ExternalE2EEKeyProvider.setKey(ArrayBuffer)` padrão usa HKDF e **não** interopera com o celular.
+- **Mobile:** `@livekit/react-native` com `RNKeyProvider.setSharedKey(bytes)` (o nativo usa PBKDF2).
+- Contexto e decisão: ADR [013](../../ADR/013-e2ee-de-midia-das-chamadas.md). Falha de cifra: mostrar
+  `sem chave`, nunca a mídia.
 
 ## Invariantes (verificar em review)
 

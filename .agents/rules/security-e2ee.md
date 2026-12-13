@@ -37,7 +37,7 @@ A frase (atual e nova) e as chaves continuam só no cliente.
 
 ## 2. Mídia (LiveKit)
 
-- E2EE de mídia via *Insertable Streams* (`ExternalE2EEKeyProvider` do `livekit-client`), com chave derivada da RoomKey. O SFU nunca tem a chave.
+- E2EE de mídia via *Insertable Streams*, com a chave da chamada **derivada da RoomKey** (`deriveCallKey`: HKDF-SHA256, `info = myrooms:call:v1:<roomId>:<keyVersion>`) e usada como chave compartilhada. O SFU e o servidor nunca têm a chave. Desktop e celular precisam derivar os quadros do mesmo jeito (PBKDF2 sobre os mesmos bytes): ver ADR [013](../ADR/013-e2ee-de-midia-das-chamadas.md). Sem E2EE ativo a chamada não começa; quem não decifra aparece como `sem chave`, sem mídia.
 - Tokens LiveKit (JWT) emitidos **apenas** pelo server após verificar sessão e pertencimento à sala; TTL curto (≤ 10 min); `roomJoin` só para a sala solicitada.
 - Webhooks LiveKit: verificar assinatura com `WebhookReceiver` antes de processar.
 

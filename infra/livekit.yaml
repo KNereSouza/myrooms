@@ -45,3 +45,5 @@ webhook:
   api_key: devkey
   urls:
     - http://host.docker.internal:3000/api/calls/webhook
+    # Produção (Fase 5): troque pela URL pública da API e use as chaves de produção, p. ex.
+    # - https://<dominio>/api/calls/webhook

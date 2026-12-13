@@ -7,7 +7,8 @@ export default defineConfig({
       include: ['src/**/*.ts'],
       exclude: ['src/**/*.spec.ts', 'src/index.ts'],
       reporter: ['text', 'json-summary', 'lcov'],
-      thresholds: { lines: 95, functions: 95, statements: 95, branches: 88 },
+      // Catraca: só sobe. Medido na Fase 4 (ícones da chamada): 98% linhas, 97,5% funções, 92,3% branches.
+      thresholds: { lines: 97, functions: 97, statements: 97, branches: 92 },
     },
   },
 });
