@@ -1,4 +1,5 @@
 import type {
+  CallStoreState,
   ChatState,
   FriendsStoreState,
   PreferencesState,
@@ -15,6 +16,10 @@ export interface AppServices {
   friends: StoreApi<FriendsStoreState>;
   /** Salas e mensagens (as RoomKeys vivem só na memória desta store). */
   chat: StoreApi<ChatState>;
+  /** A chamada em curso (no máximo uma) e quem está em chamada em cada sala. */
+  call: StoreApi<CallStoreState>;
+  /** Põe a câmera ou a tela de um participante num `<video>`; devolve quem solta. */
+  attachVideo(identity: string, element: HTMLVideoElement): () => void;
   sessions: StoreApi<SessionsState>;
   preferences: StoreApi<PreferencesState>;
   /** Presença que a pessoa escolheu (o ausente automático não a altera). */

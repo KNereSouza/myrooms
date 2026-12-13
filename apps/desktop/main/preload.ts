@@ -36,6 +36,10 @@ const bridge: MyroomsBridge = {
     put: (target, blob) => ipcRenderer.invoke(IPC.storagePut, target, blob),
     get: (url) => ipcRenderer.invoke(IPC.storageGet, url),
   },
+  calls: {
+    token: (roomId, keyVersion) => ipcRenderer.invoke(IPC.callsToken, roomId, keyVersion),
+    active: () => ipcRenderer.invoke(IPC.callsActive),
+  },
   files: {
     save: (file) => ipcRenderer.invoke(IPC.filesSave, file),
   },

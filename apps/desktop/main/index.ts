@@ -3,6 +3,7 @@ import { colors } from '@myrooms/design-tokens';
 import { app, BrowserWindow } from 'electron';
 import { registerAccountIpc } from './account-ipc';
 import { authClient } from './auth';
+import { registerCallsIpc } from './calls-ipc';
 import { registerCaptureIpc } from './capture';
 import { mainEnv } from './env';
 import { registerFilesIpc } from './files-ipc';
@@ -71,6 +72,7 @@ void app.whenReady().then(() => {
   registerFriendsIpc();
   registerRoomsIpc();
   registerFilesIpc();
+  registerCallsIpc();
   registerAccountIpc();
   registerRealtimeIpc();
   createWindow();
